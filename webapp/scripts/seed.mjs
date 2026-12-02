@@ -1,23 +1,19 @@
 // 관리자 계정으로 콘텐츠와 배정 목록을 Firestore에 올린다.
-//   node scripts/seed.mjs                콘텐츠 갱신 (배정 목록은 없을 때만 생성)
+//   node scripts/seed.mjs                콘텐츠 갱신 (설정과 배정 목록은 없을 때만 생성)
 //   node scripts/seed.mjs --reset-slots  배정 목록을 새로 만든다 (파일럿 → 본 실험 전환용)
+//   node scripts/seed.mjs --account-only 관리자 계정과 규칙 파일만 준비
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { getFirestore, doc, getDoc, writeBatch, setDoc } from 'firebase/firestore';
-import { blockList } from './blocks.mjs';
-import { prepareRecruitment } from '../src/study/recruitment.mjs';
+import { buildSlots } from './blocks.mjs';
 
 const path = (p) => new URL(`../${p}`, import.meta.url);
 const read = (p) => readFileSync(path(p), 'utf8');
 const config = JSON.parse(read('firebase-config.json'));
 const reviewed = JSON.parse(read('content/reviewed-claims.json'));
-const reviewOnly = process.argv.includes('--reviewed-answer-keys');
-const prepareNumbers = process.argv.includes('--prepare-recruitment');
-const requested = process.argv.find((arg) => arg.startsWith('--participants='));
-const capacity = requested ? Number(requested.slice('--participants='.length)) : undefined;
-if (prepareNumbers && reviewOnly) throw new Error('Run recruitment preparation and answer-key updates separately.');
+const study = JSON.parse(read('content/study.json'));
 const email = `researcher@${config.projectId}.web.app`;
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -28,31 +24,9 @@ if (existsSync(path('ADMIN_LOGIN.txt'))) {
   password = read('ADMIN_LOGIN.txt').match(/password: (\S+)/)[1];
   await signInWithEmailAndPassword(auth, email, password);
 } else {
-  if (reviewOnly || prepareNumbers) throw new Error('The existing researcher login is required.');
   password = randomBytes(12).toString('base64url');
   await createUserWithEmailAndPassword(auth, email, password);
   writeFileSync(path('ADMIN_LOGIN.txt'), `url: https://${config.projectId}.web.app/admin\npassword: ${password}\n`, { mode: 0o600 });
-}
-if (reviewOnly) {
-  const db = getFirestore(app);
-  const originals = await Promise.all(Object.keys(reviewed).map(async (id) => ({
-    id,
-    claim: (await getDoc(doc(db, 'claims', id))).data(),
-    previous: (await getDoc(doc(db, 'answerKey', id))).data(),
-  })));
-  if (originals.some(({ id, claim, previous }) => claim?.text !== reviewed[id].text || previous?.truth !== reviewed[id].truth))
-    throw new Error('Reviewed wording or truth differs from the hosted study. Review the content before publishing.');
-  const batch = writeBatch(db);
-  for (const [id, { truth, evidence, source, sourceUrl }] of Object.entries(reviewed))
-    batch.set(doc(db, 'answerKey', id), { truth, evidence, source, sourceUrl }, { merge: true });
-  await batch.commit();
-  console.log(`Updated ${originals.length} reviewed debrief answers.`);
-  process.exit(0);
-}
-if (prepareNumbers) {
-  const schedule = await prepareRecruitment(getFirestore(app), capacity, process.env.STUDY_RECRUITMENT_KEY);
-  console.log(`Prepared ${schedule.capacity} participant numbers in completed assignment blocks.`);
-  process.exit(0);
 }
 writeFileSync(path('firestore.rules'), read('firestore.rules.template').replace('__ADMIN_UID__', auth.currentUser.uid));
 if (process.argv.includes('--account-only')) { console.log('admin account ready, rules generated'); process.exit(0); }
@@ -60,9 +34,8 @@ if (process.argv.includes('--account-only')) { console.log('admin account ready,
 // 2) 콘텐츠
 const db = getFirestore(app);
 const claims = JSON.parse(read('content/claims.json'));
-const surveys = JSON.parse(read('content/surveys.json'));
-const version = createHash('sha256').update(read('content/claims.json') + read('content/surveys.json') + read('content/moderator.json')
-  + read('content/reviewed-claims.json') + read('content/factual-protocol.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
+const version = createHash('sha256').update(read('content/claims.json') + read('content/moderator.json')
+  + read('content/reviewed-claims.json') + read('content/study.json') + read('content/literature-surveys.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
 
 let batch = writeBatch(db);
 for (const c of claims) {
@@ -72,30 +45,34 @@ for (const c of claims) {
   batch.set(doc(db, 'answerKey', c.id), { truth: c.truth, evidence: check?.evidence ?? c.evidence,
     source: check?.source ?? c.source, ...(check ? { sourceUrl: check.sourceUrl } : {}), textKo: c.textKo ?? '' });
 }
-const closings = JSON.parse(read('content/moderator.json'));
-for (const [k, closing] of Object.entries(closings)) batch.set(doc(db, 'moderator', k), { closing });
-batch.set(doc(db, 'config', 'surveys'), surveys);
+for (const [k, closing] of Object.entries(JSON.parse(read('content/moderator.json')))) batch.set(doc(db, 'moderator', k), { closing });
 await batch.commit();
 
 const pub = await getDoc(doc(db, 'config', 'public'));
+const d = study.defaults;
 await setDoc(doc(db, 'config', 'public'), {
-  ...(pub.exists() ? {} : { studyOpen: false, researcher: '', contact: '', irb: '' }),
-  claimIds: claims.map((c) => c.id),
+  ...(pub.data()?.protocolVersion === study.version ? {} : {
+    studyOpen: false, researcher: pub.data()?.researcher ?? '', contact: pub.data()?.contact ?? '', irb: pub.data()?.irb ?? '',
+    assignment: d.assignment, rounds: d.rounds, preSec: d.preSec, postSec: d.postSec, phase: d.phase,
+  }),
+  protocolVersion: study.version,
+  claimIds: study.claimPool,
   contentVersion: version,
 }, { merge: true });
 
-// 3) 배정 목록
+// 3) 배정 목록 (참가자 간 조건, 참가자 내 순서, 주장 세 개)
 const counter = await getDoc(doc(db, 'config', 'counter'));
-if (!counter.exists() || process.argv.includes('--reset-slots')) {
-  const list = blockList(600);
+const hasNewSlots = counter.exists() && counter.data().protocolVersion === study.version;
+if (!hasNewSlots || process.argv.includes('--reset-slots')) {
+  const list = buildSlots(600, study.claimPool);
   // 기존 참가자와 겹치지 않도록 새 목록은 이어지는 번호에서 시작한다.
   const start = counter.exists() ? counter.data().next + 1000 : 0;
   for (let i = 0; i < list.length; i += 400) {
     batch = writeBatch(db);
-    list.slice(i, i + 400).forEach((condition, j) => batch.set(doc(db, 'slots', String(start + i + j)), { condition }));
+    list.slice(i, i + 400).forEach((slot, j) => batch.set(doc(db, 'slots', String(start + i + j)), slot));
     await batch.commit();
   }
-  await setDoc(doc(db, 'config', 'counter'), { next: start });
+  await setDoc(doc(db, 'config', 'counter'), { next: start, protocolVersion: study.version });
   console.log(`배정 목록 생성: ${list.length}개, 시작 번호 ${start}`);
 }
 console.log(`업로드 완료: 주장 ${claims.length}개, contentVersion ${version}`);

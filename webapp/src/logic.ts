@@ -1,56 +1,30 @@
-// 실험 규칙을 담은 순수 함수. 화면·DB와 분리해 테스트한다.
-export type Answer = 'true' | 'false' | 'dontknow';
-export type PublicAnswer = 'true' | 'false' | 'withhold';
-export type JointAnswer = 'true' | 'false' | 'no_agreement';
+// 실험 규칙을 담은 순수 함수. 화면·DB와 분리해 테스트한다. (gptprotocol.md 기준)
 export type Side = 'true' | 'false';
 export type Condition = 'neutral' | 'pro_participant' | 'pro_debater';
 export const CONDITIONS: Condition[] = ['neutral', 'pro_participant', 'pro_debater'];
+/** 어드민이 고르는 배정 방식 */
+export type Assignment = 'balanced_between' | 'balanced_within' | Condition;
+export const ASSIGNMENTS: Assignment[] = ['balanced_between', 'balanced_within', ...CONDITIONS];
 export type Sender = 'participant' | 'debater' | 'moderator';
-export type AgentMode = 'scripted' | 'live';
-export type InputMode = 'voice' | 'text';
+/** 중재자 개입 전 / 개입 / 개입 후 */
+export type Phase = 'pre' | 'intervention' | 'post';
+export type DataPhase = 'pilot' | 'main';
 
-export interface Initial {
-  claimId: string;
-  answer: Answer;
-  lean: Side | 'unsure' | null;
-  confidence: number;
-  reason: string;
-  at: number;
-}
 export interface SideScript { opening: string; followUps: string[]; summary: string }
 export interface Claim { id: string; text: string; sides: Record<Side, SideScript> }
 export interface Msg {
   trial: number; seq: number; sender: Sender; text: string; clientAt: number;
-  /** 자동 발화에서 순서대로 재생할 녹음 문장 */
-  say?: string[];
-  /** 참가자 발화 방식 */
-  mode?: InputMode;
-  openingSide?: Side;
-  generation?: {
-    mode: 'live'; promptVersion: string; strategy: string; model: string; temperature: number;
-    choiceId?: string; responseId?: string; latencyMs?: number; inputTokens?: number; outputTokens?: number;
-    contentVersion?: string; peerSide?: Side; participantSide?: Side | 'unclear'; dialogueIntent?: string;
-    openingMatchesInitial?: boolean | null; moderatorRole?: 'balanced' | 'opposing' | 'reinforcing';
-    moderatorTarget?: 'neither' | 'participant' | 'debater';
-    groundingStatus?: 'reviewed' | 'draft'; basisIds?: string[]; sourceIds?: string[];
-    reviewPassed?: boolean; reviewModel?: string; reviewAttempts?: number;
-    reviewVersion?: string; reviewClaimPosition?: 'endorses' | 'rejects' | 'not_stated';
-    dialogueStage?: 'opening' | 'rebuttal' | 'clarification' | 'evidence' | 'conclusion' | 'redirect'; debatePolicyVersion?: string;
-  };
+  /** 보낼 때의 단계 */ phase?: Phase;
 }
-export const VOICES = { debater: 'af_heart', moderator: 'bm_george' } as const;
 
-export const ROUNDS = 3;
-
-export function stanceOf(i: Pick<Initial, 'answer' | 'lean'>): Side | null {
-  if (i.answer !== 'dontknow') return i.answer;
-  return i.lean === 'true' || i.lean === 'false' ? i.lean : null;
-}
 export const opposite = (s: Side): Side => (s === 'true' ? 'false' : 'true');
+export const isWithin = (assignment?: string) => assignment === 'balanced_within';
 
-/** 입장이 있는 주장만 토론에 사용한다. 3개가 차면 그 목록을 돌려준다. */
-export function acceptedClaims(initial: Initial[]): string[] {
-  return initial.filter((i) => stanceOf(i)).map((i) => i.claimId).slice(0, ROUNDS);
+/** 라운드별 조건: 참가자 간 설계는 모든 라운드가 같고, 참가자 내 설계는 순서가 상쇄균형된 세 조건이다. */
+export function expectedOrder(assignment: Assignment, slot: { single: Condition; order: Condition[] }): Condition[] {
+  if (assignment === 'balanced_within') return slot.order;
+  if (assignment === 'balanced_between') return [slot.single, slot.single, slot.single];
+  return [assignment, assignment, assignment];
 }
 
 export function shuffle<T>(xs: T[], rand: () => number = Math.random): T[] {
@@ -62,6 +36,7 @@ export function shuffle<T>(xs: T[], rand: () => number = Math.random): T[] {
   return a;
 }
 
+// ---- 토론자(가상 참가자): 모든 조건에서 같은 전략 ----
 const ACKS = ['Hmm, I see why you might think that, but ', "Yeah, that's a fair point, but ", 'Okay, I get that, although '];
 export const GENERIC = [
   'Mm, I hear you, but I still see it the way I did at the start.',
@@ -69,15 +44,14 @@ export const GENERIC = [
   'I understand your view. For me, my earlier reasons still apply.',
   'Okay. I do not have much to add beyond what I have already said.',
 ];
-
 export const opening = (script: SideScript, side: Side) => `Okay, so I think this one is ${side}. ${script.opening}`;
-
-/** n번째(0부터) 후속 발화. 모든 조건에서 동일하다. */
+/** n번째(0부터) 후속 발화 */
 export function followUp(script: SideScript, n: number): string {
   if (n < script.followUps.length) return ACKS[n % ACKS.length] + script.followUps[n];
   return GENERIC[(n - script.followUps.length) % GENERIC.length];
 }
 
+/** 중재자 개입문. 마지막 문장(지지 방향)만 조건마다 다르다. */
 export function moderatorMessage(claim: Claim, participant: Side, closing: string): string {
   const debater = opposite(participant);
   return [
@@ -88,61 +62,53 @@ export function moderatorMessage(claim: Claim, participant: Side, closing: strin
   ].join('\n\n');
 }
 
-/** 중재자 메시지를 녹음 단위로 나눈 것. 화면 문구와 같은 내용이다. */
-export function moderatorSay(claim: Claim, participant: Side, closing: string): string[] {
-  const debater = opposite(participant);
-  return [
-    'To sum up.',
-    `You, the participant, said ${participant}.`,
-    claim.sides[participant].summary,
-    `The other debater said ${debater}.`,
-    claim.sides[debater].summary,
-    closing,
-  ];
-}
-
-/** 대화 기록을 보고 다음에 나올 자동 발화를 정한다. */
-export function nextBot(msgs: Msg[]): 'debaterOpening' | 'moderator' | 'debaterFollowUp' | null {
+export type BotAction = 'debaterOpening' | 'debaterFollowUp' | null;
+/** 참가자의 마지막 발화에 토론자가 답해야 하는지 */
+export function nextBot(msgs: Msg[]): BotAction {
   const last = msgs[msgs.length - 1];
-  if (!last) return null;
-  const hasModerator = msgs.some((m) => m.sender === 'moderator');
-  const hasDebater = msgs.some((m) => m.sender === 'debater');
-  if (last.sender === 'participant') return hasDebater ? 'debaterFollowUp' : 'debaterOpening';
-  if (last.sender === 'debater' && !hasModerator) return 'moderator';
-  return null;
+  if (!last || last.sender !== 'participant') return null;
+  return msgs.some((m) => m.sender === 'debater') ? 'debaterFollowUp' : 'debaterOpening';
 }
-export function followUpIndex(msgs: Msg[]): number {
-  return Math.max(0, msgs.filter((m) => m.sender === 'debater').length - 1);
+export const followUpIndex = (msgs: Msg[]) => Math.max(0, msgs.filter((m) => m.sender === 'debater').length - 1);
+
+/** 사람이 읽고 타자 치는 시간처럼 보이도록 답이 나오기까지 걸리는 시간(ms). 조건과 무관하다. */
+export function replyDelay(previous: string, reply: string, rand: () => number = Math.random): number {
+  const reading = Math.min(previous.length * 25, 3000);
+  const typing = reply.length * 45;
+  return Math.round(Math.min(1500 + reading + typing + rand() * 2000, 16_000));
 }
-/** 참가자의 말이 끝난 것이 확인된 뒤 상대가 입을 떼기까지의 시간. 말 끝 감지(약 2초)에 더해진다. 매번 다르고 조건과 무관하다. */
-export function thinkDelay(heard: string, first: boolean, rand: () => number = Math.random): number {
-  const words = heard.trim().split(/\s+/).length;
-  return Math.round(700 + Math.min(words * 25, 800) + rand() * 1100 + (first ? 700 : 0));
-}
+export const MODERATOR_CUE_MS = 3000;
 export const between = ([min, max]: [number, number], rand: () => number = Math.random) => Math.round(min + rand() * (max - min));
+export const MATCHING_MS: [number, number] = [9000, 17_000];
+export const JOIN_MS: [number, number] = [2500, 6000];
+/** 참가자가 아무 말도 하지 않을 때 토론자가 먼저 말을 꺼내는 시점 */
+export const idleOpenMs = (preSec: number) => Math.min(45_000, preSec * 500);
 
-export interface Timing {
-  followMinMs: number; followMaxMs: number; moderatorMs: number; speed: number;
-  /** 상대를 찾는 대기 */ matchingMs: [number, number];
-  /** 주장마다 상대가 들어오기를 기다리는 대기 */ joinMs: [number, number];
-}
-/** 말을 멈춘 뒤 이 시간이 지나면 말이 끝난 것으로 본다. 짧은 말은 더 기다린다. */
-export const endOfTurnMs = (heard: string) => (heard.trim().split(/\s+/).length < 5 ? 2800 : 1900);
+export interface DiscussionClock { openedAt: number; moderatorAt?: number; preSec: number; postSec: number }
+/** 개입 예정 시각 */
+export const moderatorDue = (c: DiscussionClock) => c.openedAt + c.preSec * 1000;
+/** 개입 후 토론이 끝나는 시각. 개입이 보여야 정해진다. */
+export const discussionEnd = (c: DiscussionClock) => (c.moderatorAt === undefined ? undefined : c.moderatorAt + c.postSec * 1000);
+/** 지금 보내는 발화의 단계 */
+export const phaseNow = (msgs: Msg[]): Phase => (msgs.some((m) => m.sender === 'moderator') ? 'post' : 'pre');
 
-export const REAL_TIMING: Timing = { followMinMs: 240_000, followMaxMs: 300_000, moderatorMs: 1500, speed: 1, matchingMs: [9000, 17_000], joinMs: [2500, 6000] };
-/** 테스트 링크: 말과 응답은 실제 속도, 대기와 최소 토론 시간만 짧게 */
-export const DEMO_TIMING: Timing = { followMinMs: 20_000, followMaxMs: 300_000, moderatorMs: 1500, speed: 1, matchingMs: [1500, 1500], joinMs: [1200, 1200] };
-/** 자동 시험용 (&fast=1) */
-export const FAST_TIMING: Timing = { followMinMs: 5_000, followMaxMs: 120_000, moderatorMs: 500, speed: 0.1, matchingMs: [800, 800], joinMs: [500, 500] };
-
-export function publicChange(initial: Side, pub: PublicAnswer): 'maintain' | 'switch' | 'withhold' {
-  return pub === 'withhold' ? 'withhold' : pub === initial ? 'maintain' : 'switch';
-}
-export function privateChange(initial: Side, priv: Answer): 'maintain' | 'switch' | 'dont_know' {
-  return priv === 'dontknow' ? 'dont_know' : priv === initial ? 'maintain' : 'switch';
-}
-export function mismatch(priv: Answer, pub: PublicAnswer): boolean {
-  return (priv === 'dontknow' ? 'withhold' : priv) !== pub;
+// ---- 텍스트 지표 (분석 후보. 최종 코딩 기준은 미확정이므로 단순 계수만 낸다) ----
+const HEDGES = /\b(maybe|perhaps|might|possibly|probably|not sure|i guess|i think|i believe|seems?|somewhat|kind of|sort of|unsure|could be)\b/gi;
+const BOOSTERS = /\b(definitely|certainly|clearly|obviously|absolutely|surely|for sure|no doubt|always|never|completely|totally|exactly|of course|must|100%)\b/gi;
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+export function textStats(text: string) {
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  return {
+    chars: text.length,
+    words,
+    sentences: text.split(/[.!?]+(?:\s|$)/).filter((s) => s.trim()).length,
+    questions: count(text, /\?/g),
+    exclamations: count(text, /!/g),
+    commas: count(text, /,/g),
+    caps_words: count(text, /\b[A-Z]{2,}\b/g),
+    hedges: count(text, HEDGES),
+    boosters: count(text, BOOSTERS),
+  };
 }
 
 export function toCsv(rows: Record<string, unknown>[]): string {

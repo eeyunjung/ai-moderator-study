@@ -20,16 +20,13 @@ export function Bullets({ items }: { items: ReactNode[] }) {
   return <ul className="bullets">{items.map((t, i) => <li key={i}><span><Icon name="check" /></span>{t}</li>)}</ul>;
 }
 
-const STEPS = ['Discuss together', '🔒 Private answer', '👥 Public answer', 'Quick questions'];
-const FACTUAL_STEPS = ['Discuss together', 'Public answer', 'Agreement', 'Private answer', 'Quick questions'];
-const TIMELINE_STEPS = ['Initial judgment', 'Initial exchange', 'Moderator response', 'Follow-up discussion', 'Private judgment', 'Public response', 'Brief survey'];
+const STEPS = ['Your answer', 'Discussion', 'Questions'];
 
 /** 주장 하나 안에서 지금 어디인지 보여준다. */
-export function Steps({ current, factual = false, timeline = false }: { current: number; factual?: boolean; timeline?: boolean }) {
-  const labels = timeline ? TIMELINE_STEPS : factual ? FACTUAL_STEPS : STEPS;
+export function Steps({ current }: { current: number }) {
   return (
-    <ol className={timeline ? 'steps timeline-steps' : 'steps'}>
-      {labels.map((s, i) => <li key={s} className={i === current ? 'now' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{i + 1}. {s}</li>)}
+    <ol className="steps">
+      {STEPS.map((s, i) => <li key={s} className={i === current ? 'now' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{i + 1}. {s}</li>)}
     </ol>
   );
 }

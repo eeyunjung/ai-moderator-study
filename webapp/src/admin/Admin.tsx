@@ -1,22 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { collection, collectionGroup, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, connect } from '../firebase';
-import { toCsv } from '../logic';
-import { AGENT_MODE, recruitmentCapacity, type PublicConfig, type Surveys } from '../study/data';
+import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
+import type { PublicConfig } from '../study/data';
 import { Button, Card } from '../study/ui';
-import { prepareRecruitment } from '../study/recruitment.mjs';
-import recruitmentPlan from '../../content/recruitment-plan.json';
-import { balance, conditionAtRound, initialRows, participantRows, trialRows, type Key, type Row } from './export';
+import study from '../../content/study.json';
+import { balance, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
 const { auth, db } = connect('admin');
 
-function download(name: string, rows: Record<string, unknown>[]) {
-  const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${name}_${new Date().toISOString().slice(0, 10)}.csv` });
-  a.click();
+const ASSIGNMENT_LABEL: Record<Assignment, string> = {
+  balanced_between: '참가자 간 · 세 조건 균등 무작위 (한 참가자 = 한 조건)',
+  balanced_within: '참가자 내 · 한 참가자가 세 조건을 모두 경험 (순서 상쇄균형, 라운드 3)',
+  neutral: '고정 · 모두 중립(neutral)',
+  pro_participant: '고정 · 모두 참가자 편(pro_participant)',
+  pro_debater: '고정 · 모두 토론자 편(pro_debater)',
+};
+
+function save(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  Object.assign(document.createElement('a'), { href: url, download: `${name}_${new Date().toISOString().slice(0, 10)}` }).click();
   URL.revokeObjectURL(url);
 }
+const downloadCsv = (name: string, rows: Record<string, unknown>[]) => save(`${name}.csv`, toCsv(rows), 'text/csv;charset=utf-8');
 
 export default function Admin() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -40,168 +47,191 @@ export default function Admin() {
 }
 
 function Dashboard() {
-  const [data, setData] = useState<{ ps: Row[]; key: Key; surveys: Surveys } | null>(null);
+  const [people, setPeople] = useState<Row[] | null>(null);
+  const [msgs, setMsgs] = useState<MsgsBy>({});
+  const [key, setKey] = useState<Key>({});
   const [config, setConfig] = useState<PublicConfig | null>(null);
-  const [includeTest, setIncludeTest] = useState(false);
+  const [draft, setDraft] = useState<PublicConfig | null>(null);
+  const [filter, setFilter] = useState<'all' | DataPhase>('all');
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [preparing, setPreparing] = useState(false);
-  const [recruitmentError, setRecruitmentError] = useState('');
-  const [target, setTarget] = useState(recruitmentPlan.defaultParticipants);
-  const [scheduleKey, setScheduleKey] = useState('');
+  const [saved, setSaved] = useState('');
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const load = async () => {
-    const [ps, key, surveys, pub] = await Promise.all([
-      getDocs(collection(db, 'participants')),
-      getDocs(collection(db, 'answerKey')),
-      getDoc(doc(db, 'config', 'surveys')),
-      getDoc(doc(db, 'config', 'public')),
+    const [ps, answers, pub, ms] = await Promise.all([
+      getDocs(collection(db, 'participants')), getDocs(collection(db, 'answerKey')),
+      getDoc(doc(db, 'config', 'public')), getDocs(collectionGroup(db, 'messages')),
     ]);
-    setData({
-      ps: ps.docs.map((d) => ({ ...(d.data() as Row), id: d.id })),
-      key: Object.fromEntries(key.docs.map((d) => [d.id, d.data() as Key[string]])),
-      surveys: surveys.data() as Surveys,
-    });
+    const by: MsgsBy = {};
+    for (const d of ms.docs) (by[d.ref.parent.parent!.id] ??= []).push(d.data() as StoredMsg);
+    for (const list of Object.values(by)) list.sort((a, b) => a.trial - b.trial || a.seq - b.seq);
+    setPeople(ps.docs.map((d) => ({ ...(d.data() as Row), id: d.id })));
+    setKey(Object.fromEntries(answers.docs.map((d) => [d.id, d.data() as Key[string]])));
+    setMsgs(by);
     setConfig(pub.data() as PublicConfig);
+    setDraft(pub.data() as PublicConfig);
   };
   useEffect(() => { load().catch(() => setError('데이터를 읽을 수 없습니다. 연구자 계정인지 확인하세요.')); }, []);
 
-  if (error) return <main><Card><p className="error">{error}</p></Card></main>;
-  if (!data || !config) return <main><Card><p>불러오는 중…</p></Card></main>;
-
-  const scoped = data.ps.filter((p) => includeTest || !p.isTest);
+  // 이전 버전(데이터 구분이 없는) 기록은 따로 둔다.
+  const { current, legacy } = useMemo(() => ({
+    current: (people ?? []).filter((p) => p.phase),
+    legacy: (people ?? []).filter((p) => !p.phase),
+  }), [people]);
+  const scoped = current.filter((p) => filter === 'all' || p.phase === filter);
   // 철회한 참가자의 응답은 분석 자료에서 제외한다.
-  const usable = scoped.filter((p) => p.status !== 'withdrawn' && p.initial);
-  const save = async (patch: Partial<PublicConfig>) => {
+  const usable = scoped.filter((p) => p.status !== 'withdrawn');
+
+  if (error) return <main><Card><p className="error">{error}</p></Card></main>;
+  if (!config || !draft || !people) return <main><Card><p>불러오는 중…</p></Card></main>;
+
+  const within = draft.assignment === 'balanced_within';
+  const rounds = within ? 3 : draft.rounds;
+  const postOk = draft.postSec >= study.limits.postSecMin && draft.postSec <= study.limits.postSecMax;
+  const dirty = JSON.stringify([draft.assignment, rounds, draft.preSec, draft.postSec, draft.phase, draft.studyOpen])
+    !== JSON.stringify([config.assignment, config.rounds, config.preSec, config.postSec, config.phase, config.studyOpen]);
+  const num = (v: string) => (v === '' ? 0 : Number(v));
+  const saveConfig = async () => {
+    const patch = {
+      studyOpen: draft.studyOpen, assignment: draft.assignment, rounds, preSec: draft.preSec, postSec: draft.postSec, phase: draft.phase,
+      researcher: draft.researcher ?? '', contact: draft.contact ?? '', irb: draft.irb ?? '',
+    };
     await setDoc(doc(db, 'config', 'public'), patch, { merge: true });
     setConfig({ ...config, ...patch });
-  };
-  const messages = async () => {
-    const snap = await getDocs(collectionGroup(db, 'messages'));
-    const byId = new Map(usable.map((p) => [p.id, p]));
-    const rows = snap.docs.flatMap((d) => {
-      const p = byId.get(d.ref.parent.parent!.id);
-      if (!p) return [];
-      const m = d.data();
-      return [{ participant: p.code, condition: conditionAtRound(p, m.trial), is_test: p.isTest, agent_mode: p.agentMode ?? 'scripted',
-        round: m.trial + 1, claim_id: p.trials?.[`t${m.trial}`]?.claimId ?? '', seq: m.seq, sender: m.sender,
-        input_mode: m.mode ?? '', text: m.text, at: m.at?.toDate().toISOString() ?? '',
-        protocol_version: p.protocolVersion ?? '', opening_side: m.openingSide ?? '', moderator_target: m.generation?.moderatorTarget ?? '',
-        initial_discussion_mode: p.initialDiscussionMode ?? '', round_discussion_mode: p.trials?.[`t${m.trial}`]?.discussionMode ?? '',
-        model: m.generation?.model ?? '', prompt_version: m.generation?.promptVersion ?? '',
-        strategy: m.generation?.strategy ?? '', choice_id: m.generation?.choiceId ?? '',
-        temperature: m.generation?.temperature ?? '', generation_latency_ms: m.generation?.latencyMs ?? '',
-        input_tokens: m.generation?.inputTokens ?? '', output_tokens: m.generation?.outputTokens ?? '',
-        model_response_id: m.generation?.responseId ?? '',
-        moderator_role: m.generation?.moderatorRole ?? '', peer_content_version: m.generation?.contentVersion ?? '',
-        peer_side: m.generation?.peerSide ?? '', participant_chat_side: m.generation?.participantSide ?? '',
-        dialogue_intent: m.generation?.dialogueIntent ?? '', opening_matches_initial: m.generation?.openingMatchesInitial ?? '',
-        grounding_status: m.generation?.groundingStatus ?? '', basis_ids: JSON.stringify(m.generation?.basisIds ?? []),
-        source_ids: JSON.stringify(m.generation?.sourceIds ?? []), review_passed: m.generation?.reviewPassed ?? '',
-        review_model: m.generation?.reviewModel ?? '', review_attempts: m.generation?.reviewAttempts ?? '',
-        review_version: m.generation?.reviewVersion ?? '', review_claim_position: m.generation?.reviewClaimPosition ?? '',
-        dialogue_stage: m.generation?.dialogueStage ?? '', debate_policy_version: m.generation?.debatePolicyVersion ?? '',
-      }];
-    });
-    rows.sort((a, b) => a.participant.localeCompare(b.participant) || a.round - b.round || a.seq - b.seq);
-    download('messages', rows);
+    setDraft({ ...draft, rounds });
+    setSaved('저장했습니다. 지금부터 새로 들어오는 참가자에게 적용됩니다.');
   };
 
   const url = location.origin;
-  const capacity = recruitmentCapacity(config);
-  const selectedCapacity = capacity > target ? recruitmentPlan.expandedParticipants : target;
-  const prepareNumbers = async () => {
-    setPreparing(true);
-    setRecruitmentError('');
-    try {
-      const recruitment = await prepareRecruitment(db, selectedCapacity, scheduleKey);
-      setScheduleKey('');
-      setConfig((current) => current && { ...current, recruitment });
-    } catch (error) {
-      setRecruitmentError(error instanceof Error ? error.message : 'Participant numbers could not be prepared.');
-    } finally {
-      setPreparing(false);
-    }
-  };
-  const participantLinks = () => download('participant_links', Array.from({ length: capacity }, (_, index) => {
-    const number = index + 1;
-    const link = new URL(url);
-    link.searchParams.set('participant', String(number));
-    return { participant_number: number, participant_link: link.toString() };
-  }));
+  const viewed = people.find((p) => p.id === viewing);
+  const set = (patch: Partial<PublicConfig>) => { setSaved(''); setDraft({ ...draft, ...patch }); };
+
   return (
     <>
       <header><span>연구자 화면</span><span /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
       <main>
         <Card wide>
-          <h2>모집 상태: {config.studyOpen ? '🟢 열림' : '⚪ 닫힘'}</h2>
-          <p>참가자 링크: <a href={url}>{url}</a></p>
-          <p>테스트 링크 (타이머 단축, 데이터 분리):{' '}
-            <a href="/?test=1" target="_blank">전체 연구 · 세 조건</a> · <a href="/?test=1&cond=neutral" target="_blank">neutral</a> · <a href="/?test=1&cond=pro_participant" target="_blank">pro_participant</a> · <a href="/?test=1&cond=pro_debater" target="_blank">pro_debater</a>
-          </p>
-          <p>토론 화면 바로 보기:{' '}
-            <a href="/?test=1&demo=1&cond=neutral" target="_blank">neutral</a> · <a href="/?test=1&demo=1&cond=pro_participant" target="_blank">pro_participant</a> · <a href="/?test=1&demo=1&cond=pro_debater" target="_blank">pro_debater</a>
-          </p>
-          <p>{capacity ? `배정표에 등록된 참가자 번호: 1–${capacity}` : '실제 참가자 배정표를 준비해야 모집을 열 수 있습니다.'}</p>
-          {!config.studyOpen && AGENT_MODE === 'live' && capacity < recruitmentPlan.expandedParticipants && (
-            <div className="row">
-              <label className="field">준비할 참가자 수
-                <select value={selectedCapacity} disabled={preparing} onChange={(e) => setTarget(Number(e.target.value))}>
-                  {capacity <= recruitmentPlan.defaultParticipants && <option value={recruitmentPlan.defaultParticipants}>{recruitmentPlan.defaultParticipants}</option>}
-                  <option value={recruitmentPlan.expandedParticipants}>{recruitmentPlan.expandedParticipants}</option>
-                </select>
-              </label>
-              {capacity === 0 && <label className="field">배정 키 (선택)
-                <input autoComplete="off" disabled={preparing} value={scheduleKey} onChange={(e) => setScheduleKey(e.target.value)} />
-              </label>}
-              <Button secondary disabled={preparing || capacity >= selectedCapacity} onClick={prepareNumbers}>
-                {preparing ? '배정표 준비 중…' : `참가자 번호 ${selectedCapacity}개 준비`}
-              </Button>
-            </div>
-          )}
-          {capacity > 0 && <Button secondary onClick={participantLinks}>참가자 링크 CSV 받기</Button>}
-          {recruitmentError && <p className="error" role="alert">{recruitmentError}</p>}
-          {!config.studyOpen && <p className="warn">모집을 열기 전에 확인: IRB 승인, 주장과 설문 검토, 아래 연구자 정보 입력.</p>}
-          <Button secondary={config.studyOpen} disabled={!config.studyOpen && (!capacity || AGENT_MODE !== 'live')} onClick={async () => {
-            if (config.studyOpen || confirm('실제 참가자 모집을 시작할까요? IRB 승인과 자료 검토가 끝났는지 확인하세요.')) await save({ studyOpen: !config.studyOpen });
-          }}>{config.studyOpen ? '모집 닫기' : '모집 열기'}</Button>
+          <h2>주소는 두 개입니다</h2>
+          <p>참가자: <a href={url} target="_blank" rel="noreferrer">{url}</a> (모든 참가자에게 같은 주소)</p>
+          <p>연구자: <a href={`${url}/admin`}>{url}/admin</a> (이 화면)</p>
+          <p className="muted">조건은 링크가 아니라 아래 설정으로 정합니다. 파일럿도 참가자 주소로 직접 해 보면 되고, 데이터 구분이 pilot이면 본 데이터와 섞이지 않습니다.</p>
+        </Card>
+
+        <Card wide>
+          <h2>실험 설정</h2>
+          <p>모집 상태: <b>{config.studyOpen ? '🟢 열림' : '⚪ 닫힘'}</b></p>
+          <label className="field">조건 배정 방식
+            <select value={draft.assignment} onChange={(e) => set({ assignment: e.target.value as Assignment })}>
+              {ASSIGNMENTS.map((a) => <option key={a} value={a}>{ASSIGNMENT_LABEL[a]}</option>)}
+            </select>
+          </label>
+          <div className="row">
+            <label className="field">라운드(토론 횟수)
+              <select value={rounds} disabled={within} onChange={(e) => set({ rounds: Number(e.target.value) })}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <label className="field">개입 전 토론(초)
+              <input type="number" min={30} step={10} value={draft.preSec} onChange={(e) => set({ preSec: num(e.target.value) })} />
+            </label>
+            <label className="field">개입 후 토론(초)
+              <input type="number" min={10} step={10} value={draft.postSec} onChange={(e) => set({ postSec: num(e.target.value) })} />
+            </label>
+            <label className="field">데이터 구분
+              <select value={draft.phase} onChange={(e) => set({ phase: e.target.value as DataPhase })}>
+                <option value="pilot">pilot (파일럿)</option>
+                <option value="main">main (본 실험)</option>
+              </select>
+            </label>
+          </div>
+          {!postOk && <p className="warn">프로토콜은 개입 후 토론을 2–3분({study.limits.postSecMin}–{study.limits.postSecMax}초)으로 정했습니다. 본 실험(main)에서는 이 범위를 지키세요.</p>}
+          {within && <p className="muted">참가자 내 설계에서는 라운드가 3으로 고정되고, 라운드마다 설문을 받습니다. 참가자 간·고정 설계는 마지막에 한 번 받습니다.</p>}
+          <p className="muted">설정은 새로 시작하는 참가자부터 적용되고, 이미 배정된 참가자는 처음 설정을 유지합니다. 데이터에 설정이 함께 기록됩니다.</p>
+          <div className="row">
+            <Button secondary={draft.studyOpen} onClick={async () => {
+              if (!draft.studyOpen && draft.phase === 'main' && !confirm('본 실험 데이터로 모집을 엽니다. IRB 승인과 자료 검토가 끝났는지 확인하세요.')) return;
+              set({ studyOpen: !draft.studyOpen });
+            }}>{draft.studyOpen ? '모집 닫기(저장 필요)' : '모집 열기(저장 필요)'}</Button>
+            <Button disabled={!dirty && !saved && JSON.stringify([draft.researcher, draft.contact, draft.irb]) === JSON.stringify([config.researcher, config.contact, config.irb])} onClick={saveConfig}>설정 저장</Button>
+          </div>
+          {saved && <p>{saved}</p>}
         </Card>
 
         <Card wide>
           <h2>동의서·디브리핑에 표시할 정보</h2>
           {(['researcher', 'contact', 'irb'] as const).map((k) => (
             <label className="field" key={k}>{{ researcher: '연구자 / 소속', contact: '연락처', irb: 'IRB 승인번호' }[k]}
-              <input value={config[k] ?? ''} onChange={(e) => { setSaved(false); setConfig({ ...config, [k]: e.target.value }); }} />
+              <input value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} />
             </label>
           ))}
-          <Button onClick={async () => { await save({ researcher: config.researcher ?? '', contact: config.contact ?? '', irb: config.irb ?? '' }); setSaved(true); }}>{saved ? '저장됨' : '저장'}</Button>
+          <p className="muted">위 “설정 저장”을 누르면 함께 저장됩니다.</p>
         </Card>
 
         <Card wide>
           <h2>진행 현황</h2>
-          <label className="check"><input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} /> 테스트 데이터 포함</label>
-          <p>동의 {scoped.length}명 · 배정 {scoped.filter((p) => p.condition || p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
+          <label className="field">보기
+            <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
+              <option value="all">전체 (pilot + main)</option><option value="pilot">pilot만</option><option value="main">main만</option>
+            </select>
+          </label>
+          <p>참가 {scoped.length}명 · 배정 {scoped.filter((p) => p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
           <table>
-            <thead><tr><th>조건</th><th>배정</th><th>완료</th><th>사전 정답률</th><th>평균 확신도</th><th>참 주장 노출</th><th>거짓 주장 노출</th></tr></thead>
+            <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
             <tbody>
-              {balance(usable, data.key).map((b) => (
-                <tr key={b.condition}><td>{b.condition}</td><td>{b.assigned}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.confidence}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
+              {balance(usable, key).map((b) => (
+                <tr key={b.condition}><td>{b.condition}</td><td>{b.participants}</td><td>{b.rounds}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
               ))}
             </tbody>
           </table>
-          <div className="row">
-            <Button secondary onClick={() => load()}>새로고침</Button>
-          </div>
+          {legacy.length > 0 && <p className="muted">이전 버전(음성·판단 단계가 있던 버전)의 기록 {legacy.length}건은 위 집계와 내보내기에서 제외됩니다. 전체 백업(JSON)에는 포함됩니다.</p>}
+          <div className="row"><Button secondary onClick={() => load()}>새로고침</Button></div>
         </Card>
 
         <Card wide>
-          <h2>내보내기 (CSV)</h2>
-          <p className="muted">위의 “테스트 데이터 포함” 설정을 따릅니다. 철회한 데이터는 제외됩니다.</p>
+          <h2>모든 데이터</h2>
+          <p className="muted">참가자별 기록입니다. “대화 보기”로 개입 전·후 대화를 확인합니다.</p>
+          <table>
+            <thead><tr><th>코드</th><th>구분</th><th>상태</th><th>배정 방식</th><th>조건 순서</th><th>라운드</th><th>대화 수</th><th /></tr></thead>
+            <tbody>
+              {scoped.map((p) => (
+                <tr key={p.id}>
+                  <td>{p.code}</td><td>{p.phase}</td><td>{p.status}</td><td>{p.assignment ?? '–'}</td>
+                  <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
+                  <td>{p.conditionOrder ? `${Math.min(p.round + 1, p.rounds ?? 0)}/${p.rounds}` : '–'}</td>
+                  <td>{msgs[p.id]?.length ?? 0}</td>
+                  <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '대화 보기'}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {viewed && (
+            <div className="admin-transcript">
+              <h3>{viewed.code}</h3>
+              {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
+                <div key={k}>
+                  <p><b>라운드 {Number(k.slice(1)) + 1}</b> · {t.condition} · 주장 {t.claimId} ({key[t.claimId]?.truth ? 'TRUE' : 'FALSE'}) · 초기 응답 {t.initial.answer}</p>
+                  <div className="chat transcript">
+                    {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
+                      <div key={m.seq} className={`msg ${m.sender}`}>
+                        <span className="who">{{ participant: '참가자', debater: '가상 토론자', moderator: 'AI 중재자' }[m.sender]} · {m.phase ?? ''}</span><p>{m.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {viewed.comment && <p><b>자유 응답:</b> {viewed.comment}</p>}
+            </div>
+          )}
+        </Card>
+
+        <Card wide>
+          <h2>내보내기</h2>
+          <p className="muted">위의 “보기” 선택(전체/pilot/main)을 따릅니다. 철회한 데이터는 제외됩니다. 전체 백업은 모든 기록을 그대로 담습니다.</p>
           <div className="row">
-            <Button onClick={() => download('trials', trialRows(usable, data.key))}>라운드별</Button>
-            <Button onClick={() => download('participants', participantRows(usable, data.surveys))}>참가자·최종 설문</Button>
-            <Button onClick={() => download('initial_judgments', initialRows(usable, data.key))}>사전 판단 전체</Button>
-            <Button onClick={messages}>대화 로그</Button>
+            <Button onClick={() => downloadCsv('trials', trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
+            <Button onClick={() => downloadCsv('messages', messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
+            <Button onClick={() => downloadCsv('participants', participantRows(usable))}>참가자 (CSV)</Button>
+            <Button secondary onClick={() => save('backup.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
           </div>
         </Card>
       </main>

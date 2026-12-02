@@ -7,14 +7,14 @@ service cloud.firestore {
     function joined() { return signedIn() && exists(mePath()); }
     function me() { return get(mePath()).data; }
     function counterPath() { return /databases/$(db)/documents/config/counter; }
+    function publicConfig() { return get(/databases/$(db)/documents/config/public).data; }
     function ended(s) { return s in ['debrief', 'done', 'withdrawn']; }
 
     match /{document=**} { allow read, write: if isAdmin(); }
 
-    match /config/public  { allow get: if signedIn(); }
-    match /config/surveys { allow get: if signedIn(); }
+    match /config/public { allow get: if signedIn(); }
 
-    // 배정 순번: 아직 슬롯이 없는 본 참가자가 자기 슬롯을 잡을 때만 1 증가
+    // 배정 순번: 아직 슬롯이 없는 참가자가 자기 슬롯을 잡을 때만 1 증가
     match /config/counter {
       allow get: if joined();
       allow update: if joined()
@@ -24,9 +24,10 @@ service cloud.firestore {
         && getAfter(mePath()).data.slot == resource.data.next;
     }
 
-    // 자기가 잡은 슬롯의 조건만 읽을 수 있다
+    // 자기가 잡은 슬롯만 읽을 수 있다 (조건 순서와 주장 목록이 들어 있음)
     match /slots/{n} { allow get: if joined() && 'slot' in me() && string(me().slot) == n; }
-    match /moderator/{c} { allow get: if joined() && me().get('condition', '') == c; }
+    // 자기 조건의 중재자 문장만 읽을 수 있다
+    match /moderator/{c} { allow get: if joined() && c in me().get('conditionOrder', []); }
     match /claims/{id} { allow get: if joined(); }
     // 정답은 디브리핑 단계부터. 디브리핑에 들어가면 응답 단계로 되돌아갈 수 없다.
     match /answerKey/{id} { allow get: if joined() && me().status in ['debrief', 'done']; }
@@ -39,29 +40,37 @@ service cloud.firestore {
       function slotOk() {
         return unchanged('slot') || (
           !('slot' in resource.data)
-          && resource.data.isTest == false
-          && resource.data.status == 'assign'
           && request.resource.data.slot == get(counterPath()).data.next
           && getAfter(counterPath()).data.next == request.resource.data.slot + 1);
       }
-      function conditionOk() {
-        return unchanged('condition') || (
-          !('condition' in resource.data) && (
-            (resource.data.isTest == true && request.resource.data.condition in ['neutral', 'pro_participant', 'pro_debater'])
-            || (resource.data.isTest == false && 'slot' in resource.data
-                && request.resource.data.condition == get(/databases/$(db)/documents/slots/$(string(resource.data.slot))).data.condition)));
+      function expectedOrder(s) {
+        let a = publicConfig().assignment;
+        return a == 'balanced_within' ? s.order : (a == 'balanced_between' ? [s.single, s.single, s.single] : [a, a, a]);
+      }
+      // 조건 순서·주장·시간 설정은 어드민 설정과 배정된 슬롯에서만 나올 수 있고, 한번 정해지면 바뀌지 않는다.
+      function assignmentOk() {
+        let s = get(/databases/$(db)/documents/slots/$(string(resource.data.get('slot', -1)))).data;
+        return (unchanged('conditionOrder') && unchanged('claimIds') && unchanged('rounds') && unchanged('preSec')
+            && unchanged('postSec') && unchanged('assignment'))
+          || request.resource.data.status == 'withdrawn'
+          || (!('conditionOrder' in resource.data) && 'slot' in resource.data
+            && request.resource.data.assignment == publicConfig().assignment
+            && request.resource.data.conditionOrder == expectedOrder(s)
+            && request.resource.data.claimIds == s.claimIds
+            && request.resource.data.rounds == publicConfig().rounds
+            && request.resource.data.preSec == publicConfig().preSec
+            && request.resource.data.postSec == publicConfig().postSec);
       }
 
       allow get: if own();
       allow create: if own()
+        && publicConfig().studyOpen == true
         && request.resource.data.status == 'instructions'
-        && request.resource.data.isTest is bool
-        && !request.resource.data.keys().hasAny(['slot', 'condition'])
-        && (request.resource.data.isTest == true
-            || get(/databases/$(db)/documents/config/public).data.studyOpen == true);
+        && request.resource.data.phase == publicConfig().phase
+        && !request.resource.data.keys().hasAny(['slot', 'conditionOrder', 'claimIds', 'rounds', 'preSec', 'postSec', 'assignment']);
       allow update: if own()
-        && unchanged('isTest') && unchanged('createdAt') && unchanged('code')
-        && slotOk() && conditionOk()
+        && unchanged('phase') && unchanged('createdAt') && unchanged('code')
+        && slotOk() && assignmentOk()
         && (!ended(resource.data.status) || ended(request.resource.data.status));
 
       match /messages/{mid} {

@@ -1,13 +1,13 @@
-// 주장 데이터 검사: 형식, 참/거짓 개수, 양측 분량 균형
-import { existsSync, readFileSync } from 'node:fs';
+// 콘텐츠 검사: 주장 형식, 연구에 쓰는 주장 목록, 중재자 문장, 설문
+import { readFileSync } from 'node:fs';
+import { buildSlots, CONDITIONS } from './blocks.mjs';
 
-const claims = JSON.parse(readFileSync(new URL('../content/claims.json', import.meta.url)));
-const surveys = JSON.parse(readFileSync(new URL('../content/surveys.json', import.meta.url)));
-const literatureSurveys = JSON.parse(readFileSync(new URL('../content/literature-surveys.json', import.meta.url)));
-const recruitment = JSON.parse(readFileSync(new URL('../content/recruitment-plan.json', import.meta.url)));
-const { recruitmentBlockSize } = await import('../src/study/recruitment.mjs');
-const protocol = JSON.parse(readFileSync(new URL('../content/factual-protocol.json', import.meta.url)));
-const reviewed = JSON.parse(readFileSync(new URL('../content/reviewed-claims.json', import.meta.url)));
+const json = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url)));
+const claims = json('content/claims.json');
+const study = json('content/study.json');
+const reviewed = json('content/reviewed-claims.json');
+const moderator = json('content/moderator.json');
+const surveys = json('content/literature-surveys.json');
 const errors = [];
 const ids = new Set();
 for (const c of claims) {
@@ -15,45 +15,34 @@ for (const c of claims) {
   ids.add(c.id);
   if (typeof c.truth !== 'boolean' || !c.text || !c.evidence) errors.push(`${c.id}: 필수 항목 누락`);
   for (const s of ['true', 'false']) if (c[s]?.length !== 5) errors.push(`${c.id}.${s}: [첫 주장, 후속1, 후속2, 후속3, 요약] 5개가 필요`);
-  // 첫 주장 + 후속 3개 + 요약의 단어 수 차이
   const words = (s) => (c[s] ?? []).join(' ').split(/\s+/).length;
   const [a, b] = [words('true'), words('false')];
   if (Math.abs(a - b) / Math.max(a, b) > 0.3) errors.push(`${c.id}: 양측 분량 차이 과다 (${a} vs ${b} 단어)`);
 }
-if (claims.length < 3) errors.push('주장이 3개 미만');
-const reviewedIds = protocol.reviewedClaimIds;
-if (!recruitment.version || recruitment.claimIds.length !== 3 || new Set(recruitment.claimIds).size !== 3
-  || recruitment.claimIds.some((id) => !reviewedIds.includes(id)) || !Number.isInteger(recruitment.defaultParticipants)
-  || recruitment.defaultParticipants < recruitmentBlockSize || recruitment.defaultParticipants % recruitmentBlockSize !== 0
-  || recruitment.expandedParticipants <= recruitment.defaultParticipants || recruitment.expandedParticipants % recruitmentBlockSize !== 14)
-  errors.push('Recruitment requires three distinct reviewed claims and a whole number of assignment blocks.');
-if (new Set(reviewedIds).size !== reviewedIds.length || reviewedIds.length < 3
-  || Object.keys(reviewed).length !== reviewedIds.length
-  || reviewedIds.filter((id) => reviewed[id]?.truth === true).length * 2 !== reviewedIds.length)
-  errors.push('Reviewed factual claims need a unique and balanced list of true and false items.');
-for (const id of reviewedIds) {
-  const entry = reviewed[id];
-  const original = claims.find((c) => c.id === id);
-  if (!entry || !original || entry.truth !== original.truth || entry.text !== original.text
-    || !entry.sourceUrl?.startsWith('https://') || !entry.evidence || !entry.assumption || !entry.scope)
-    errors.push(`Reviewed factual claim ${id} lacks a matching study item or complete evidence brief.`);
+const pool = study.claimPool;
+if (new Set(pool).size !== pool.length || pool.length < 3) errors.push('claimPool은 서로 다른 3개 이상');
+for (const id of pool) {
+  const c = claims.find((x) => x.id === id);
+  if (!c) { errors.push(`claimPool ${id}: claims.json에 없음`); continue; }
+  const r = reviewed[id];
+  if (!r || r.truth !== c.truth || r.text !== c.text || !r.sourceUrl?.startsWith('https://')) errors.push(`claimPool ${id}: 출처 검토 항목이 없거나 claims.json과 다름`);
 }
-if (surveys.trust.length !== 12) errors.push('신뢰 문항은 12개');
-if (surveys.communication.length !== 11) errors.push('의사소통 문항은 11개');
-const revisedItems = [...literatureSurveys.trust, ...literatureSurveys.communication];
-const surveyIds = [...surveys.trust, ...surveys.communication, ...revisedItems].map((item) => item.id);
-if (!literatureSurveys.version || literatureSurveys.trust.length !== 12 || literatureSurveys.communication.length !== 11
-  || new Set(surveyIds).size !== surveyIds.length || revisedItems.some((item) => !item.text))
-  errors.push('The literature-based surveys need a version and 23 complete items with distinct IDs.');
-for (const [dimension, count] of [['clarity', 5], ['responsiveness', 3], ['comfort', 3]]) {
-  if (literatureSurveys.communication.filter((item) => item.dimension === dimension).length !== count)
-    errors.push(`Unexpected item count for the communication ${dimension} subscale.`);
-}
-const { allClips, SOUND_CHECK } = await import('./clips.mjs');
-const missing = [...allClips().keys()].filter((f) => !existsSync(new URL(`../public/audio/${f}`, import.meta.url)));
-if (missing.length) errors.push(`음성 녹음 ${missing.length}개 없음: README의 '음성' 참고`);
-if (!readFileSync(new URL('../src/study/SoundCheck.tsx', import.meta.url), 'utf8').includes(SOUND_CHECK)) errors.push('SoundCheck 문장이 녹음 목록과 다름');
+if (pool.filter((id) => claims.find((c) => c.id === id)?.truth).length * 2 !== pool.length) errors.push('claimPool의 참/거짓 개수가 같아야 함');
+// 중재자 문장: 길이를 통제한다 (지지 방향 외의 차이를 줄인다)
+const wc = CONDITIONS.map((c) => (moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
+if (wc.some((n) => !n)) errors.push('중재자 문장이 세 조건 모두 필요');
+if (Math.max(...wc) - Math.min(...wc) > 2) errors.push(`중재자 문장 길이 차이가 2단어를 넘음: ${wc.join('/')}`);
+if (!surveys.version || surveys.trust.length !== 12 || surveys.communication.length !== 11) errors.push('설문은 신뢰 12 + 의사소통 11문항');
+if (new Set([...surveys.trust, ...surveys.communication].map((q) => q.id)).size !== 23) errors.push('설문 문항 id 중복');
+const { limits, defaults } = study;
+if (defaults.postSec < limits.postSecMin || defaults.postSec > limits.postSecMax) errors.push('기본 개입 후 시간은 2–3분이어야 함');
+// 배정표 균형
+const slots = buildSlots(36, pool);
+const count = (xs) => xs.reduce((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {});
+const within = count(slots.slice(0, 36).map((s) => s.order.join()));
+if (Object.values(within).some((n) => n !== 6) || Object.keys(within).length !== 6) errors.push('참가자 내 순서가 6가지 상쇄균형이 아님');
+const perClaim = count(slots.flatMap((s) => s.claimIds));
+if (Math.max(...Object.values(perClaim)) - Math.min(...Object.values(perClaim)) > 1) errors.push('주장 노출이 균등하지 않음');
 
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log(`content OK: 주장 ${claims.length}개 (참 ${claims.filter((c) => c.truth).length}, 거짓 ${claims.filter((c) => !c.truth).length})`);
-console.log(`Reviewed live pool: ${reviewedIds.length} items`);
+console.log(`content OK: 주장 ${claims.length}개 중 연구용 ${pool.length}개, 중재자 문장 길이 ${wc.join('/')}단어`);

@@ -1,7 +1,7 @@
 // 관리 도구
 //   node scripts/admin.mjs status     참가자·배정 현황
 //   node scripts/admin.mjs open|close 모집 열기/닫기
-//   node scripts/admin.mjs wipe --yes 모든 참가자 데이터 삭제 + 배정 순번 초기화 (파일럿 후, 먼저 CSV를 내려받을 것)
+//   node scripts/admin.mjs wipe --yes 모든 참가자 데이터 삭제 + 배정 순번 초기화 (먼저 어드민에서 CSV·JSON 백업)
 import { readFileSync } from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
@@ -22,13 +22,11 @@ if (cmd === 'wipe') {
     for (const m of (await getDocs(collection(p.ref, 'messages'))).docs) await deleteDoc(m.ref);
     await deleteDoc(p.ref);
   }
-  await setDoc(doc(db, 'config', 'counter'), { next: 0 });
 }
 const now = await getDocs(collection(db, 'participants'));
-console.log({
-  studyOpen: (await getDoc(doc(db, 'config', 'public'))).data().studyOpen,
-  nextSlot: (await getDoc(doc(db, 'config', 'counter'))).data().next,
-  participants: now.size,
-  main: now.docs.map((d) => d.data()).filter((p) => !p.isTest).map((p) => `${p.slot ?? '-'}:${p.condition ?? '-'}:${p.status}`),
-});
+const pub = (await getDoc(doc(db, 'config', 'public'))).data();
+const tally = {};
+for (const d of now.docs) { const p = d.data(); const k = `${p.phase ?? 'legacy'}:${p.status}`; tally[k] = (tally[k] ?? 0) + 1; }
+console.log({ studyOpen: pub.studyOpen, phase: pub.phase, assignment: pub.assignment, rounds: pub.rounds, preSec: pub.preSec, postSec: pub.postSec,
+  nextSlot: (await getDoc(doc(db, 'config', 'counter'))).data().next, participants: now.size, tally });
 process.exit(0);

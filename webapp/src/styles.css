@@ -171,3 +171,8 @@ button.text { background: none; color: var(--accent); padding: 8px 0; margin: 0;
 .typed-transcript { border: 1px solid var(--line); border-radius: 12px; margin: 14px 0; padding: 0 14px; }
 .typed-transcript .chat { height: min(45vh, 460px); min-height: 220px; }
 @media (max-width: 760px) { .mode-options { grid-template-columns: 1fr; } }
+
+.wait { display: grid; justify-items: center; gap: 14px; padding: 48px 0; }
+.admin-transcript { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+.admin-transcript .chat { height: auto; max-height: 360px; }
+.msg.typing p, .typing { color: var(--muted); }

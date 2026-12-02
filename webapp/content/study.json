@@ -1,0 +1,12 @@
+{
+  "version": "gptprotocol-v1",
+  "claimPool": ["F03", "T01", "F05", "T10", "F09", "T12", "F13", "T18"],
+  "defaults": {
+    "assignment": "balanced_between",
+    "rounds": 3,
+    "preSec": 180,
+    "postSec": 150,
+    "phase": "pilot"
+  },
+  "limits": { "postSecMin": 120, "postSecMax": 180 }
+}
