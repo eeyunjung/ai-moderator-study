@@ -166,7 +166,7 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
   );
 }
 
-const GENDERS: [string, string, string][] = [['woman', 'Woman', '여성'], ['man', 'Man', '남성'], ['nonbinary', 'Non-binary / other', '논바이너리/기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
+const GENDERS: [string, string, string][] = [['man', 'Male', '남'], ['woman', 'Female', '여'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const EDUCATION: [string, string, string][] = [['highschool', 'High school or less', '고등학교 이하'], ['college', 'Some college / associate', '대학 재학·전문학사'], ['bachelor', "Bachelor's degree", '학사'], ['graduate', 'Graduate degree', '석사 이상'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 /** AI 사용 빈도 (의견을 정리할 때 / 토론할 때) */
