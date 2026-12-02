@@ -118,7 +118,9 @@ export function participantRows(ps: Row[]) {
     gender: p.demographics?.gender ?? '',
     education: p.demographics?.education ?? '',
     field: p.demographics?.field ?? '',
-    ai_use: p.demographics?.aiUse ?? '',
+    // 이름(name)은 익명 처리를 위해 CSV에 넣지 않는다
+    ai_usage_for_opinion_reasoning: p.demographics?.aiOpinionReasoning ?? '',
+    ai_usage_for_discussion: p.demographics?.aiDiscussion ?? '',
     language_comfort: p.demographics?.languageComfort ?? '',
     condition_order: JSON.stringify(p.conditionOrder ?? []),
     claim_ids: JSON.stringify(p.claimIds ?? []),

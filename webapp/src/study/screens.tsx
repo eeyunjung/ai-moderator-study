@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getDocs } from 'firebase/firestore';
 import { localize, type Lang, type Msg, type Side } from '../logic';
 import { useLang } from '../lang';
@@ -169,37 +169,61 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
 const GENDERS: [string, string, string][] = [['woman', 'Woman', '여성'], ['man', 'Man', '남성'], ['nonbinary', 'Non-binary / other', '논바이너리/기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const EDUCATION: [string, string, string][] = [['highschool', 'High school or less', '고등학교 이하'], ['college', 'Some college / associate', '대학 재학·전문학사'], ['bachelor', "Bachelor's degree", '학사'], ['graduate', 'Graduate degree', '석사 이상'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
-const AI_USE: [string, string, string][] = [['never', 'Never', '사용하지 않음'], ['rare', 'Less than once a week', '주 1회 미만'], ['weekly', 'Weekly', '주 1회 이상'], ['daily', 'Daily', '매일']];
+/** AI 사용 빈도 (의견을 정리할 때 / 토론할 때) */
+const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely', '드물게'], ['sometimes', 'Sometimes', '가끔'], ['often', 'Often', '자주'], ['very_often', 'Very often', '매우 자주']];
+const COMFORT: [string, string, string][] = [['1', '1 – Not at all comfortable', '1 – 전혀 편하지 않다'], ['2', '2', '2'], ['3', '3', '3'], ['4', '4', '4'], ['5', '5 – Very comfortable', '5 – 매우 편하다']];
+const AGES = Array.from({ length: 81 }, (_, i) => 19 + i); // 19–99
 
-/** 인구통계 설문: 본 실험 시작 전 한 번. 모든 문항이 필수이고 "답하고 싶지 않음"이 있다. */
+/** 목록에서 하나를 고르는 질문 (드롭다운) */
+function ListQuestion({ label, value, onChange, options, placeholder }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; placeholder: string }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{placeholder}</option>
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/**
+ * 인구통계 설문: 본 실험 시작 전 한 번. 모든 질문은 필수이고 목록에서 고른다(이름만 직접 입력).
+ * 아래 세 문항의 문구는 연구에서 정해진 그대로 두며 번역하지 않는다:
+ * "name (will be anonymized)", "ai usage for opinion reasoning", "ai usage for discussion"
+ */
 export function DemographicsForm({ store }: { store: Store }) {
   const { L } = useLang();
+  const [name, setName] = useState('');
   const [age, setAge] = useState('');
-  const [gender, setGender] = useState<string | null>(null);
-  const [education, setEducation] = useState<string | null>(null);
-  const [field, setField] = useState<string | null>(null);
-  const [aiUse, setAiUse] = useState<string | null>(null);
-  const [comfort, setComfort] = useState<number | undefined>(undefined);
-  const ageNum = Number(age);
-  const ageOk = Number.isInteger(ageNum) && ageNum >= 19 && ageNum <= 120;
+  const [gender, setGender] = useState('');
+  const [education, setEducation] = useState('');
+  const [field, setField] = useState('');
+  const [aiOpinion, setAiOpinion] = useState('');
+  const [aiDiscussion, setAiDiscussion] = useState('');
+  const [comfort, setComfort] = useState('');
+  const pick = L('Select…', '선택하세요');
   const opts = (xs: [string, string, string][]) => xs.map(([v, en, ko]) => [v, L(en, ko)] as [string, string]);
+  const complete = name.trim().length > 0 && age && gender && education && field && aiOpinion && aiDiscussion && comfort;
   return (
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
       <h1>{L('A few questions about you', '먼저 간단한 질문')}</h1>
-      <p className="muted">{L('Asked once, before the study starts. Your answers are stored without your name.', '시작 전에 한 번만 묻습니다. 답변은 이름 없이 저장됩니다.')}</p>
-      <label className="field">{L('Age', '나이')}
-        <input type="number" inputMode="numeric" min={19} max={120} value={age} onChange={(e) => setAge(e.target.value)} aria-invalid={age !== '' && !ageOk} />
-      </label>
-      {age !== '' && !ageOk && <p className="error" role="alert">{L('Please enter an age of 19 or older.', '만 19세 이상의 나이를 입력해 주세요.')}</p>}
-      <Choices label={L('Gender', '성별')} value={gender} onChange={setGender} options={opts(GENDERS)} />
-      <Choices label={L('Highest education', '최종 학력')} value={education} onChange={setEducation} options={opts(EDUCATION)} />
-      <Choices label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} options={opts(FIELDS)} />
-      <Choices label={L('How often do you use AI chatbots?', 'AI 챗봇을 얼마나 자주 사용하나요?')} value={aiUse} onChange={setAiUse} options={opts(AI_USE)} />
-      <Scale label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort}
-        low={L('Not at all comfortable', '전혀 편하지 않다')} high={L('Very comfortable', '매우 편하다')} />
-      <Button disabled={!ageOk || !gender || !education || !field || !aiUse || !comfort}
-        onClick={() => store.submitDemographics({ age: ageNum, gender: gender!, education: education!, field: field!, aiUse: aiUse!, languageComfort: comfort! } satisfies Demographics)}>
+      <p className="muted">{L('Asked once, before the study starts. Choose one from each list. Your name is anonymized: it is kept apart from the data files used for analysis.', '시작 전에 한 번만 묻습니다. 각 목록에서 하나를 고르세요. 이름은 익명 처리되어 분석용 데이터 파일에는 포함되지 않습니다.')}</p>
+      <div className="field">
+        <label htmlFor="demo-name">name (will be anonymized)</label>
+        <input id="demo-name" value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+      </div>
+      <ListQuestion label={L('Age', '나이')} value={age} onChange={setAge} placeholder={pick} options={AGES.map((n) => [String(n), String(n)] as [string, string])} />
+      <ListQuestion label={L('Gender', '성별')} value={gender} onChange={setGender} placeholder={pick} options={opts(GENDERS)} />
+      <ListQuestion label={L('Highest education', '최종 학력')} value={education} onChange={setEducation} placeholder={pick} options={opts(EDUCATION)} />
+      <ListQuestion label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} placeholder={pick} options={opts(FIELDS)} />
+      <ListQuestion label="ai usage for opinion reasoning" value={aiOpinion} onChange={setAiOpinion} placeholder={pick} options={opts(AI_FREQ)} />
+      <ListQuestion label="ai usage for discussion" value={aiDiscussion} onChange={setAiDiscussion} placeholder={pick} options={opts(AI_FREQ)} />
+      <ListQuestion label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort} placeholder={pick} options={opts(COMFORT)} />
+      <Button disabled={!complete}
+        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiOpinionReasoning: aiOpinion, aiDiscussion, languageComfort: Number(comfort) } satisfies Demographics)}>
         {L('Continue', '계속')} <Icon name="arrow" />
       </Button>
     </Card>
@@ -304,7 +328,7 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
         </div>
       ))}
       <h2>{L('Your data', '내 데이터')}</h2>
-      <p>{L('Your messages and answers are stored without your name and used only for research. Now that you know the full purpose, you may choose whether we can use them.', '메시지와 응답은 이름 없이 저장되고 연구에만 쓰입니다. 이제 연구의 전체 목적을 아셨으니, 사용 여부를 선택할 수 있습니다.')}</p>
+      <p>{L('Your messages and answers are used only for research. Your name is anonymized and kept out of the analysis data. Now that you know the full purpose, you may choose whether we can use them.', '메시지와 응답은 연구에만 쓰입니다. 이름은 익명 처리되어 분석 데이터에서 제외됩니다. 이제 연구의 전체 목적을 아셨으니, 사용 여부를 선택할 수 있습니다.')}</p>
       {config.contact && <p>{L('Questions or later withdrawal requests', '문의 또는 나중의 철회 요청')}: {config.contact}. {L('Quote your code', '코드를 알려 주세요')} <b>{p.code}</b>.</p>}
       <Choices label={L('Your choice', '선택')} value={choice} onChange={setChoice} options={[['keep', L('You may use my data', '내 데이터를 사용해도 됩니다')], ['withdraw', L('Delete my responses', '내 응답을 삭제해 주세요')]]} />
       <Button disabled={!choice || (choice === 'keep' && used.length > 0 && !rows)} onClick={() => (choice === 'withdraw' ? store.withdraw() : store.update({ dataChoice: 'keep', status: 'done', completedAt: Date.now() }))}>

@@ -12,7 +12,8 @@ import study from '../../content/study.json';
 export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
 export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
 export interface Judgment { answer: Side; confidence: number; at: number }
-export interface Demographics { age: number; gender: string; education: string; field: string; aiUse: string; languageComfort: number }
+/** name은 연구 기록용으로만 저장하고 내보내는 데이터 파일(CSV)에는 넣지 않는다(익명 처리). */
+export interface Demographics { name: string; age: number; gender: string; education: string; field: string; aiOpinionReasoning: string; aiDiscussion: string; languageComfort: number }
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; manipulationCheck: string }
 export interface Trial {
   claimId: string;
