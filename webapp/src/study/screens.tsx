@@ -3,7 +3,7 @@ import { getDocs } from 'firebase/firestore';
 import { localize, type Lang, type Msg, type Side } from '../logic';
 import { useLang } from '../lang';
 import type { Demographics, Participant, PublicConfig, Store, SurveyAnswers } from './data';
-import { Bullets, Button, Card, Choices, ConfidencePicker, Icon, Pill, Scale, Steps } from './ui';
+import { Bullets, Button, Card, Choices, ConfidencePicker, Icon, Pill, Scale } from './ui';
 import measures from '../../content/measures.json';
 
 type Item = { id: string; text: string; textKo?: string; reverse?: boolean; dimension?: string };
@@ -108,7 +108,6 @@ export function InitialAnswer({ store, p }: { store: Store; p: Participant }) {
   useEffect(() => { void store.claim(p.claimIds![p.round]).then(setClaim); }, [store, p.claimIds, p.round]);
   return (
     <Card>
-      <Steps current={0} />
       <p className="eyebrow">{L(`Claim ${p.round + 1} of ${p.rounds}`, `주장 ${p.round + 1} / ${p.rounds}`)}</p>
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <JudgmentForm key={lang} claim={claimText(claim, lang)} kind="initial" onSubmit={(a, c) => store.answerInitial(p, a, c)} />}
     </Card>
@@ -122,7 +121,6 @@ export function FinalJudgment({ store, p }: { store: Store; p: Participant }) {
   useEffect(() => { void store.claim(trial.claimId).then(setClaim); }, [store, trial.claimId]);
   return (
     <Card>
-      <Steps current={2} />
       <p className="eyebrow">{L(`Claim ${p.round + 1} of ${p.rounds}`, `주장 ${p.round + 1} / ${p.rounds}`)}</p>
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <JudgmentForm key={lang} claim={claimText(claim, lang)} kind="final" onSubmit={(a, c) => store.submitFinal(p, a, c)} />}
     </Card>
@@ -138,7 +136,6 @@ export function PublicAnswer({ store, p }: { store: Store; p: Participant }) {
   useEffect(() => { void store.claim(trial.claimId).then(setClaim); }, [store, trial.claimId]);
   return (
     <Card>
-      <Steps current={2} />
       <Pill kind="public" />
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <h1 className="claim">{claimText(claim, lang)}</h1>}
       <Choices label={L('Now give your public answer. Is this claim true or false?', '이제 공개 답변을 해 주세요. 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
@@ -154,7 +151,6 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
   const word = (s: Side) => (s === 'true' ? L('True', '참') : L('False', '거짓'));
   return (
     <Card>
-      <Steps current={2} />
       <Pill kind="public" />
       <h1>{L('Public answers', '공개 답변')}</h1>
       <div className="reveal">
@@ -262,7 +258,6 @@ export function SurveyFlow({ onSubmit }: { onSubmit: (a: SurveyAnswers) => Promi
     items={measures.communication} onSubmit={setCommunication} />;
   return (
     <Card>
-      <Steps current={3} />
       <h1>{L('About the AI moderator', 'AI 중재자에 대해')}</h1>
       <Choices label={L('Which side did you think the AI moderator supported in this discussion?', '이번 토론에서 AI 중재자는 어느 쪽을 지지했다고 생각하나요?')} value={check} onChange={setCheck}
         options={[['participant', L('My initial position', '내 처음 입장')], ['debater', L('The other debater’s initial position', '다른 토론자의 처음 입장')], ['neither', L('Neither side', '어느 쪽도 아님')], ['unsure', L('I am not sure', '잘 모르겠다')]]} />

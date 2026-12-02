@@ -1,7 +1,6 @@
 // 공통 화면 부품
 import { useId, useState, type ReactNode } from 'react';
 import { useLang } from '../lang';
-import { CONFIDENCE_LEVELS } from '../logic';
 
 export function Card({ children, wide, tone }: { children: ReactNode; wide?: boolean; tone?: 'private' | 'shared' }) {
   return <section className={`card ${wide ? 'wide' : ''} ${tone ?? ''}`}>{children}</section>;
@@ -20,18 +19,6 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
 
 export function Bullets({ items }: { items: ReactNode[] }) {
   return <ul className="bullets">{items.map((t, i) => <li key={i}><span className="tick"><Icon name="check" /></span><div>{t}</div></li>)}</ul>;
-}
-
-const STEPS = { en: ['Private answer', 'Discussion', 'After the chat', 'Questions'], ko: ['비공개 답', '토론', '토론 후 답', '질문'] };
-
-/** 주장 하나 안에서 지금 어디인지 보여준다. */
-export function Steps({ current }: { current: number }) {
-  const { lang } = useLang();
-  return (
-    <ol className="steps">
-      {STEPS[lang].map((s, i) => <li key={s} className={i === current ? 'now' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{i + 1}. {s}</li>)}
-    </ol>
-  );
 }
 
 /** 중복 클릭을 막고, 저장 실패를 화면에 알려 주는 버튼 */
@@ -94,21 +81,28 @@ export function Scale({ label, value, onChange, low, high }: { label: string; va
   );
 }
 
-/** 확신도: 자신의 답이 정답일 확률. 슬라이더 없이 5%p 간격의 정해진 선택지만 쓴다. */
+/** 확신도: 자신의 답이 정답일 확률(%). 50–100을 5% 단위로 드래그해서 정한다. 한 번 조작해야 응답으로 인정된다. */
+export const CONFIDENCE_MIN = 50;
+export const CONFIDENCE_MAX = 100;
 export function ConfidencePicker({ value, onChange }: { value?: number; onChange: (v: number) => void }) {
   const { L } = useLang();
-  const name = useId();
+  const id = useId();
+  const touched = value !== undefined;
+  const shown = value ?? 75;
+  const read = (e: { currentTarget: HTMLInputElement }) => onChange(Number(e.currentTarget.value));
   return (
     <fieldset className="confidence">
-      <legend>{L('What is the probability that your answer is correct?', '자신의 답변이 정답일 확률은 몇 퍼센트라고 생각하시나요?')}</legend>
+      <legend id={`${id}-l`}>{L('What is the probability that your answer is correct?', '자신의 답변이 정답일 확률은 몇 퍼센트라고 생각하시나요?')}</legend>
       <p className="muted">{L('50% = you think both answers are equally likely to be correct. 100% = you are completely sure your answer is correct.', '50% = 두 답변이 정답일 가능성이 같다고 생각함. 100% = 내 답변이 정답이라고 완전히 확신함.')}</p>
-      <div className="levels" role="radiogroup">
-        {CONFIDENCE_LEVELS.map((n) => (
-          <label key={n} className={value === n ? 'on' : ''}>
-            <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} />
-            {n}%
-          </label>
-        ))}
+      <div className={`slider ${touched ? 'touched' : ''}`}>
+        <output className="slider-value" htmlFor={id}>{touched ? `${shown}%` : L('Drag to choose', '드래그해서 선택')}</output>
+        <input
+          id={id} type="range" min={CONFIDENCE_MIN} max={CONFIDENCE_MAX} step={5} value={shown} aria-labelledby={`${id}-l`}
+          aria-valuetext={touched ? `${shown}%` : undefined}
+          style={{ ['--fill' as string]: `${((shown - CONFIDENCE_MIN) / (CONFIDENCE_MAX - CONFIDENCE_MIN)) * 100}%` }}
+          onChange={read} onPointerUp={read} onKeyUp={read} onClick={read}
+        />
+        <div className="slider-ends"><span>{CONFIDENCE_MIN}%</span><span>{CONFIDENCE_MAX}%</span></div>
       </div>
     </fieldset>
   );

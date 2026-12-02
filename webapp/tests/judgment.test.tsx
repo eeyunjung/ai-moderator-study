@@ -11,30 +11,47 @@ const mount = () => {
   return onSubmit;
 };
 const button = () => screen.getByRole('button', { name: /Continue|계속/ }) as HTMLButtonElement;
+const slider = () => document.querySelector('input[type=range]') as HTMLInputElement;
+const drag = (value: number) => fireEvent.change(slider(), { target: { value: String(value) } });
 
-describe('비공개 판단 + 확신도 입력', () => {
-  it('슬라이더 없이 50%~100% 5%p 간격의 11개 선택지만 있다', () => {
+describe('비공개 판단 + 확신도 입력 (슬라이더)', () => {
+  it('50~100을 5% 단위로 드래그하는 슬라이더다', () => {
     mount();
-    expect(document.querySelector('input[type=range]')).toBeNull();
-    const levels = [...document.querySelectorAll('.levels input')].map((i) => (i as HTMLInputElement).value);
-    expect(levels).toEqual(['50', '55', '60', '65', '70', '75', '80', '85', '90', '95', '100']);
+    expect(slider()).toBeTruthy();
+    expect(slider().min).toBe('50');
+    expect(slider().max).toBe('100');
+    expect(slider().step).toBe('5');
+    expect(document.querySelector('.levels')).toBeNull();
   });
-  it('판단과 확신도를 둘 다 골라야 계속할 수 있다', () => {
+  it('진행 표시줄(단계 바)이 없다', () => {
+    mount();
+    expect(document.querySelector('.steps')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Private answer|After the chat/);
+  });
+  it('슬라이더를 건드려야 응답으로 인정되고, 판단도 골라야 계속할 수 있다', () => {
     mount();
     expect(button().disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/^True$|^참$/));
-    expect(button().disabled).toBe(true); // 판단만으로는 안 됨
-    fireEvent.click(screen.getByLabelText('75%'));
+    expect(button().disabled).toBe(true); // 슬라이더를 아직 안 건드림
+    drag(80);
     expect(button().disabled).toBe(false);
+    expect(document.querySelector('.slider-value')?.textContent).toBe('80%');
   });
-  it('확신도만 고르고 판단이 없으면 계속할 수 없다', () => {
+  it('처음 위치(75%) 그대로 놓아도 조작으로 인정된다', () => {
     mount();
-    fireEvent.click(screen.getByLabelText('90%'));
+    fireEvent.click(screen.getByLabelText(/^True$|^참$/));
+    fireEvent.pointerUp(slider());
+    expect(button().disabled).toBe(false);
+    expect(document.querySelector('.slider-value')?.textContent).toBe('75%');
+  });
+  it('슬라이더만 조작하고 판단이 없으면 계속할 수 없다', () => {
+    mount();
+    drag(90);
     expect(button().disabled).toBe(true);
   });
-  it('확신도 50%여도 True 또는 False 중 하나를 골라야 한다', () => {
+  it('확신도 50%여도 True 또는 False를 골라야 하고, 값이 그대로 전달된다', () => {
     const onSubmit = mount();
-    fireEvent.click(screen.getByLabelText('50%'));
+    drag(50);
     expect(button().disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/^False$|^거짓$/));
     expect(button().disabled).toBe(false);
@@ -44,7 +61,7 @@ describe('비공개 판단 + 확신도 입력', () => {
   it('질문 문구와 50%·100%의 의미 설명이 나온다', () => {
     mount();
     expect(screen.getByText('If you had to choose, is this claim true or false?')).toBeTruthy();
-    expect(screen.getByText('What is the probability that your answer is correct?')).toBeTruthy();
+    expect(document.body.textContent).toContain('What is the probability that your answer is correct?');
     expect(document.body.textContent).toContain('50% = you think both answers are equally likely');
     expect(document.body.textContent).toContain('100% = you are completely sure');
   });

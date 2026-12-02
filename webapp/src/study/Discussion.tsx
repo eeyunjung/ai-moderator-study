@@ -9,7 +9,7 @@ import {
 } from '../logic';
 import { debaterReply } from '../debater';
 import type { Participant, Store, Trial } from './data';
-import { Button, Card, Steps } from './ui';
+import { Button, Card } from './ui';
 import { useLang } from '../lang';
 import study from '../../content/study.json';
 
@@ -137,7 +137,6 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   if (phase === 'intro')
     return (
       <Card>
-        <Steps current={1} />
         <p className="eyebrow">{L(`Discussion ${round + 1}`, `토론 ${round + 1}`)}</p>
         <h1 className="claim">{claim.text}</h1>
         <p>{L(<>You answered <b>{stance.toUpperCase()}</b>. In the chat, share your opinion <b>and why you think so</b>.</>, <>당신은 <b>{sideWord(stance, 'ko')}</b>이라고 답했습니다. 채팅에서 의견과 <b>그렇게 생각하는 이유</b>를 함께 말해 주세요.</>)}</p>
@@ -149,7 +148,6 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   if (phase === 'joining')
     return (
       <Card>
-        <Steps current={1} />
         <div className="wait"><div className="spinner" aria-hidden /><p>{round === 0 ? L('Looking for another participant…', '다른 참가자를 찾는 중…') : L('Another participant is joining…', '다른 참가자가 들어오는 중…')}</p></div>
       </Card>
     );
@@ -167,7 +165,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         <div className="timer" title={L('Shown only so you know roughly how long this chat lasts.', '이 대화가 대략 얼마나 이어지는지 알려 드리려는 표시예요.')}>{timerText}</div>
       </div>
       <div className="chat" role="log" aria-live="polite" aria-label={L('Discussion', '토론')}>
-        {msgs && msgs.length === 0 && !typing && <p className="hint">{L('Start by saying what you think and why. The other debater will reply to your message.', '무엇을 왜 그렇게 생각하는지 먼저 말해 보세요. 보내면 다른 토론자가 답해요.')}</p>}
+        {msgs && msgs.length === 0 && !typing && <p className="hint">{L(<>Start by saying what you think and why.<br />The other debater will reply to your message.</>, <>무엇을 왜 그렇게 생각하는지 먼저 말해 보세요.<br />보내면 다른 토론자가 답해요.</>)}</p>}
         {msgs?.map((m) => (
           <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{NAMES[m.sender]}</span><p>{m.text}</p></div>
         ))}

@@ -105,10 +105,6 @@ input[type=checkbox]:focus-visible { outline: 3px solid rgba(49, 130, 246, .35);
 .anchors { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
 
 /* ---------- 진행 표시 ---------- */
-.steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 24px; font-size: 12px; }
-.steps li { flex: 1; margin: 0; padding-top: 10px; color: #b0b8c1; font-weight: 600; position: relative; text-align: left; }
-.steps li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 4px; background: var(--line); }
-.steps li.past::before { background: #a8cdfb; } .steps li.now::before { background: var(--accent); } .steps li.now { color: var(--ink); }
 .code-box { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border-radius: var(--radius-s); padding: 20px 26px; margin: 18px 0; }
 .code { font-size: 30px; letter-spacing: 6px; font-weight: 700; font-family: ui-monospace, "SF Mono", monospace; color: var(--ink); }
 .spinner { width: 40px; height: 40px; border: 4px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
@@ -168,12 +164,20 @@ tbody tr:hover { background: #fafbfc; }
 .timer { font-size: 13px !important; font-weight: 500 !important; color: var(--muted) !important; background: transparent !important; min-width: 0 !important; padding: 4px 0 !important; text-align: right !important; }
 
 .confidence { margin: 24px 0; } .confidence .muted { margin: -4px 0 12px; }
-.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
-.levels label { text-align: center; padding: 13px 0; border-radius: 12px; cursor: pointer; background: var(--bg); color: var(--ink); font-weight: 600; transition: all .15s; font-variant-numeric: tabular-nums; }
-.levels label:hover { background: #e9ecef; } .levels label.on { background: var(--accent); color: #fff; }
-.levels input { position: absolute; opacity: 0; }
 .visibility { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 99px; margin: 0 0 6px; }
 .visibility.private { background: #efeaff; color: #5b3fb5; } .visibility.public { background: var(--warn-soft); color: #8a5a00; }
 .reveal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; } .reveal > div { background: var(--bg); border-radius: var(--radius-s); padding: 18px; text-align: center; } .reveal span { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; } .reveal strong { font-size: 24px; }
 
 .pilot-skip { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 28px 4px 12px; border-radius: 99px; border: 1px solid #e0c36a; background: #fff8e1; color: #7a4b00; width: auto; margin: 0; appearance: auto; }
+
+.slider { margin: 10px 0 4px; }
+.slider-value { display: block; text-align: center; font-size: 34px; font-weight: 700; letter-spacing: -0.03em; color: var(--muted); min-height: 46px; font-variant-numeric: tabular-nums; }
+.slider.touched .slider-value { color: var(--accent); }
+.slider input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; padding: 0; margin: 14px 0 6px; border-radius: 99px; border: 0; outline: none; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--fill), #e5e8eb var(--fill)); }
+.slider:not(.touched) input[type=range] { background: #e5e8eb; }
+.slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: grab; }
+.slider:not(.touched) input[type=range]::-webkit-slider-thumb { border-color: #b0b8c1; }
+.slider input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: grab; }
+.slider input[type=range]:focus-visible { box-shadow: 0 0 0 4px rgba(49,130,246,.3); }
+.slider-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
