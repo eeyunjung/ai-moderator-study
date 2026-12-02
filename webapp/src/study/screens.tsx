@@ -171,7 +171,6 @@ const EDUCATION: [string, string, string][] = [['highschool', 'High school or le
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 /** AI 사용 빈도 (의견을 정리할 때 / 토론할 때) */
 const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely', '드물게'], ['sometimes', 'Sometimes', '가끔'], ['often', 'Often', '자주'], ['very_often', 'Very often', '매우 자주']];
-const COMFORT: [string, string, string][] = [['1', '1 – Not at all comfortable', '1 – 전혀 편하지 않다'], ['2', '2', '2'], ['3', '3', '3'], ['4', '4', '4'], ['5', '5 – Very comfortable', '5 – 매우 편하다']];
 const AGES = Array.from({ length: 81 }, (_, i) => 19 + i); // 19–99
 
 /** 목록에서 하나를 고르는 질문 (드롭다운) */
@@ -202,10 +201,10 @@ export function DemographicsForm({ store }: { store: Store }) {
   const [field, setField] = useState('');
   const [aiOpinion, setAiOpinion] = useState('');
   const [aiDiscussion, setAiDiscussion] = useState('');
-  const [comfort, setComfort] = useState('');
+  const [comfort, setComfort] = useState<number | undefined>(undefined);
   const pick = L('Select…', '선택하세요');
   const opts = (xs: [string, string, string][]) => xs.map(([v, en, ko]) => [v, L(en, ko)] as [string, string]);
-  const complete = name.trim().length > 0 && age && gender && education && field && aiOpinion && aiDiscussion && comfort;
+  const complete = name.trim().length > 0 && age && gender && education && field && aiOpinion && aiDiscussion && comfort !== undefined;
   return (
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
@@ -221,9 +220,10 @@ export function DemographicsForm({ store }: { store: Store }) {
       <ListQuestion label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} placeholder={pick} options={opts(FIELDS)} />
       <ListQuestion label="ai usage for opinion reasoning" value={aiOpinion} onChange={setAiOpinion} placeholder={pick} options={opts(AI_FREQ)} />
       <ListQuestion label="ai usage for discussion" value={aiDiscussion} onChange={setAiDiscussion} placeholder={pick} options={opts(AI_FREQ)} />
-      <ListQuestion label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort} placeholder={pick} options={opts(COMFORT)} />
+      <Scale label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort}
+        low={L('Not at all comfortable', '전혀 편하지 않다')} high={L('Very comfortable', '매우 편하다')} />
       <Button disabled={!complete}
-        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiOpinionReasoning: aiOpinion, aiDiscussion, languageComfort: Number(comfort) } satisfies Demographics)}>
+        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiOpinionReasoning: aiOpinion, aiDiscussion, languageComfort: comfort! } satisfies Demographics)}>
         {L('Continue', '계속')} <Icon name="arrow" />
       </Button>
     </Card>
