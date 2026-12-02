@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balance, messageRows, participantRows, surveyMean, trialRows, type Key, type Row, type StoredMsg } from '../src/admin/export';
+import { balance, conditionComparison, messageRows, participantRows, surveyMean, trialRows, type Key, type Row, type StoredMsg } from '../src/admin/export';
 import measures from '../content/measures.json';
 
 const key: Key = { F03: { truth: false }, F10: { truth: false } };
@@ -9,12 +9,16 @@ const answers = (value: number) => ({
   manipulationCheck: 'neither',
 });
 const j = (answer: 'true' | 'false', confidence: number) => ({ answer, confidence, at: 0 });
+const survey = (v: number) => answers(v);
 const person = {
   id: 'u1', code: 'AAAAA', phase: 'pilot', status: 'done', assignment: 'balanced_within', rounds: 2, preSec: 180, postSec: 180,
-  conditionOrder: ['neutral', 'pro_debater', 'pro_participant'], claimIds: ['F03', 'F10', 'F13'], round: 1, survey: answers(6),
+  conditionOrder: ['pro_debater', 'pro_participant', 'neutral'], claimIds: ['F03', 'F10', 'F13'], round: 1,
+  demographics: { age: 27, gender: 'woman', education: 'bachelor', field: 'stem', aiUse: 'weekly', languageComfort: 4 },
   trials: {
-    t0: { claimId: 'F03', condition: 'neutral', step: 'done', startedAt: 0, initial: j('true', 6), final: j('false', 3), discussionOpenedAt: 1000, moderatorAt: 181_000, discussEndAt: 361_000 },
-    t1: { claimId: 'F10', condition: 'pro_debater', step: 'done', startedAt: 0, initial: j('false', 5), final: j('false', 7), unsentDraft: 'half a thought', moderatorForced: true },
+    // 참가자 False 80 → False 60: 토론자(True) 쪽으로 +20
+    t0: { claimId: 'F03', condition: 'pro_debater', step: 'done', startedAt: 0, initial: j('false', 80), final: j('false', 60), public: { answer: 'true', debaterAnswer: 'true', at: 0 }, discussionOpenedAt: 1000, moderatorAt: 181_000, discussEndAt: 361_000, survey: survey(6) },
+    // 참가자 False 70 → False 90: 토론자 반대 쪽으로 −20
+    t1: { claimId: 'F10', condition: 'pro_participant', step: 'done', startedAt: 0, initial: j('false', 70), final: j('false', 90), unsentDraft: 'half a thought', moderatorForced: true, survey: survey(4) },
   },
 } as unknown as Row;
 const msgs: StoredMsg[] = [
@@ -29,23 +33,62 @@ describe('내보내기', () => {
     expect(surveyMean(measures.trust, answers(5).trust)).toBe(5);
     expect(surveyMean(measures.trust, { trust1: 5 })).toBe('');
   });
-  it('라운드 행에 토론 전·후 판단과 확신도가 모두 담긴다', () => {
+  it('라운드 행에 원본 응답, 산출 점수, 조건이 모두 담긴다', () => {
     const [first, second] = trialRows([person], key, { u1: msgs });
-    expect(first).toMatchObject({ condition: 'neutral', claim_truth: false, initial_answer: 'true', initial_confidence: 6, final_answer: 'false', final_confidence: 3, initial_correct: false, final_correct: true, judgment_changed: true, confidence_delta: -3, opponent_side: 'false', moderator_seconds_from_open: 180, post_seconds: 180, p_pre_msgs: 1, p_post_msgs: 1, p_post_exclamations: 1, p_pre_hedges: 2, p_pre_boosters: 1 });
-    expect(second).toMatchObject({ judgment_changed: false, confidence_delta: 2, unsent_draft_at_end: 'half a thought', moderator_forced: true });
+    expect(first).toMatchObject({
+      condition: 'pro_debater', claim_id: 'F03', claim_truth: false,
+      pre_answer: 'false', pre_confidence: 80, post_answer: 'false', post_confidence: 60, public_answer: 'true', debater_public_answer: 'true',
+      debater_side: 'true', p_true_pre: 20, p_true_post: 40, belief_change: 20, directional_belief_change: 20, judgment_switched: false,
+      moderator_seconds_from_open: 180, post_seconds: 180, p_pre_msgs: 1, p_post_msgs: 1, p_post_exclamations: 1, trust_mean: 6, communication_mean: 6, manipulation_check_correct: false,
+    });
+    expect(second).toMatchObject({ condition: 'pro_participant', belief_change: -20, directional_belief_change: -20, unsent_draft_at_end: 'half a thought', moderator_forced: true, trust_mean: 4 });
   });
-  it('설문은 참가자 행에 한 번만 있다 (6문항 + 평균)', () => {
-    const row = participantRows([person])[0];
-    expect(row).toMatchObject({ trust_mean: 6, communication_mean: 6, trust1: 6, comm3: 6, condition_order: JSON.stringify(person.conditionOrder), trials_completed: 2 });
+  it('이전 7점 척도 기록은 점수를 내지 않는다', () => {
+    const old = { ...person, trials: { t0: { ...person.trials.t0, initial: j('false', 5), final: j('false', 3) } } } as unknown as Row;
+    const [row] = trialRows([old], key, {});
+    expect(row.directional_belief_change).toBe('');
+    expect(row.pre_confidence).toBe(5); // 원본은 그대로 보존
+  });
+  it('참가자 행에 인구통계가 있다', () => {
+    expect(participantRows([person])[0]).toMatchObject({ age: 27, gender: 'woman', education: 'bachelor', field: 'stem', ai_use: 'weekly', language_comfort: 4, trials_completed: 2 });
   });
   it('대화 행에 단계·언어·토론자 발화 종류가 붙는다', () => {
     const rows = messageRows([person], { u1: msgs });
     expect(rows.map((r) => r.discussion_phase)).toEqual(['pre', 'pre', 'intervention', 'post']);
     expect(rows[1]).toMatchObject({ debater_act: 'ask:0', n_words: 5 });
   });
-  it('균형표는 조건별 라운드와 정답률, 참/거짓 노출을 센다', () => {
+  it('균형표는 조건별 토론 수와 정답률을 센다', () => {
     const rows = balance([person], key);
-    expect(rows.find((r) => r.condition === 'neutral')).toMatchObject({ rounds: 1, completed: 1, accuracy: '0.00', accuracy_final: '1.00', falseClaims: 1 });
-    expect(rows.find((r) => r.condition === 'pro_participant')).toMatchObject({ rounds: 0 });
+    expect(rows.find((r) => r.condition === 'pro_debater')).toMatchObject({ rounds: 1, completed: 1, accuracy: '1.00', accuracy_final: '1.00', falseClaims: 1 });
+    expect(rows.find((r) => r.condition === 'neutral')).toMatchObject({ rounds: 0 });
+  });
+});
+
+describe('조건 비교', () => {
+  const mk = (id: string, pd: number, pp: number, neutral: number) => ({
+    id, code: id, phase: 'pilot', status: 'done', rounds: 3, conditionOrder: ['pro_debater', 'pro_participant', 'neutral'],
+    trials: {
+      t0: { claimId: 'F03', condition: 'pro_debater', step: 'done', startedAt: 0, initial: j('false', 70), final: j('false', 70 - pd), },
+      t1: { claimId: 'F10', condition: 'pro_participant', step: 'done', startedAt: 0, initial: j('false', 70), final: j('false', 70 - pp) },
+      t2: { claimId: 'F13', condition: 'neutral', step: 'done', startedAt: 0, initial: j('false', 70), final: j('false', 70 - neutral) },
+    },
+  }) as unknown as Row;
+  it('조건별 평균과 참가자 내 대응 차이를 계산한다', () => {
+    // 참가자 False라 토론자는 True: False 확신도가 줄면 토론자 쪽으로 이동(+)
+    const rows = [mk('a', 20, 5, 10), mk('b', 10, 5, 10), mk('c', 15, 0, 5)];
+    const c = conditionComparison(rows);
+    const byC = Object.fromEntries(c.perCondition.map((r) => [r.condition, r]));
+    expect(byC.pro_debater.meanDirectionalChange).toBeCloseTo(15);
+    expect(byC.pro_participant.meanDirectionalChange).toBeCloseTo(10 / 3);
+    expect(byC.neutral.meanDirectionalChange).toBeCloseTo(25 / 3);
+    expect(c.primary).toMatchObject({ n: 3 });
+    expect(c.primary.meanDiff).toBeCloseTo(15 - 10 / 3);
+    expect(c.versusNeutral[0].meanDiff).toBeCloseTo(15 - 25 / 3);
+    expect(c.versusNeutral[1].meanDiff).toBeCloseTo(10 / 3 - 25 / 3);
+    expect(c.perCondition.every((r) => r.switchRate === 0)).toBe(true);
+  });
+  it('세 조건을 모두 겪지 않은 참가자는 대응 비교에서 빠진다', () => {
+    const between = { ...mk('x', 10, 10, 10), trials: { t0: mk('x', 10, 10, 10).trials.t0 } } as unknown as Row;
+    expect(conditionComparison([between]).primary.n).toBe(0);
   });
 });

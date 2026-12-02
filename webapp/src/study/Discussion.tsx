@@ -32,6 +32,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   const bottom = useRef<HTMLDivElement>(null);
   const sendInFlight = useRef(false);
   const finishing = useRef(false);
+  const recordingModerator = useRef(false);
   const debaterSide = opposite(stance);
 
   const openedAt = trial.discussionOpenedAt;
@@ -94,10 +95,11 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     const forced = elapsed >= p.preSec! * 1000 + MODERATOR_PATIENCE_MS && msgs.filter((m) => m.sender === 'participant').length < minTurns;
     const t = setTimeout(() => {
       const at = Date.now();
+      recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
       void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text: moderatorMessage(claim, stance, closing, lang), clientAt: at, phase: 'intervention', lang })
         .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
-        .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')))
+        .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })
         .finally(() => setTyping(null));
     }, MODERATOR_CUE_MS);
     // 준비하는 동안 참가자가 쓰기 시작하면(moderatorDue가 꺼지면) 취소하고 나중에 다시 판단한다.
@@ -107,7 +109,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   // 개입이 나갔는데 시각 기록이 빠졌다면(새로고침 등) 메시지의 시각으로 복구한다.
   useEffect(() => {
     const m = msgs?.find((x) => x.sender === 'moderator');
-    if (m && trial.moderatorAt === undefined && moderatorAtLocal === undefined)
+    if (m && trial.moderatorAt === undefined && moderatorAtLocal === undefined && !recordingModerator.current)
       void store.recordModerator(round, m.clientAt).then(() => setModeratorAtLocal(m.clientAt)).catch(() => {});
   }, [msgs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -18,7 +18,7 @@ async function expect(allowed, name, fn) {
   console.log(`${ok === allowed ? 'PASS' : 'FAIL'}  ${name} → ${ok ? '허용' : '거절'}`);
 }
 const cfg = (await getDoc(doc(db, 'config', 'public'))).data();
-const base = { status: 'instructions', code: 'CHECK', phase: cfg.phase, round: 0, trials: {}, createdAt: serverTimestamp() };
+const base = { status: 'demographics', code: 'CHECK', phase: cfg.phase, round: 0, trials: {}, createdAt: serverTimestamp() };
 
 await expect(false, '동의 전 주장 읽기', () => getDoc(doc(db, 'claims', 'F03')));
 if (!cfg.studyOpen) await expect(false, '모집 닫힘 상태에서 참가', () => setDoc(me, base));

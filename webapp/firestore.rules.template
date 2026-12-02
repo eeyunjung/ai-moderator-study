@@ -65,7 +65,7 @@ service cloud.firestore {
       allow get: if own();
       allow create: if own()
         && publicConfig().studyOpen == true
-        && request.resource.data.status == 'instructions'
+        && request.resource.data.status == 'demographics'
         && request.resource.data.phase == publicConfig().phase
         && !request.resource.data.keys().hasAny(['slot', 'conditionOrder', 'claimIds', 'rounds', 'preSec', 'postSec', 'assignment']);
       allow update: if own()

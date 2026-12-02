@@ -4,9 +4,9 @@ Written for: a teammate or developer taking over this project. Read this first, 
 
 ## 1. What this is
 
-A web app for the study "Effects of AI Moderator Stance on Conversational Behavior". The three claims are fixed (Lightning, Sahara, Everest; all false) and shown in random order. For each claim the participant gives True/False plus a 1 to 7 confidence, chats by typing with a "other debater" (rule-based engine presented as a person, always arguing the opposite side) and an AI moderator that intervenes once, then gives True/False plus confidence again. After the third claim there is a short survey (3 trust items, 3 communication items).
+A web app for the study "Effects of AI Moderator Stance on Conversational Behavior". The three claims are fixed (Lightning, Sahara, Everest; all false) and shown in random order. Before the claims there is a one-time demographics form. For each claim the participant gives a private True/False plus a probability that the answer is correct (50% to 100% in 5-point steps, preset buttons, both required), chats by typing with a "other debater" (rule-based engine presented as a person, always arguing the opposite side) and an AI moderator that intervenes once, then gives the private judgment and probability again, then a public True/False answer (shown next to the debater's), then a short survey (3 trust, 3 communication items, moderator stance check). Scores are computed automatically: P(True), belief change, directional belief change (movement toward the debater's side, primary outcome), and judgment switching (secondary).
 
-Note: `gptprotocol.md` excluded belief and judgment change from scope; the later revision requirements asked for before/after judgments, so both are collected. See `DESIGN.md` section 2.
+Note: `gptprotocol.md` excluded belief and judgment change from scope; the later revision requirements made belief change the primary outcome. See `DESIGN.md` sections 2 and 3-1.
 
 ## 2. Links
 
@@ -43,7 +43,7 @@ The owner said not to incur any charge. Everything runs on Firebase **Spark** (H
 
 **Pilot reruns:** while `phase` is `pilot` a banner and "start over" buttons let one browser run the study repeatedly as new participants.
 
-**Admin data:** participant list with transcripts, balance table (initial and final accuracy), CSV exports (per round, per message with text metrics, per participant), full JSON backup.
+**Admin data:** participant list with transcripts, balance table, a condition comparison card (mean directional belief change per condition; paired within-participant differences: pro_debater minus pro_participant as the primary comparison, each versus neutral as reference), CSV exports (per round with raw answers, scores and condition; per message; per participant with demographics; comparison summary), full JSON backup. Records from earlier protocol versions (for example the 7-point confidence scale) are excluded from counts and exports and kept in the JSON backup.
 
 ## 6. Commands (in `webapp/`)
 
@@ -61,11 +61,11 @@ node scripts/check-security.mjs       # rules check (study must be open; creates
 
 ## 7. Verification that was run
 
-Unit tests (judgment and export data, debater consistency across all claims, sides and both languages, moderator and typing rules) and the content check pass. A browser run on the live site (3 rounds, short timers) confirmed: confidence required before continuing on both judgments; the debater argues the opposite side; no AI or moderator message appears while the participant is typing past the intervention time; the moderator appears only after 3 answered participant turns; the chat continues after the moderator with a notice; a draft being typed at time-up is kept; all 3 claims are saved with initial and final judgment and confidence. Not tested: real participants, real typing speed, default 3 + 3 minute timers.
+Unit tests cover: confidence options (11 presets, no slider, both answers required even at 50%), scoring (the 80% False to 60% False example gives +20 points toward True), directional sign, switching, exports, condition comparison, debater consistency across claims, sides and languages, and the moderator and typing rules. A browser run on the live site (3 rounds, short timers) confirmed: demographics before the study and required; the two private questions with 11 preset options before and after each chat; public answer only after the final private answer; public answers revealed; a survey after every claim; stored scores equal hand-computed values (+35, -20, -45; switching true, false, false). Not tested: real participants, real typing speed, default 3 + 3 minute timers.
 
 ## 8. Current data and settings
 
-- Recruitment is **open** with phase `pilot`, `balanced_between`, 3 rounds, 180 s and 150 s.
+- Recruitment is **open** with phase `pilot`, `balanced_within`, 3 rounds, 180 s and 180 s.
 - The database contains the earlier version's pilot records (about 114, legacy) and a few records from the verification runs above (phase pilot). Export, then clear before the main study.
 
 ## 9. Open items

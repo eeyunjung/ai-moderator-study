@@ -6,7 +6,7 @@ import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
 import type { PublicConfig } from '../study/data';
 import { Button, Card } from '../study/ui';
 import study from '../../content/study.json';
-import { balance, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
+import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
 const { auth, db } = connect('admin');
 
@@ -73,10 +73,10 @@ function Dashboard() {
   };
   useEffect(() => { load().catch(() => setError('데이터를 읽을 수 없습니다. 연구자 계정인지 확인하세요.')); }, []);
 
-  // 이전 버전(데이터 구분이 없는) 기록은 따로 둔다.
+  // 이전 버전(데이터 구분이 없거나 다른 프로토콜 버전, 예: 7점 확신도) 기록은 따로 둔다.
   const { current, legacy } = useMemo(() => ({
-    current: (people ?? []).filter((p) => p.phase),
-    legacy: (people ?? []).filter((p) => !p.phase),
+    current: (people ?? []).filter((p) => p.phase && p.protocolVersion === study.version),
+    legacy: (people ?? []).filter((p) => !(p.phase && p.protocolVersion === study.version)),
   }), [people]);
   const scoped = current.filter((p) => filter === 'all' || p.phase === filter);
   // 철회한 참가자의 응답은 분석 자료에서 제외한다.
@@ -183,9 +183,11 @@ function Dashboard() {
               ))}
             </tbody>
           </table>
-          {legacy.length > 0 && <p className="muted">이전 버전(음성·판단 단계가 있던 버전)의 기록 {legacy.length}건은 위 집계와 내보내기에서 제외됩니다. 전체 백업(JSON)에는 포함됩니다.</p>}
+          {legacy.length > 0 && <p className="muted">이전 프로토콜 버전(예: 7점 확신도)의 기록 {legacy.length}건은 위 집계와 내보내기에서 제외됩니다. 전체 백업(JSON)에는 포함됩니다.</p>}
           <div className="row"><Button secondary onClick={() => load()}>새로고침</Button></div>
         </Card>
+
+        <Comparison rows={usable} />
 
         <Card wide>
           <h2>모든 데이터</h2>
@@ -230,11 +232,54 @@ function Dashboard() {
           <div className="row">
             <Button onClick={() => downloadCsv('trials', trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
             <Button onClick={() => downloadCsv('messages', messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
-            <Button onClick={() => downloadCsv('participants', participantRows(usable))}>참가자 (CSV)</Button>
+            <Button onClick={() => downloadCsv('participants', participantRows(usable))}>참가자·인구통계 (CSV)</Button>
+            <Button secondary onClick={() => downloadCsv('condition_comparison', comparisonRows(usable))}>조건 비교 요약 (CSV)</Button>
             <Button secondary onClick={() => save('backup.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
           </div>
         </Card>
       </main>
     </>
+  );
+}
+
+const fmt = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '–');
+
+function comparisonRows(rows: Row[]) {
+  const c = conditionComparison(rows);
+  return [
+    ...c.perCondition.map((r) => ({ kind: 'condition', condition: r.condition, n: r.trials, mean_directional_belief_change: r.meanDirectionalChange, sd: r.sdDirectionalChange, switch_rate: r.switchRate })),
+    ...[{ label: 'primary: pro_debater - pro_participant', ...c.primary }, ...c.versusNeutral.map((x) => ({ label: `reference: ${x.a} - ${x.b}`, ...x }))]
+      .map((x) => ({ kind: 'paired_difference', label: x.label, n: x.n, mean_diff: x.meanDiff, sd_diff: x.sdDiff, se: x.se, t: x.t, df: x.df })),
+  ];
+}
+
+/** 조건 비교: 주요 종속변수는 방향성 신념 변화량, 보조는 판단 전환 비율. 주요 비교는 참가자 내 비교(토론자 편 vs 참가자 편), 기준은 중립. */
+function Comparison({ rows }: { rows: Row[] }) {
+  const c = conditionComparison(rows);
+  const line = (label: string, x: typeof c.primary) => (
+    <tr key={label}><td>{label}</td><td>{x.n}</td><td>{fmt(x.meanDiff)}</td><td>{fmt(x.se)}</td><td>{fmt(x.t, 2)} (df {Number.isFinite(x.df) ? x.df : '–'})</td></tr>
+  );
+  return (
+    <Card wide>
+      <h2>조건 비교</h2>
+      <p className="muted">주요 종속변수: 방향성 신념 변화량(AI 토론자 쪽으로 이동한 %p, 클수록 토론자 쪽). 보조: 판단 전환 비율. 사전·사후 비공개 판단과 확신도에서 자동 계산합니다. 대응 t값은 참고용 기술통계이며 p값과 혼합모형 분석은 내려받은 데이터로 따로 합니다.</p>
+      <table>
+        <thead><tr><th>조건</th><th>토론 수</th><th>평균 방향성 변화(%p)</th><th>SD</th><th>판단 전환 비율</th></tr></thead>
+        <tbody>
+          {c.perCondition.map((r) => (
+            <tr key={r.condition}><td>{r.condition}{r.condition === 'neutral' ? ' (기준)' : ''}</td><td>{r.trials}</td><td>{fmt(r.meanDirectionalChange)}</td><td>{fmt(r.sdDirectionalChange)}</td><td>{Number.isFinite(r.switchRate) ? `${Math.round(r.switchRate * 100)}%` : '–'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <h3>참가자 내 비교 (참가자별 평균의 차이)</h3>
+      <table>
+        <thead><tr><th>비교</th><th>참가자 수</th><th>평균 차이(%p)</th><th>SE</th><th>대응 t</th></tr></thead>
+        <tbody>
+          {line('주요: 토론자 편 − 참가자 편', c.primary)}
+          {c.versusNeutral.map((x) => line(`기준: ${x.a} − ${x.b}`, x))}
+        </tbody>
+      </table>
+      <p className="muted">참가자 내 설계(세 조건을 모두 경험)에서만 비교 가능한 참가자가 생깁니다. 표시 값이 –이면 아직 해당 쌍을 모두 마친 참가자가 없는 것입니다.</p>
+    </Card>
   );
 }

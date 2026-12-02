@@ -5,13 +5,14 @@ import {
   serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { connect } from '../firebase';
-import { expectedOrder, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
+import { expectedOrder, scoreTrial, type TrialScores, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
 import measures from '../../content/measures.json';
 import study from '../../content/study.json';
 
-export type Status = 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
-export type Step = 'discuss' | 'final' | 'done';
+export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
+export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
 export interface Judgment { answer: Side; confidence: number; at: number }
+export interface Demographics { age: number; gender: string; education: string; field: string; aiUse: string; languageComfort: number }
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; manipulationCheck: string }
 export interface Trial {
   claimId: string;
@@ -20,6 +21,11 @@ export interface Trial {
   startedAt: number;
   initial: Judgment;
   final?: Judgment;
+  /** 공개 답변(True/False). 토론자의 공개 답변은 토론자의 입장(참가자의 처음 판단과 반대)이다. */
+  public?: { answer: Side; debaterAnswer: Side; at: number };
+  /** 토론 전·후 비공개 판단에서 자동 산출한 점수 */
+  scores?: TrialScores;
+  survey?: SurveyAnswers;
   /** 시간이 끝났을 때 쓰다 만 글 (잃지 않도록 보관) */
   unsentDraft?: string;
   moderatorForced?: boolean;
@@ -44,7 +50,7 @@ export interface Participant {
   postSec?: number;
   round: number;
   trials: Record<string, Trial>;
-  survey?: SurveyAnswers;
+  demographics?: Demographics;
   comment?: string;
   exitedEarly?: boolean;
   dataChoice?: 'keep' | 'withdraw';
@@ -103,7 +109,7 @@ export function createStore() {
         phase: config.phase,
         lang,
         code: Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join(''),
-        status: 'instructions',
+        status: 'demographics',
         contentVersion: config.contentVersion,
         surveyVersion: measures.version,
         protocolVersion: study.version,
@@ -192,19 +198,44 @@ export function createStore() {
       });
     },
 
-    /** 토론 후 판단(True/False)과 확신도(1–7). 마지막 주장이면 최종 설문으로 간다. */
+    /** 인구통계 설문 (시작 전 한 번) */
+    submitDemographics(d: Demographics) {
+      return this.update({ demographics: d, status: 'instructions' });
+    },
+
+    /** 토론 후 비공개 판단과 확신도. 공개 답변보다 먼저 받고, 이 시점에 점수를 자동 산출해 함께 기록한다. */
     submitFinal(p: Participant, answer: Side, confidence: number) {
       const round = p.round;
+      const initial = p.trials[`t${round}`].initial;
+      const final = { answer, confidence, at: Date.now() };
       return this.update({
-        [`trials.t${round}.final`]: { answer, confidence, at: Date.now() },
-        [`trials.t${round}.step`]: 'done',
-        ...(round + 1 >= p.rounds! ? { status: 'survey' } : { round: round + 1 }),
+        [`trials.t${round}.final`]: final,
+        [`trials.t${round}.scores`]: scoreTrial(initial, final),
+        [`trials.t${round}.step`]: 'public',
       });
     },
 
-    /** 모든 토론이 끝난 뒤의 짧은 설문 */
-    submitSurvey(answers: SurveyAnswers) {
-      return this.update({ survey: answers, status: 'comment' });
+    /** 공개 답변: 상대에게 공개되는 답. 제출하면 두 공개 답변이 함께 보인다. */
+    submitPublic(p: Participant, answer: Side) {
+      const round = p.round;
+      const initial = p.trials[`t${round}`].initial;
+      return this.update({
+        [`trials.t${round}.public`]: { answer, debaterAnswer: initial.answer === 'true' ? 'false' : 'true', at: Date.now() },
+        [`trials.t${round}.step`]: 'reveal',
+      });
+    },
+    finishReveal(p: Participant) {
+      return this.update({ [`trials.t${p.round}.step`]: 'survey' });
+    },
+
+    /** 토론 후 설문(신뢰 3, 의사소통 3, 중재자 입장 점검). 문항마다 반복하고, 마지막 문항이면 자유 응답으로 간다. */
+    submitSurvey(p: Participant, answers: SurveyAnswers) {
+      const round = p.round;
+      return this.update({
+        [`trials.t${round}.survey`]: answers,
+        [`trials.t${round}.step`]: 'done',
+        ...(round + 1 >= p.rounds! ? { status: 'comment' } : { round: round + 1 }),
+      });
     },
 
     messagesRef: () => collection(db, 'participants', uid(), 'messages'),
@@ -215,7 +246,7 @@ export function createStore() {
     async withdraw() {
       const msgs = await getDocs(collection(db, 'participants', uid(), 'messages'));
       await Promise.all(msgs.docs.map((d) => deleteDoc(d.ref)));
-      const gone = ['trials', 'survey', 'comment', 'conditionOrder', 'claimIds'];
+      const gone = ['trials', 'demographics', 'comment', 'conditionOrder', 'claimIds'];
       const batch = writeBatch(db);
       batch.update(me(), { ...Object.fromEntries(gone.map((k) => [k, deleteField()])), status: 'withdrawn', dataChoice: 'withdraw', updatedAt: serverTimestamp() });
       await batch.commit();

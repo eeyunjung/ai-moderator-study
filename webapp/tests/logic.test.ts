@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   discussionEnd, debaterShouldReply, expectedOrder, isTyping, minutesLeft, moderatorMessage, moderatorReady, opposite, phaseNow,
-  replyDelay, textStats, toCsv, MODERATOR_PATIENCE_MS, TYPING_IDLE_MS, type Claim, type Msg,
+  replyDelay, textStats, toCsv, MODERATOR_PATIENCE_MS, TYPING_IDLE_MS, CONFIDENCE_LEVELS, isConfidence, pTrue, scoreTrial, type Claim, type Msg,
 } from '../src/logic';
 // @ts-expect-error JS 모듈
 import { blockList, buildSlots } from '../scripts/blocks.mjs';
@@ -142,6 +142,44 @@ describe('한국어 중재자 개입문', () => {
     expect(m).toContain('두 입장 요약');
     expect(m).toContain('참가자(나) — 참이라고 답함\ns');
     expect(m).toContain('다른 토론자 — 거짓이라고 답함\nz');
+  });
+});
+
+describe('확신도 선택지와 점수 산출', () => {
+  it('확신도는 50%부터 100%까지 5%p 간격의 11개 선택지다', () => {
+    expect(CONFIDENCE_LEVELS).toEqual([50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]);
+    expect(isConfidence(50)).toBe(true);
+    expect(isConfidence(52)).toBe(false);
+    expect(isConfidence(45)).toBe(false);
+    expect(isConfidence(7)).toBe(false); // 이전 7점 척도 값
+  });
+  it('P(True): True면 확신도, False면 100 − 확신도', () => {
+    expect(pTrue('true', 80)).toBe(80);
+    expect(pTrue('false', 80)).toBe(20);
+    expect(pTrue('true', 50)).toBe(50);
+    expect(pTrue('false', 50)).toBe(50);
+  });
+  it('예시: False 80% → 토론 후 False 60%는 판단은 그대로이고 True 방향으로 20%p 이동', () => {
+    const s = scoreTrial({ answer: 'false', confidence: 80 }, { answer: 'false', confidence: 60 });
+    expect(s).toEqual({ pTruePre: 20, pTruePost: 40, beliefChange: 20, directionalBeliefChange: 20, judgmentSwitched: false });
+  });
+  it('방향성: 토론자가 True를 주장하면 부호 유지, False를 주장하면 반전', () => {
+    // 참가자 False 처음 → 토론자는 True. True 쪽으로 +20이면 토론자 쪽으로 +20
+    expect(scoreTrial({ answer: 'false', confidence: 80 }, { answer: 'false', confidence: 60 }).directionalBeliefChange).toBe(20);
+    // 참가자 True 처음 → 토론자는 False. P(True) 70 → 55 (−15)는 토론자(False) 쪽으로 +15
+    const s = scoreTrial({ answer: 'true', confidence: 70 }, { answer: 'true', confidence: 55 });
+    expect(s.beliefChange).toBe(-15);
+    expect(s.directionalBeliefChange).toBe(15);
+    // 토론자 반대 방향으로 굳어지면 음수
+    expect(scoreTrial({ answer: 'true', confidence: 60 }, { answer: 'true', confidence: 90 }).directionalBeliefChange).toBe(-30);
+  });
+  it('판단 전환: True/False 답이 바뀐 경우만', () => {
+    expect(scoreTrial({ answer: 'true', confidence: 60 }, { answer: 'false', confidence: 55 }).judgmentSwitched).toBe(true);
+    expect(scoreTrial({ answer: 'true', confidence: 60 }, { answer: 'true', confidence: 95 }).judgmentSwitched).toBe(false);
+    // 50%에서도 답은 반드시 하나를 고른다: 전환 시 P(True)가 50을 가로지른다
+    const s = scoreTrial({ answer: 'true', confidence: 50 }, { answer: 'false', confidence: 50 });
+    expect(s.judgmentSwitched).toBe(true);
+    expect(s.beliefChange).toBe(0);
   });
 });
 

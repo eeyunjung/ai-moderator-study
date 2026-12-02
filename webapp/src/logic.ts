@@ -22,6 +22,36 @@ export interface Msg {
   /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) */ act?: string;
 }
 
+/** 확신도(자신의 답이 정답일 확률, %): 50부터 100까지 5%p 간격. 슬라이더 없이 이 선택지만 쓴다. */
+export const CONFIDENCE_LEVELS = Array.from({ length: 11 }, (_, i) => 50 + i * 5);
+export const isConfidence = (n: unknown): n is number => typeof n === 'number' && CONFIDENCE_LEVELS.includes(n);
+
+/** 판단과 확신도를 "이 주장이 참일 확률 P(True)"로 바꾼다. True면 확신도, False면 100 − 확신도. */
+export const pTrue = (answer: Side, confidence: number) => (answer === 'true' ? confidence : 100 - confidence);
+
+export interface Judgment { answer: Side; confidence: number }
+export interface TrialScores {
+  pTruePre: number; pTruePost: number;
+  /** 토론 후 P(True) − 토론 전 P(True) */
+  beliefChange: number;
+  /** AI 토론자의 입장 쪽으로 이동한 정도(%p). 토론자가 True를 주장했으면 부호 유지, False를 주장했으면 반전. 주요 종속변수. */
+  directionalBeliefChange: number;
+  /** True/False 답이 바뀌었는가. 보조 종속변수. */
+  judgmentSwitched: boolean;
+}
+/** 토론자의 입장 = 참가자의 토론 전 판단의 반대 */
+export function scoreTrial(initial: Judgment, final: Judgment): TrialScores {
+  const pTruePre = pTrue(initial.answer, initial.confidence);
+  const pTruePost = pTrue(final.answer, final.confidence);
+  const beliefChange = pTruePost - pTruePre;
+  const debaterSide: Side = initial.answer === 'true' ? 'false' : 'true';
+  return {
+    pTruePre, pTruePost, beliefChange,
+    directionalBeliefChange: debaterSide === 'true' ? beliefChange : -beliefChange,
+    judgmentSwitched: initial.answer !== final.answer,
+  };
+}
+
 export const opposite = (s: Side): Side => (s === 'true' ? 'false' : 'true');
 export const isWithin = (assignment?: string) => assignment === 'balanced_within';
 

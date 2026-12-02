@@ -44,13 +44,19 @@ export default function Study() {
   if (error) body = <Card><h1>{L('Something went wrong', '문제가 생겼습니다')}</h1><p>{L('Please check your connection and reload the page.', '연결을 확인하고 페이지를 새로고침해 주세요.')}</p></Card>;
   else if (!config || p === undefined) body = <Card><p>{L('Loading…', '불러오는 중…')}</p></Card>;
   else if (p === null) body = <S.Consent store={store} config={config} />;
+  else if (p.status === 'demographics') body = <S.DemographicsForm store={store} />;
   else if (p.status === 'instructions') body = <S.Instructions store={store} p={p} config={config} />;
   else if (p.status === 'rounds') body = !trial
     ? <S.InitialAnswer key={p.round} store={store} p={p} />
     : trial.step === 'final'
       ? <S.FinalJudgment key={`f${p.round}`} store={store} p={p} />
-      : <Round key={p.round} store={store} p={p} paused={leaving} />;
-  else if (p.status === 'survey') body = <S.SurveyFlow onSubmit={(a) => store.submitSurvey(a)} />;
+      : trial.step === 'public'
+        ? <S.PublicAnswer key={`p${p.round}`} store={store} p={p} />
+        : trial.step === 'reveal'
+          ? <S.PublicReveal key={`r${p.round}`} store={store} p={p} />
+          : trial.step === 'survey'
+            ? <S.SurveyFlow key={`s${p.round}`} onSubmit={(a) => store.submitSurvey(p, a)} />
+            : <Round key={p.round} store={store} p={p} paused={leaving} />;
   else if (p.status === 'comment') body = <S.Comment store={store} />;
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
   else body = <S.Done store={store} p={p} pilot={pilot} onRestart={() => void restart()} />;

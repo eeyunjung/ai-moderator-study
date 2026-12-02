@@ -1,6 +1,7 @@
 // 공통 화면 부품
 import { useId, useState, type ReactNode } from 'react';
 import { useLang } from '../lang';
+import { CONFIDENCE_LEVELS } from '../logic';
 
 export function Card({ children, wide, tone }: { children: ReactNode; wide?: boolean; tone?: 'private' | 'shared' }) {
   return <section className={`card ${wide ? 'wide' : ''} ${tone ?? ''}`}>{children}</section>;
@@ -21,7 +22,7 @@ export function Bullets({ items }: { items: ReactNode[] }) {
   return <ul className="bullets">{items.map((t, i) => <li key={i}><span className="tick"><Icon name="check" /></span><div>{t}</div></li>)}</ul>;
 }
 
-const STEPS = { en: ['Your answer', 'Discussion', 'Questions'], ko: ['내 답', '토론', '질문'] };
+const STEPS = { en: ['Private answer', 'Discussion', 'After the chat', 'Questions'], ko: ['비공개 답', '토론', '토론 후 답', '질문'] };
 
 /** 주장 하나 안에서 지금 어디인지 보여준다. */
 export function Steps({ current }: { current: number }) {
@@ -91,4 +92,32 @@ export function Scale({ label, value, onChange, low, high }: { label: string; va
       <div className="anchors"><span>1 = {low}</span><span>7 = {high}</span></div>
     </fieldset>
   );
+}
+
+/** 확신도: 자신의 답이 정답일 확률. 슬라이더 없이 5%p 간격의 정해진 선택지만 쓴다. */
+export function ConfidencePicker({ value, onChange }: { value?: number; onChange: (v: number) => void }) {
+  const { L } = useLang();
+  const name = useId();
+  return (
+    <fieldset className="confidence">
+      <legend>{L('What is the probability that your answer is correct?', '자신의 답변이 정답일 확률은 몇 퍼센트라고 생각하시나요?')}</legend>
+      <p className="muted">{L('50% = you think both answers are equally likely to be correct. 100% = you are completely sure your answer is correct.', '50% = 두 답변이 정답일 가능성이 같다고 생각함. 100% = 내 답변이 정답이라고 완전히 확신함.')}</p>
+      <div className="levels" role="radiogroup">
+        {CONFIDENCE_LEVELS.map((n) => (
+          <label key={n} className={value === n ? 'on' : ''}>
+            <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} />
+            {n}%
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** 비공개/공개 표시 */
+export function Pill({ kind }: { kind: 'private' | 'public' }) {
+  const { L } = useLang();
+  return kind === 'private'
+    ? <span className="visibility private">🔒 {L('Private: only the research team sees this', '비공개: 연구팀만 볼 수 있어요')}</span>
+    : <span className="visibility public">👥 {L('Public: shared with the other debater', '공개: 다른 토론자에게 공개돼요')}</span>;
 }
