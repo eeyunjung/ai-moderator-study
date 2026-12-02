@@ -7,10 +7,17 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { getFirestore, doc, getDoc, writeBatch, setDoc } from 'firebase/firestore';
 import { blockList } from './blocks.mjs';
+import { prepareRecruitment } from '../src/study/recruitment.mjs';
 
 const path = (p) => new URL(`../${p}`, import.meta.url);
 const read = (p) => readFileSync(path(p), 'utf8');
 const config = JSON.parse(read('firebase-config.json'));
+const reviewed = JSON.parse(read('content/reviewed-claims.json'));
+const reviewOnly = process.argv.includes('--reviewed-answer-keys');
+const prepareNumbers = process.argv.includes('--prepare-recruitment');
+const requested = process.argv.find((arg) => arg.startsWith('--participants='));
+const capacity = requested ? Number(requested.slice('--participants='.length)) : undefined;
+if (prepareNumbers && reviewOnly) throw new Error('Run recruitment preparation and answer-key updates separately.');
 const email = `researcher@${config.projectId}.web.app`;
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -21,9 +28,31 @@ if (existsSync(path('ADMIN_LOGIN.txt'))) {
   password = read('ADMIN_LOGIN.txt').match(/password: (\S+)/)[1];
   await signInWithEmailAndPassword(auth, email, password);
 } else {
+  if (reviewOnly || prepareNumbers) throw new Error('The existing researcher login is required.');
   password = randomBytes(12).toString('base64url');
   await createUserWithEmailAndPassword(auth, email, password);
   writeFileSync(path('ADMIN_LOGIN.txt'), `url: https://${config.projectId}.web.app/admin\npassword: ${password}\n`, { mode: 0o600 });
+}
+if (reviewOnly) {
+  const db = getFirestore(app);
+  const originals = await Promise.all(Object.keys(reviewed).map(async (id) => ({
+    id,
+    claim: (await getDoc(doc(db, 'claims', id))).data(),
+    previous: (await getDoc(doc(db, 'answerKey', id))).data(),
+  })));
+  if (originals.some(({ id, claim, previous }) => claim?.text !== reviewed[id].text || previous?.truth !== reviewed[id].truth))
+    throw new Error('Reviewed wording or truth differs from the hosted study. Review the content before publishing.');
+  const batch = writeBatch(db);
+  for (const [id, { truth, evidence, source, sourceUrl }] of Object.entries(reviewed))
+    batch.set(doc(db, 'answerKey', id), { truth, evidence, source, sourceUrl }, { merge: true });
+  await batch.commit();
+  console.log(`Updated ${originals.length} reviewed debrief answers.`);
+  process.exit(0);
+}
+if (prepareNumbers) {
+  const schedule = await prepareRecruitment(getFirestore(app), capacity, process.env.STUDY_RECRUITMENT_KEY);
+  console.log(`Prepared ${schedule.capacity} participant numbers in completed assignment blocks.`);
+  process.exit(0);
 }
 writeFileSync(path('firestore.rules'), read('firestore.rules.template').replace('__ADMIN_UID__', auth.currentUser.uid));
 if (process.argv.includes('--account-only')) { console.log('admin account ready, rules generated'); process.exit(0); }
@@ -32,13 +61,16 @@ if (process.argv.includes('--account-only')) { console.log('admin account ready,
 const db = getFirestore(app);
 const claims = JSON.parse(read('content/claims.json'));
 const surveys = JSON.parse(read('content/surveys.json'));
-const version = createHash('sha256').update(read('content/claims.json') + read('content/surveys.json') + read('content/moderator.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
+const version = createHash('sha256').update(read('content/claims.json') + read('content/surveys.json') + read('content/moderator.json')
+  + read('content/reviewed-claims.json') + read('content/factual-protocol.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
 
 let batch = writeBatch(db);
 for (const c of claims) {
   const side = ([opening, f1, f2, f3, summary]) => ({ opening, followUps: [f1, f2, f3], summary });
   batch.set(doc(db, 'claims', c.id), { id: c.id, text: c.text, sides: { true: side(c.true), false: side(c.false) } });
-  batch.set(doc(db, 'answerKey', c.id), { truth: c.truth, evidence: c.evidence, source: c.source, textKo: c.textKo ?? '' });
+  const check = reviewed[c.id];
+  batch.set(doc(db, 'answerKey', c.id), { truth: c.truth, evidence: check?.evidence ?? c.evidence,
+    source: check?.source ?? c.source, ...(check ? { sourceUrl: check.sourceUrl } : {}), textKo: c.textKo ?? '' });
 }
 const closings = JSON.parse(read('content/moderator.json'));
 for (const [k, closing] of Object.entries(closings)) batch.set(doc(db, 'moderator', k), { closing });

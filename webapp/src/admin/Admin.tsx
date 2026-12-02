@@ -3,9 +3,11 @@ import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { collection, collectionGroup, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, connect } from '../firebase';
 import { toCsv } from '../logic';
-import type { PublicConfig, Surveys } from '../study/data';
+import { AGENT_MODE, recruitmentCapacity, type PublicConfig, type Surveys } from '../study/data';
 import { Button, Card } from '../study/ui';
-import { balance, initialRows, participantRows, trialRows, type Key, type Row } from './export';
+import { prepareRecruitment } from '../study/recruitment.mjs';
+import recruitmentPlan from '../../content/recruitment-plan.json';
+import { balance, conditionAtRound, initialRows, participantRows, trialRows, type Key, type Row } from './export';
 
 const { auth, db } = connect('admin');
 
@@ -43,6 +45,10 @@ function Dashboard() {
   const [includeTest, setIncludeTest] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [recruitmentError, setRecruitmentError] = useState('');
+  const [target, setTarget] = useState(recruitmentPlan.defaultParticipants);
+  const [scheduleKey, setScheduleKey] = useState('');
 
   const load = async () => {
     const [ps, key, surveys, pub] = await Promise.all([
@@ -77,13 +83,52 @@ function Dashboard() {
       const p = byId.get(d.ref.parent.parent!.id);
       if (!p) return [];
       const m = d.data();
-      return [{ participant: p.code, condition: p.condition ?? '', is_test: p.isTest, round: m.trial + 1, claim_id: p.trials?.[`t${m.trial}`]?.claimId ?? '', seq: m.seq, sender: m.sender, input_mode: m.mode ?? '', text: m.text, at: m.at?.toDate().toISOString() ?? '' }];
+      return [{ participant: p.code, condition: conditionAtRound(p, m.trial), is_test: p.isTest, agent_mode: p.agentMode ?? 'scripted',
+        round: m.trial + 1, claim_id: p.trials?.[`t${m.trial}`]?.claimId ?? '', seq: m.seq, sender: m.sender,
+        input_mode: m.mode ?? '', text: m.text, at: m.at?.toDate().toISOString() ?? '',
+        protocol_version: p.protocolVersion ?? '', opening_side: m.openingSide ?? '', moderator_target: m.generation?.moderatorTarget ?? '',
+        initial_discussion_mode: p.initialDiscussionMode ?? '', round_discussion_mode: p.trials?.[`t${m.trial}`]?.discussionMode ?? '',
+        model: m.generation?.model ?? '', prompt_version: m.generation?.promptVersion ?? '',
+        strategy: m.generation?.strategy ?? '', choice_id: m.generation?.choiceId ?? '',
+        temperature: m.generation?.temperature ?? '', generation_latency_ms: m.generation?.latencyMs ?? '',
+        input_tokens: m.generation?.inputTokens ?? '', output_tokens: m.generation?.outputTokens ?? '',
+        model_response_id: m.generation?.responseId ?? '',
+        moderator_role: m.generation?.moderatorRole ?? '', peer_content_version: m.generation?.contentVersion ?? '',
+        peer_side: m.generation?.peerSide ?? '', participant_chat_side: m.generation?.participantSide ?? '',
+        dialogue_intent: m.generation?.dialogueIntent ?? '', opening_matches_initial: m.generation?.openingMatchesInitial ?? '',
+        grounding_status: m.generation?.groundingStatus ?? '', basis_ids: JSON.stringify(m.generation?.basisIds ?? []),
+        source_ids: JSON.stringify(m.generation?.sourceIds ?? []), review_passed: m.generation?.reviewPassed ?? '',
+        review_model: m.generation?.reviewModel ?? '', review_attempts: m.generation?.reviewAttempts ?? '',
+        review_version: m.generation?.reviewVersion ?? '', review_claim_position: m.generation?.reviewClaimPosition ?? '',
+        dialogue_stage: m.generation?.dialogueStage ?? '', debate_policy_version: m.generation?.debatePolicyVersion ?? '',
+      }];
     });
     rows.sort((a, b) => a.participant.localeCompare(b.participant) || a.round - b.round || a.seq - b.seq);
     download('messages', rows);
   };
 
   const url = location.origin;
+  const capacity = recruitmentCapacity(config);
+  const selectedCapacity = capacity > target ? recruitmentPlan.expandedParticipants : target;
+  const prepareNumbers = async () => {
+    setPreparing(true);
+    setRecruitmentError('');
+    try {
+      const recruitment = await prepareRecruitment(db, selectedCapacity, scheduleKey);
+      setScheduleKey('');
+      setConfig((current) => current && { ...current, recruitment });
+    } catch (error) {
+      setRecruitmentError(error instanceof Error ? error.message : 'Participant numbers could not be prepared.');
+    } finally {
+      setPreparing(false);
+    }
+  };
+  const participantLinks = () => download('participant_links', Array.from({ length: capacity }, (_, index) => {
+    const number = index + 1;
+    const link = new URL(url);
+    link.searchParams.set('participant', String(number));
+    return { participant_number: number, participant_link: link.toString() };
+  }));
   return (
     <>
       <header><span>연구자 화면</span><span /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
@@ -92,13 +137,32 @@ function Dashboard() {
           <h2>모집 상태: {config.studyOpen ? '🟢 열림' : '⚪ 닫힘'}</h2>
           <p>참가자 링크: <a href={url}>{url}</a></p>
           <p>테스트 링크 (타이머 단축, 데이터 분리):{' '}
-            <a href="/?test=1&cond=neutral" target="_blank">neutral</a> · <a href="/?test=1&cond=pro_participant" target="_blank">pro_participant</a> · <a href="/?test=1&cond=pro_debater" target="_blank">pro_debater</a>
+            <a href="/?test=1" target="_blank">전체 연구 · 세 조건</a> · <a href="/?test=1&cond=neutral" target="_blank">neutral</a> · <a href="/?test=1&cond=pro_participant" target="_blank">pro_participant</a> · <a href="/?test=1&cond=pro_debater" target="_blank">pro_debater</a>
           </p>
           <p>토론 화면 바로 보기:{' '}
             <a href="/?test=1&demo=1&cond=neutral" target="_blank">neutral</a> · <a href="/?test=1&demo=1&cond=pro_participant" target="_blank">pro_participant</a> · <a href="/?test=1&demo=1&cond=pro_debater" target="_blank">pro_debater</a>
           </p>
-          {!config.studyOpen && <p className="warn">모집을 열기 전에 확인: IRB 승인, 주장·논거·정답 검토, 설문 23문항을 원척도로 교체, 아래 연구자 정보 입력.</p>}
-          <Button secondary={config.studyOpen} onClick={async () => {
+          <p>{capacity ? `배정표에 등록된 참가자 번호: 1–${capacity}` : '실제 참가자 배정표를 준비해야 모집을 열 수 있습니다.'}</p>
+          {!config.studyOpen && AGENT_MODE === 'live' && capacity < recruitmentPlan.expandedParticipants && (
+            <div className="row">
+              <label className="field">준비할 참가자 수
+                <select value={selectedCapacity} disabled={preparing} onChange={(e) => setTarget(Number(e.target.value))}>
+                  {capacity <= recruitmentPlan.defaultParticipants && <option value={recruitmentPlan.defaultParticipants}>{recruitmentPlan.defaultParticipants}</option>}
+                  <option value={recruitmentPlan.expandedParticipants}>{recruitmentPlan.expandedParticipants}</option>
+                </select>
+              </label>
+              {capacity === 0 && <label className="field">배정 키 (선택)
+                <input autoComplete="off" disabled={preparing} value={scheduleKey} onChange={(e) => setScheduleKey(e.target.value)} />
+              </label>}
+              <Button secondary disabled={preparing || capacity >= selectedCapacity} onClick={prepareNumbers}>
+                {preparing ? '배정표 준비 중…' : `참가자 번호 ${selectedCapacity}개 준비`}
+              </Button>
+            </div>
+          )}
+          {capacity > 0 && <Button secondary onClick={participantLinks}>참가자 링크 CSV 받기</Button>}
+          {recruitmentError && <p className="error" role="alert">{recruitmentError}</p>}
+          {!config.studyOpen && <p className="warn">모집을 열기 전에 확인: IRB 승인, 주장과 설문 검토, 아래 연구자 정보 입력.</p>}
+          <Button secondary={config.studyOpen} disabled={!config.studyOpen && (!capacity || AGENT_MODE !== 'live')} onClick={async () => {
             if (config.studyOpen || confirm('실제 참가자 모집을 시작할까요? IRB 승인과 자료 검토가 끝났는지 확인하세요.')) await save({ studyOpen: !config.studyOpen });
           }}>{config.studyOpen ? '모집 닫기' : '모집 열기'}</Button>
         </Card>
@@ -116,7 +180,7 @@ function Dashboard() {
         <Card wide>
           <h2>진행 현황</h2>
           <label className="check"><input type="checkbox" checked={includeTest} onChange={(e) => setIncludeTest(e.target.checked)} /> 테스트 데이터 포함</label>
-          <p>동의 {scoped.length}명 · 배정 {scoped.filter((p) => p.condition).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
+          <p>동의 {scoped.length}명 · 배정 {scoped.filter((p) => p.condition || p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
           <table>
             <thead><tr><th>조건</th><th>배정</th><th>완료</th><th>사전 정답률</th><th>평균 확신도</th><th>참 주장 노출</th><th>거짓 주장 노출</th></tr></thead>
             <tbody>
