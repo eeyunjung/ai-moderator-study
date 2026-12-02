@@ -61,6 +61,13 @@ export default function Study() {
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
   else body = <S.Done store={store} p={p} pilot={pilot} onRestart={() => void restart()} />;
 
+  const skipOptions: [string, string][] = !p ? [] : [
+    ['demographics', L('Skip demographics', '사전 질문(인구통계) 건너뛰기')],
+    ['claim1', L('Go to claim 1', '질문 1로 이동')], ['claim2', L('Go to claim 2', '질문 2로 이동')], ['claim3', L('Go to claim 3', '질문 3으로 이동')],
+    ['survey', L('Skip this post-discussion survey', '이번 사후 질문 건너뛰기')],
+    ['end', L('Skip to the last questions', '마지막 질문으로 건너뛰기')],
+  ];
+  const canSkip = pilot && !!p && !['debrief', 'done', 'withdrawn'].includes(p.status);
   const canLeave = p && !['debrief', 'done', 'withdrawn'].includes(p.status);
   const total = p?.status === 'rounds' && p.rounds ? L(`Discussion ${p.round + 1} of ${p.rounds}`, `토론 ${p.round + 1} / ${p.rounds}`) : '';
 
@@ -68,6 +75,12 @@ export default function Study() {
     <>
       <div className="topbar">
         <span className="pilot-note">{pilot ? L('Pilot mode · data is labeled “pilot”', '파일럿 모드 · 데이터에 “pilot”로 표시됩니다') : ''}</span>
+        {canSkip && (
+          <select className="pilot-skip" value="" aria-label={L('Pilot skip', '파일럿 건너뛰기')} onChange={(e) => { if (e.target.value) void store.pilotSkip(p!, e.target.value); }}>
+            <option value="">{L('⏭ Pilot: skip…', '⏭ 파일럿: 건너뛰기…')}</option>
+            {skipOptions.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </select>
+        )}
         {pilot && p && <button type="button" className="link" onClick={() => void restart()}>{L('Start over as a new participant', '새 참가자로 처음부터 다시')}</button>}
         <LangToggle />
       </div>
