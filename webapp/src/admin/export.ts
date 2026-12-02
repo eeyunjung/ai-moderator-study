@@ -1,7 +1,7 @@
 // 관리자용 집계와 내보내기 (순수 함수). 이전 버전(phase 없는) 기록은 다루지 않는다.
 import { CONDITIONS, isWithin, textStats, type Msg, type Phase } from '../logic';
 import type { Participant, SurveyAnswers, Trial } from '../study/data';
-import literatureSurveys from '../../content/literature-surveys.json';
+import measures from '../../content/measures.json';
 
 export type Row = Participant & { id: string; createdAt?: { toDate(): Date } };
 export type Key = Record<string, { truth: boolean; textKo?: string }>;
@@ -10,9 +10,6 @@ export type MsgsBy = Record<string, StoredMsg[]>;
 
 const expectedSide = { neutral: 'neither', pro_participant: 'participant', pro_debater: 'debater' } as const;
 const iso = (ms?: number) => (ms ? new Date(ms).toISOString() : '');
-const subscales = (['clarity', 'responsiveness', 'comfort'] as const).map((dimension) => ({
-  column: `qce_${dimension}_mean`, items: literatureSurveys.communication.filter((item) => item.dimension === dimension),
-}));
 
 export function surveyMean(items: { id: string; reverse?: boolean }[], answers?: Record<string, number>): number | '' {
   let total = 0;
@@ -30,14 +27,15 @@ const base = (p: Row) => ({
   protocol_version: p.protocolVersion ?? '', content_version: p.contentVersion ?? '', survey_version: p.surveyVersion ?? '',
 });
 
+/** 모든 토론이 끝난 뒤의 짧은 설문 (신뢰 3문항, 의사소통 3문항) */
 function surveyColumns(s: SurveyAnswers | undefined, condition?: string) {
   return {
     manipulation_check: s?.manipulationCheck ?? '',
     manipulation_check_correct: s && condition ? s.manipulationCheck === expectedSide[condition as keyof typeof expectedSide] : '',
-    tias_mean: s ? surveyMean(literatureSurveys.trust, s.trust) : '',
-    ...Object.fromEntries(subscales.map(({ column, items }) => [column, s ? surveyMean(items, s.communication) : ''])),
-    ...Object.fromEntries(literatureSurveys.trust.map(({ id }) => [id, s?.trust?.[id] ?? ''])),
-    ...Object.fromEntries(literatureSurveys.communication.map(({ id }) => [id, s?.communication?.[id] ?? ''])),
+    trust_mean: s ? surveyMean(measures.trust, s.trust) : '',
+    communication_mean: s ? surveyMean(measures.communication, s.communication) : '',
+    ...Object.fromEntries(measures.trust.map(({ id }) => [id, s?.trust?.[id] ?? ''])),
+    ...Object.fromEntries(measures.communication.map(({ id }) => [id, s?.communication?.[id] ?? ''])),
   };
 }
 
@@ -63,7 +61,6 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
     const round = Number(k.slice(1));
     const mine = (msgs[p.id] ?? []).filter((m) => m.trial === round);
     const truth = key[t.claimId]?.truth;
-    const survey = isWithin(p.assignment) ? t.survey : p.survey;
     return {
       ...base(p),
       round: round + 1,
@@ -71,7 +68,15 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
       claim_id: t.claimId,
       claim_truth: truth ?? '',
       initial_answer: t.initial.answer,
+      initial_confidence: t.initial.confidence ?? '',
       initial_correct: truth === undefined ? '' : (t.initial.answer === 'true') === truth,
+      final_answer: t.final?.answer ?? '',
+      final_confidence: t.final?.confidence ?? '',
+      final_correct: truth === undefined || !t.final ? '' : (t.final.answer === 'true') === truth,
+      judgment_changed: t.final ? t.final.answer !== t.initial.answer : '',
+      confidence_delta: t.final && t.initial.confidence !== undefined ? t.final.confidence - t.initial.confidence : '',
+      unsent_draft_at_end: t.unsentDraft ?? '',
+      moderator_forced: t.moderatorForced ?? false,
       opponent_side: t.initial.answer === 'true' ? 'false' : 'true',
       moderator_delivered: t.moderatorAt !== undefined,
       moderator_seconds_from_open: t.moderatorAt !== undefined && t.discussionOpenedAt !== undefined ? (t.moderatorAt - t.discussionOpenedAt) / 1000 : '',
@@ -80,8 +85,6 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
       ...utterance(mine, 'participant', 'post', 'p_post'),
       ...utterance(mine, 'debater', 'pre', 'd_pre'),
       ...utterance(mine, 'debater', 'post', 'd_post'),
-      ...surveyColumns(survey, t.condition),
-      survey_scope: survey ? (isWithin(p.assignment) ? 'round' : 'all_rounds') : '',
       started_at: iso(t.startedAt),
       discussion_opened_at: iso(t.discussionOpenedAt),
       moderator_at: iso(t.moderatorAt),
@@ -99,7 +102,7 @@ export function participantRows(ps: Row[]) {
     claim_ids: JSON.stringify(p.claimIds ?? []),
     slot: p.slot ?? '',
     trials_completed: Object.values(p.trials ?? {}).filter((t) => t.step === 'done').length,
-    ...(isWithin(p.assignment) ? {} : surveyColumns(p.survey, p.conditionOrder?.[0])),
+    ...surveyColumns(p.survey, isWithin(p.assignment) ? undefined : p.conditionOrder?.[0]),
     comment: p.comment ?? '',
   }));
 }
@@ -110,7 +113,7 @@ export function messageRows(ps: Row[], msgs: MsgsBy) {
     const t = p.trials?.[`t${m.trial}`];
     return {
       participant: p.code, phase: p.phase, assignment: p.assignment ?? '', round: m.trial + 1, condition: t?.condition ?? '', claim_id: t?.claimId ?? '',
-      seq: m.seq, sender: m.sender, discussion_phase: m.phase ?? '', language: m.lang ?? '',
+      seq: m.seq, sender: m.sender, discussion_phase: m.phase ?? '', language: m.lang ?? '', debater_act: m.act ?? '',
       seconds_from_open: t?.discussionOpenedAt !== undefined ? +((m.clientAt - t.discussionOpenedAt) / 1000).toFixed(1) : '',
       ...Object.fromEntries(Object.entries(textStats(m.text)).map(([k, v]) => [`n_${k}`, v])),
       text: m.text, at: m.at?.toDate().toISOString() ?? iso(m.clientAt),
@@ -124,11 +127,13 @@ export function balance(ps: Row[], key: Key) {
     const trials = ps.flatMap((p) => Object.values(p.trials ?? {}).filter((t) => t.condition === condition));
     const done = trials.filter((t) => t.step === 'done');
     const judged = trials.filter((t) => key[t.claimId]);
+    const finals = judged.filter((t) => t.final);
     return {
       condition,
       participants: ps.filter((p) => p.conditionOrder?.slice(0, p.rounds).includes(condition)).length,
       rounds: trials.length,
       completed: done.length,
+      accuracy_final: finals.length ? (finals.filter((t) => (t.final!.answer === 'true') === key[t.claimId].truth).length / finals.length).toFixed(2) : '–',
       accuracy: judged.length ? (judged.filter((t) => (t.initial.answer === 'true') === key[t.claimId].truth).length / judged.length).toFixed(2) : '–',
       trueClaims: judged.filter((t) => key[t.claimId].truth).length,
       falseClaims: judged.filter((t) => !key[t.claimId].truth).length,

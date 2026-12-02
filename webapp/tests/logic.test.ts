@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  opening, discussionEnd, expectedOrder, followUp, followUpIndex, idleOpenMs, moderatorDue, moderatorMessage, nextBot, opposite, phaseNow,
-  replyDelay, textStats, toCsv, type Claim, type Msg,
+  discussionEnd, debaterShouldReply, expectedOrder, isTyping, minutesLeft, moderatorMessage, moderatorReady, opposite, phaseNow,
+  replyDelay, textStats, toCsv, MODERATOR_PATIENCE_MS, TYPING_IDLE_MS, type Claim, type Msg,
 } from '../src/logic';
 // @ts-expect-error JS 모듈
 import { blockList, buildSlots } from '../scripts/blocks.mjs';
@@ -11,43 +11,78 @@ const side = { opening: 'o', followUps: ['a', 'b', 'c'], summary: 's' };
 const claim: Claim = { id: 'x', text: 't', sides: { true: side, false: { ...side, summary: 'z' } } };
 const msgs = (...s: Msg['sender'][]): Msg[] => s.map((sender, seq) => ({ trial: 0, seq, sender, text: '', clientAt: 0 }));
 
-describe('대화 규칙', () => {
-  it('토론자는 참가자 발화에만 답한다', () => {
-    expect(nextBot(msgs())).toBeNull();
-    expect(nextBot(msgs('participant'))).toBe('debaterOpening');
-    expect(nextBot(msgs('participant', 'debater'))).toBeNull();
-    expect(nextBot(msgs('participant', 'debater', 'participant'))).toBe('debaterFollowUp');
-    expect(nextBot(msgs('participant', 'debater', 'moderator'))).toBeNull();
+const at = (sender: Msg['sender'], seq = 0): Msg => ({ trial: 0, seq, sender, text: 'x', clientAt: 0 });
+const talk = (...s: Msg['sender'][]): Msg[] => s.map((x, i) => at(x, i));
+
+describe('턴 관리: 참가자가 쓰는 중에는 AI가 말하지 않는다', () => {
+  it('토론자는 참가자가 보낸 메시지에만, 쓰는 중이 아닐 때만 답한다', () => {
+    expect(debaterShouldReply(talk(), false)).toBe(false);
+    expect(debaterShouldReply(talk('participant'), false)).toBe(true);
+    expect(debaterShouldReply(talk('participant'), true)).toBe(false); // 새 글을 쓰는 중
+    expect(debaterShouldReply(talk('participant', 'debater'), false)).toBe(false); // 이미 답함
+    expect(debaterShouldReply(talk('participant', 'debater', 'moderator'), false)).toBe(false);
   });
-  it('후속 발화가 다 떨어져도 응답이 있다', () => {
-    for (let n = 0; n < 12; n++) expect(followUp(side, n).length).toBeGreaterThan(0);
-    expect(followUpIndex(msgs('participant', 'debater', 'participant', 'debater'))).toBe(1);
-  });
-  it('토론자는 항상 참가자의 반대 입장이다', () => {
-    expect(opposite('true')).toBe('false');
-    expect(opposite('false')).toBe('true');
-  });
-  it('발화 단계: 중재자가 나오기 전은 pre, 이후는 post', () => {
-    expect(phaseNow(msgs('participant', 'debater'))).toBe('pre');
-    expect(phaseNow(msgs('participant', 'debater', 'moderator'))).toBe('post');
+  it('입력 중 판단: 글이 남아 있고 최근에 키를 눌렀을 때만', () => {
+    expect(isTyping('', 0, 1000)).toBe(false);
+    expect(isTyping('  ', 900, 1000)).toBe(false);
+    expect(isTyping('hello', 900, 1000)).toBe(true);
+    expect(isTyping('hello', 0, TYPING_IDLE_MS + 1)).toBe(false); // 오래 멈추면 진행을 막지 않는다
   });
   it('답장 시간은 사람이 읽고 치는 시간처럼 길이에 따라 늘고 16초를 넘지 않는다', () => {
     expect(replyDelay('hi', 'ok', () => 0)).toBeLessThan(replyDelay('x'.repeat(300), 'y'.repeat(200), () => 0));
     expect(replyDelay('x'.repeat(2000), 'y'.repeat(2000), () => 1)).toBe(16_000);
-    expect(replyDelay('hi', 'a short reply here', () => 0)).toBeGreaterThanOrEqual(1500);
+  });
+  it('발화 단계: 중재자가 나오기 전은 pre, 이후는 post', () => {
+    expect(phaseNow(talk('participant', 'debater'))).toBe('pre');
+    expect(phaseNow(talk('participant', 'debater', 'moderator'))).toBe('post');
+  });
+});
+
+describe('중재자 등장 조건: 시간만으로 나오지 않는다', () => {
+  const pre = 180;
+  const ready = (msgs: Msg[], elapsedSec: number, typing = false) => moderatorReady({ msgs, elapsedMs: elapsedSec * 1000, preSec: pre, typing, minTurns: 3 });
+  const three = talk('participant', 'debater', 'participant', 'debater', 'participant', 'debater');
+  it('시간이 지나도 참가자가 거의 말하지 않았으면 나오지 않는다', () => {
+    expect(ready([], 200)).toBe(false);
+    expect(ready(talk('participant', 'debater'), 200)).toBe(false);
+    expect(ready(talk('participant', 'debater', 'participant', 'debater'), 200)).toBe(false);
+  });
+  it('대화 턴을 채워도 시간이 안 됐으면 나오지 않는다', () => {
+    expect(ready(three, 100)).toBe(false);
+  });
+  it('시간과 턴을 모두 채우고 토론자가 답한 상태에서 나온다', () => {
+    expect(ready(three, 181)).toBe(true);
+  });
+  it('참가자가 쓰는 중이면 나오지 않는다', () => {
+    expect(ready(three, 181, true)).toBe(false);
+  });
+  it('참가자의 마지막 말에 토론자가 아직 답하지 않았으면 나오지 않는다', () => {
+    expect(ready(talk('participant', 'debater', 'participant', 'debater', 'participant'), 181)).toBe(false);
+  });
+  it('이미 나왔으면 다시 나오지 않는다', () => {
+    expect(ready(talk('participant', 'debater', 'participant', 'debater', 'participant', 'debater', 'moderator', 'debater'), 300)).toBe(false);
+  });
+  it('참가자가 오래 거의 말하지 않아도 영원히 막히지는 않는다 (상한 이후, 입력 중이 아닐 때)', () => {
+    const one = talk('participant', 'debater');
+    expect(ready(one, pre + MODERATOR_PATIENCE_MS / 1000 + 1)).toBe(true);
+    expect(ready(one, pre + MODERATOR_PATIENCE_MS / 1000 + 1, true)).toBe(false);
   });
 });
 
 describe('토론 시간', () => {
-  const clock = { openedAt: 1000, preSec: 180, postSec: 150 };
-  it('개입은 시작 후 preSec, 종료는 개입 후 postSec', () => {
-    expect(moderatorDue(clock)).toBe(181_000);
+  const clock = { openedAt: 1000, preSec: 180, postSec: 180 };
+  it('종료는 중재자가 보인 뒤 postSec', () => {
     expect(discussionEnd(clock)).toBeUndefined();
-    expect(discussionEnd({ ...clock, moderatorAt: 185_000 })).toBe(335_000);
+    expect(discussionEnd({ ...clock, moderatorAt: 185_000 })).toBe(365_000);
   });
-  it('아무도 말하지 않을 때 토론자가 먼저 말을 꺼내는 시점은 최대 45초', () => {
-    expect(idleOpenMs(180)).toBe(45_000);
-    expect(idleOpenMs(20)).toBe(10_000);
+  it('남은 시간은 분 단위로 올림해서 말한다', () => {
+    expect(minutesLeft(0)).toBe(0);
+    expect(minutesLeft(1)).toBe(1);
+    expect(minutesLeft(61_000)).toBe(2);
+  });
+  it('토론자는 항상 참가자의 반대 입장이다', () => {
+    expect(opposite('true')).toBe('false');
+    expect(opposite('false')).toBe('true');
   });
 });
 
@@ -101,11 +136,8 @@ describe('텍스트 지표', () => {
   });
 });
 
-describe('한국어', () => {
-  it('토론자 발화와 중재자 개입문이 한국어로 나온다', () => {
-    expect(opening(side, 'false', 'ko')).toContain('거짓');
-    expect(followUp(side, 0, 'ko')).toContain('그런데');
-    expect(followUp(side, 9, 'ko').length).toBeGreaterThan(0);
+describe('한국어 중재자 개입문', () => {
+  it('한국어 요약 틀이 쓰인다', () => {
     const m = moderatorMessage(claim, 'true', '끝', 'ko');
     expect(m).toContain('두 입장 요약');
     expect(m).toContain('참가자(나) — 참이라고 답함\ns');

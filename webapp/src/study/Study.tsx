@@ -47,10 +47,10 @@ export default function Study() {
   else if (p.status === 'instructions') body = <S.Instructions store={store} p={p} config={config} />;
   else if (p.status === 'rounds') body = !trial
     ? <S.InitialAnswer key={p.round} store={store} p={p} />
-    : trial.step === 'survey'
-      ? <S.SurveyFlow key={`s${p.round}`} scope="round" onSubmit={(a) => store.submitSurvey(p, a)} />
+    : trial.step === 'final'
+      ? <S.FinalJudgment key={`f${p.round}`} store={store} p={p} />
       : <Round key={p.round} store={store} p={p} paused={leaving} />;
-  else if (p.status === 'survey') body = <S.SurveyFlow scope="all" onSubmit={(a) => store.submitSurvey(p, a)} />;
+  else if (p.status === 'survey') body = <S.SurveyFlow onSubmit={(a) => store.submitSurvey(a)} />;
   else if (p.status === 'comment') body = <S.Comment store={store} />;
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
   else body = <S.Done store={store} p={p} pilot={pilot} onRestart={() => void restart()} />;

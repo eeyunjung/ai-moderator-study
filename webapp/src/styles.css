@@ -162,3 +162,7 @@ tbody tr:hover { background: #fafbfc; }
   .card { padding: 28px 22px; border-radius: 22px; } h1 { font-size: 26px; }
   .choices label { flex-basis: 100%; } .session { flex-wrap: wrap; } .scale .points { gap: 5px; }
 }
+
+.dots { display: flex; gap: 6px; margin: 8px 0 18px; } .dots i { width: 28px; height: 4px; border-radius: 4px; background: var(--line); } .dots i.on { background: var(--accent); }
+.notice { align-self: center; max-width: 92%; text-align: center; font-size: 14px; color: #0b7a4b; background: var(--ok-soft); padding: 10px 18px; border-radius: 14px; font-weight: 500; }
+.timer { font-size: 13px !important; font-weight: 500 !important; color: var(--muted) !important; background: transparent !important; min-width: 0 !important; padding: 4px 0 !important; text-align: right !important; }

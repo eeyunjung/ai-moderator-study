@@ -176,10 +176,10 @@ function Dashboard() {
           </label>
           <p>참가 {scoped.length}명 · 배정 {scoped.filter((p) => p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
           <table>
-            <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
+            <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>토론 후 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
             <tbody>
               {balance(usable, key).map((b) => (
-                <tr key={b.condition}><td>{b.condition}</td><td>{b.participants}</td><td>{b.rounds}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
+                <tr key={b.condition}><td>{b.condition}</td><td>{b.participants}</td><td>{b.rounds}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.accuracy_final}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
               ))}
             </tbody>
           </table>

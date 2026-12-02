@@ -4,7 +4,9 @@ Written for: a teammate or developer taking over this project. Read this first, 
 
 ## 1. What this is
 
-A web app for the study "Effects of AI Moderator Stance on Conversational Behavior". A participant chooses True/False on a scientific claim, then types in a chat with a "other debater" (scripted AI presented as a person, always arguing the opposite side) and an AI moderator that intervenes once. The outcome is the participant's conversational behavior and wording, not belief change.
+A web app for the study "Effects of AI Moderator Stance on Conversational Behavior". The three claims are fixed (Lightning, Sahara, Everest; all false) and shown in random order. For each claim the participant gives True/False plus a 1 to 7 confidence, chats by typing with a "other debater" (rule-based engine presented as a person, always arguing the opposite side) and an AI moderator that intervenes once, then gives True/False plus confidence again. After the third claim there is a short survey (3 trust items, 3 communication items).
+
+Note: `gptprotocol.md` excluded belief and judgment change from scope; the later revision requirements asked for before/after judgments, so both are collected. See `DESIGN.md` section 2.
 
 ## 2. Links
 
@@ -29,23 +31,25 @@ The owner said not to incur any charge. Everything runs on Firebase **Spark** (H
 
 ## 5. How it works
 
-**Admin settings** (`config/public`, edited at `/admin`): `assignment` (balanced_between, balanced_within, or a fixed condition), `rounds` (1 to 3, forced to 3 for within), `preSec` (default 180), `postSec` (default 150, protocol says 2 to 3 minutes), `phase` (pilot or main), `studyOpen`. Settings apply to new participants; each participant record stores the values it was given.
+**Admin settings** (`config/public`, edited at `/admin`): `assignment` (balanced_between, balanced_within, or a fixed condition), `rounds`, `preSec` (default 180), `postSec` (default 180), `phase` (pilot or main), `studyOpen`. Settings apply to new participants; each participant record stores the values it was given.
 
-**Assignment:** 600 pre-generated `slots` (`scripts/blocks.mjs`) each hold `single` (between-subject condition), `order` (one of 6 permutations, balanced every 6 slots) and `claimIds` (3 claims from the 8 reviewed in `content/study.json`). A participant claims one slot in a transaction. Firestore rules check that the stored `conditionOrder`, `claimIds`, `rounds`, `preSec`, `postSec` equal what the slot and admin config dictate, so participants cannot choose a condition.
+**Assignment:** 600 pre-generated `slots` (`scripts/blocks.mjs`) hold the between-subject condition, one of 6 orders, and the three claims in random order. Firestore rules check that the stored values equal what the slot and config dictate.
 
-**Chat (`src/study/Discussion.tsx`):** the participant speaks first (the debater opens after 45 s of silence). The debater replies after a human-like delay with scripted lines (`src/logic.ts`: opening, three follow-ups, then generic lines), the same in every condition. At `preSec` after the chat opens, the AI moderator posts one message: both positions summarized plus one closing sentence from `content/moderator.json` (the only part that differs by condition, 13/12/13 words). The chat ends `postSec` after the moderator message. Every message stores its phase: `pre`, `intervention` or `post`.
+**Debater (`src/debater.ts`, content in `content/dialogue.json`, policy in `docs/ai-policy.md`):** a rule-based engine, not a language model (no paid service). It argues the side opposite the participant's first judgment, gives a concrete reason first, asks for a reason when the participant gives none, answers questions, reacts to claim keywords, quotes the participant, never repeats a line, and never says "good point" unless the participant agreed. Each message stores its `act`. Free-form generation would need a paid AI server; the policy file is the prompt to use if that is ever allowed.
 
-**Surveys:** Trust in Automation (12 items) and communication quality (11 items) from `content/literature-surveys.json`, plus a moderator-stance check. Within-subject: after each round. Otherwise: once at the end.
+**Turn management (`src/logic.ts`, `src/study/Discussion.tsx`):** the AI replies only to sent messages and cancels its pending reply when the participant starts typing. The moderator needs the pre-time to have passed, at least 3 participant messages answered by the debater, and the participant not typing (a 5-minute patience fallback is logged as `moderator_forced`). The chat ends `postSec` after the moderator. At time-up a message in progress is not cut; an unsent draft is saved as `unsentDraft`.
 
-**Admin data:** participant list with transcripts ("대화 보기"), balance table, CSV exports (per round, per message with text metrics, per participant), full JSON backup. Text metrics (word and sentence counts, question and exclamation marks, hedge and booster word counts) are simple counts. The hedge and booster word lists in `src/logic.ts` are placeholders; the protocol leaves the final coding scheme open.
+**Language:** English/한국어 toggle at the top; UI strings use `L(en, ko)` (`src/lang.tsx`). Korean content is in `content/ko.json` and `content/dialogue.json` (Claude drafts, need review). Messages record `lang`.
 
-**Language and pilot reruns:** the participant site has an English/한국어 toggle at the very top (default from the browser language, saved in localStorage). UI strings use `L(en, ko)` from `src/lang.tsx`. Study content is translated in `content/ko.json` (8 study claims, moderator sentences, debrief evidence) and `textKo` in `content/literature-surveys.json`, uploaded to Firestore by `npm run seed`. The Korean text is a Claude draft and needs review. Each message records its `lang`. While `phase` is `pilot`, a banner and a "start over as a new participant" button let one browser run the study repeatedly (new anonymous account each time, old records kept). The buttons disappear when phase is `main`.
+**Pilot reruns:** while `phase` is `pilot` a banner and "start over" buttons let one browser run the study repeatedly as new participants.
+
+**Admin data:** participant list with transcripts, balance table (initial and final accuracy), CSV exports (per round, per message with text metrics, per participant), full JSON backup.
 
 ## 6. Commands (in `webapp/`)
 
 ```bash
 npm install
-npm test                              # unit tests (21)
+npm test                              # unit tests
 npm run build                         # content checks, type check, bundle
 npm run deploy                        # build, generate rules, deploy rules and hosting
 npm run seed                          # upload content (needs ADMIN_LOGIN.txt)
@@ -57,7 +61,7 @@ node scripts/check-security.mjs       # rules check (study must be open; creates
 
 ## 7. Verification that was run
 
-Unit tests and the content check pass. The deployed rules passed the security check. Full browser runs against the live site, with short timers, covered: within-subject (three different conditions across three rounds, survey per round), and a fixed condition over two rounds (one final survey, debrief facts shown). Stored data showed the expected phases (`pre`, `intervention`, `post`) and timings. No automated run covers real participants, long timers or real typing speed.
+Unit tests (judgment and export data, debater consistency across all claims, sides and both languages, moderator and typing rules) and the content check pass. A browser run on the live site (3 rounds, short timers) confirmed: confidence required before continuing on both judgments; the debater argues the opposite side; no AI or moderator message appears while the participant is typing past the intervention time; the moderator appears only after 3 answered participant turns; the chat continues after the moderator with a notice; a draft being typed at time-up is kept; all 3 claims are saved with initial and final judgment and confidence. Not tested: real participants, real typing speed, default 3 + 3 minute timers.
 
 ## 8. Current data and settings
 

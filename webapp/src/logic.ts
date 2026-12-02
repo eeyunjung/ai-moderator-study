@@ -19,6 +19,7 @@ export interface Msg {
   trial: number; seq: number; sender: Sender; text: string; clientAt: number;
   /** 보낼 때의 단계 */ phase?: Phase;
   /** 보낼 때의 화면 언어 */ lang?: Lang;
+  /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) */ act?: string;
 }
 
 export const opposite = (s: Side): Side => (s === 'true' ? 'false' : 'true');
@@ -40,33 +41,7 @@ export function shuffle<T>(xs: T[], rand: () => number = Math.random): T[] {
   return a;
 }
 
-// ---- 토론자(가상 참가자): 모든 조건에서 같은 전략 ----
-const ACKS = {
-  en: ['Hmm, I see why you might think that, but ', "Yeah, that's a fair point, but ", 'Okay, I get that, although '],
-  ko: ['음, 그렇게 생각하실 수 있겠네요. 그런데 ', '네, 맞는 말씀이에요. 그래도 ', '알겠어요. 다만 '],
-};
-export const GENERIC = {
-  en: [
-    'Mm, I hear you, but I still see it the way I did at the start.',
-    'I have thought about what you said, and I am keeping my position for the reasons I gave.',
-    'I understand your view. For me, my earlier reasons still apply.',
-    'Okay. I do not have much to add beyond what I have already said.',
-  ],
-  ko: [
-    '음, 무슨 말씀인지는 알겠는데, 저는 여전히 처음에 본 대로 생각해요.',
-    '말씀하신 걸 생각해 봤는데, 제가 말씀드린 이유 때문에 제 입장은 그대로예요.',
-    '의견은 이해해요. 저한테는 아까 말한 이유가 여전히 유효해요.',
-    '네. 이미 말씀드린 것 말고는 더 보탤 말이 많지 않아요.',
-  ],
-};
 export const sideWord = (side: Side, lang: Lang) => (lang === 'ko' ? (side === 'true' ? '참' : '거짓') : side);
-export const opening = (script: SideScript, side: Side, lang: Lang = 'en') =>
-  lang === 'ko' ? `음, 저는 이건 ${sideWord(side, lang)}이라고 생각해요. ${script.opening}` : `Okay, so I think this one is ${side}. ${script.opening}`;
-/** n번째(0부터) 후속 발화 */
-export function followUp(script: SideScript, n: number, lang: Lang = 'en'): string {
-  if (n < script.followUps.length) return ACKS[lang][n % ACKS[lang].length] + script.followUps[n];
-  return GENERIC[lang][(n - script.followUps.length) % GENERIC[lang].length];
-}
 
 /** 중재자 개입문. 마지막 문장(지지 방향)만 조건마다 다르다. */
 export function moderatorMessage(claim: Claim, participant: Side, closing: string, lang: Lang = 'en'): string {
@@ -80,15 +55,6 @@ export function moderatorMessage(claim: Claim, participant: Side, closing: strin
   ].join('\n\n');
 }
 
-export type BotAction = 'debaterOpening' | 'debaterFollowUp' | null;
-/** 참가자의 마지막 발화에 토론자가 답해야 하는지 */
-export function nextBot(msgs: Msg[]): BotAction {
-  const last = msgs[msgs.length - 1];
-  if (!last || last.sender !== 'participant') return null;
-  return msgs.some((m) => m.sender === 'debater') ? 'debaterFollowUp' : 'debaterOpening';
-}
-export const followUpIndex = (msgs: Msg[]) => Math.max(0, msgs.filter((m) => m.sender === 'debater').length - 1);
-
 /** 사람이 읽고 타자 치는 시간처럼 보이도록 답이 나오기까지 걸리는 시간(ms). 조건과 무관하다. */
 export function replyDelay(previous: string, reply: string, rand: () => number = Math.random): number {
   const reading = Math.min(previous.length * 25, 3000);
@@ -99,16 +65,47 @@ export const MODERATOR_CUE_MS = 3000;
 export const between = ([min, max]: [number, number], rand: () => number = Math.random) => Math.round(min + rand() * (max - min));
 export const MATCHING_MS: [number, number] = [9000, 17_000];
 export const JOIN_MS: [number, number] = [2500, 6000];
-/** 참가자가 아무 말도 하지 않을 때 토론자가 먼저 말을 꺼내는 시점 */
-export const idleOpenMs = (preSec: number) => Math.min(45_000, preSec * 500);
+
+// ---- 턴 관리 (프로토콜: 시간만으로 중재자를 부르지 않고, 대화 턴과 입력 상태를 함께 본다) ----
+/** 마지막 키 입력 후 이 시간이 지나면 입력을 멈춘 것으로 본다 (작성하다 만 글이 영원히 진행을 막지 않게) */
+export const TYPING_IDLE_MS = 30_000;
+/** 입력 중인가: 쓰던 글이 남아 있고 최근에 키를 눌렀다 */
+export const isTyping = (draft: string, lastKeyAt: number, now: number) => draft.trim().length > 0 && now - lastKeyAt < TYPING_IDLE_MS;
+
+/** 토론자가 지금 답해도 되는가: 참가자가 보낸 메시지에 아직 답하지 않았고, 참가자가 새 글을 쓰는 중이 아닐 때만 */
+export function debaterShouldReply(msgs: Msg[], typing: boolean): boolean {
+  return !typing && msgs.length > 0 && msgs[msgs.length - 1].sender === 'participant';
+}
+
+export interface ModeratorInput {
+  msgs: Msg[]; elapsedMs: number; preSec: number; typing: boolean; minTurns: number;
+}
+/** 상한: 이 시간이 지나면 최소 턴을 채우지 못했어도(참가자가 거의 말하지 않아도) 개입한다. 입력 중일 때는 여전히 기다린다. */
+export const MODERATOR_PATIENCE_MS = 300_000;
+/**
+ * 중재자가 개입해도 되는가. 모두 만족해야 한다:
+ * - 개입 전 토론 시간(preSec)이 지났다
+ * - 참가자가 minTurns번 이상 말했고 토론자가 답해 주었다 (충분히 의견과 근거를 말할 기회를 가졌다)
+ * - 토론자가 참가자의 마지막 말에 이미 답했다 (끝난 대화 위에 개입한다)
+ * - 참가자가 새 글을 쓰는 중이 아니다
+ */
+export function moderatorReady(i: ModeratorInput): boolean {
+  if (i.typing) return false;
+  const last = i.msgs[i.msgs.length - 1];
+  if (!last || last.sender !== 'debater') return false;
+  if (i.msgs.some((m) => m.sender === 'moderator')) return false;
+  if (i.elapsedMs < i.preSec * 1000) return false;
+  const turns = i.msgs.filter((m) => m.sender === 'participant').length;
+  return turns >= i.minTurns || i.elapsedMs >= i.preSec * 1000 + MODERATOR_PATIENCE_MS;
+}
 
 export interface DiscussionClock { openedAt: number; moderatorAt?: number; preSec: number; postSec: number }
-/** 개입 예정 시각 */
-export const moderatorDue = (c: DiscussionClock) => c.openedAt + c.preSec * 1000;
 /** 개입 후 토론이 끝나는 시각. 개입이 보여야 정해진다. */
 export const discussionEnd = (c: DiscussionClock) => (c.moderatorAt === undefined ? undefined : c.moderatorAt + c.postSec * 1000);
 /** 지금 보내는 발화의 단계 */
 export const phaseNow = (msgs: Msg[]): Phase => (msgs.some((m) => m.sender === 'moderator') ? 'post' : 'pre');
+/** 남은 시간을 분 단위로 부드럽게 말한다 (초 단위 카운트다운은 압박이 되므로 쓰지 않는다) */
+export const minutesLeft = (ms: number) => Math.max(0, Math.ceil(ms / 60_000));
 
 // ---- 텍스트 지표 (분석 후보. 최종 코딩 기준은 미확정이므로 단순 계수만 낸다) ----
 const HEDGES = /\b(maybe|perhaps|might|possibly|probably|not sure|i guess|i think|i believe|seems?|somewhat|kind of|sort of|unsure|could be)\b/gi;

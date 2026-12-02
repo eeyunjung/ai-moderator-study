@@ -4,7 +4,7 @@ import { localize, type Lang, type Msg, type Side } from '../logic';
 import { useLang } from '../lang';
 import type { Participant, PublicConfig, Store, SurveyAnswers } from './data';
 import { Bullets, Button, Card, Choices, Icon, Scale, Steps } from './ui';
-import literatureSurveys from '../../content/literature-surveys.json';
+import measures from '../../content/measures.json';
 
 type Item = { id: string; text: string; textKo?: string; reverse?: boolean; dimension?: string };
 const claimText = (c: Awaited<ReturnType<Store['claim']>>, lang: Lang) => localize(c, lang).text;
@@ -15,7 +15,7 @@ export function Consent({ store, config }: { store: Store; config: PublicConfig 
   const [agree, setAgree] = useState(false);
   if (!config.studyOpen)
     return <Card><h1>{L('This study is not open yet', '아직 모집 중이 아닙니다')}</h1><p>{L('Please check back later or contact the researcher who sent you this link.', '나중에 다시 확인하시거나, 이 링크를 보낸 연구자에게 문의해 주세요.')}</p></Card>;
-  const minutes = Math.round((config.rounds * (config.preSec + config.postSec)) / 60 + 8 + config.rounds * 2);
+  const minutes = Math.round((config.rounds * (config.preSec + config.postSec)) / 60 + 6 + config.rounds * 2);
   return (
     <Card>
       <p className="eyebrow">{L('Research study', '연구 참여')}</p>
@@ -53,39 +53,78 @@ export function Consent({ store, config }: { store: Store; config: PublicConfig 
   );
 }
 
+/** 안내는 한 장에 하나씩 보여 준다. */
 export function Instructions({ store, p, config }: { store: Store; p: Participant; config: PublicConfig }) {
   const { L } = useLang();
+  const [i, setI] = useState(0);
   const n = config.rounds;
+  const pages = [
+    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 됩니다'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you choose True or False and say how confident you are.`, `주장 ${n}개를 하나씩 봅니다. 각각 참/거짓을 고르고, 얼마나 확신하는지 답합니다.`) },
+    { title: L('Then you chat with another participant', '그다음 다른 참가자와 채팅합니다'), body: L('You type messages in a chat. The other participant may disagree with you.', '글로 채팅합니다. 다른 참가자는 나와 의견이 다를 수 있어요.') },
+    { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. A reason or an example is enough. Short and clear is fine.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 짧고 분명하면 돼요.') },
+    { title: L('An AI moderator joins once', 'AI 중재자가 한 번 참여합니다'), body: L('Partway through, an AI moderator shares a comment. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 의견을 한 번 말합니다. 그 뒤에도 다른 참가자와 토론을 계속해 주세요.') },
+    { title: L('A small timer shows roughly how long is left', '작은 타이머가 남은 시간을 알려 줍니다'), body: L('It is only a guide, so you know how long the chat lasts. Take your time to answer well.', '대화가 얼마나 이어지는지 알려 드리는 참고용이에요. 천천히 충분히 답해 주세요.') },
+    { title: L('At the end, you answer again', '끝나면 다시 한 번 답합니다'), body: L('After each chat, you choose True or False and your confidence again.', '각 토론이 끝나면 참/거짓과 확신도를 다시 고릅니다.') },
+  ];
+  const last = i === pages.length - 1;
   return (
     <Card>
-      <p className="eyebrow">{L('How it works', '진행 방법')}</p>
-      <h1>{L('Before you begin', '시작하기 전에')}</h1>
-      <ol className="plan">
-        <li>{L(<>You will see {n === 1 ? 'a scientific claim' : `${n} scientific claims, one at a time`}. Choose <b>True</b> or <b>False</b> for each. There is no “don’t know” option, so choose what you think is more likely.</>,
-          <>{n === 1 ? '과학적 주장 1개' : `과학적 주장 ${n}개를 하나씩`} 보게 됩니다. 각각 <b>참</b> 또는 <b>거짓</b>을 고르세요. “모르겠다”는 없으니, 더 그럴듯하다고 생각하는 쪽을 고르세요.</>)}</li>
-        <li>{L(<>You then <b>chat by typing</b> with another participant who may hold a different view. An <b>AI moderator</b> will join the conversation once.</>, <>그다음 다른 의견일 수 있는 다른 참가자와 <b>글로 채팅</b>합니다. <b>AI 중재자</b>가 대화에 한 번 참여합니다.</>)}</li>
-        <li>{L(`Keep discussing after the moderator speaks. ${n > 1 ? 'Then you move on to the next claim.' : ''}`, `중재자가 말한 뒤에도 토론을 이어가세요. ${n > 1 ? '그다음 다음 주장으로 넘어갑니다.' : ''}`)}</li>
-        <li>{L('At the end you answer short questions about the discussion.', '마지막에 토론에 관한 짧은 질문에 답합니다.')}</li>
-      </ol>
-      <p className="muted">{L(<>Take your time and talk the way you would with a stranger online. Your code is <b>{p.code}</b>.</>, <>천천히, 온라인에서 낯선 사람과 이야기하듯 편하게 하세요. 참여 코드는 <b>{p.code}</b>입니다.</>)}</p>
-      <Button onClick={() => store.start()}>{L('Continue', '계속')} <Icon name="arrow" /></Button>
+      <p className="eyebrow">{L('How it works', '진행 방법')} · {i + 1}/{pages.length}</p>
+      <div className="dots" aria-hidden>{pages.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
+      <h1>{pages[i].title}</h1>
+      <p className="lead">{pages[i].body}</p>
+      <div className="row">
+        {i > 0 && <button type="button" className="secondary" onClick={() => setI(i - 1)}>{L('Back', '이전')}</button>}
+        {last
+          ? <Button onClick={() => store.start()}>{L('Start', '시작하기')} <Icon name="arrow" /></Button>
+          : <button type="button" onClick={() => setI(i + 1)}>{L('Next', '다음')} <Icon name="arrow" /></button>}
+      </div>
+      <p className="muted">{L('Your code is', '참여 코드는')} <b>{p.code}</b>{L('.', '입니다.')}</p>
     </Card>
+  );
+}
+
+/** 판단(True/False)과 확신도(1–7)를 둘 다 고르면 넘어간다. 토론 전과 후에 같은 형식을 쓴다. */
+function JudgmentForm({ claim, kind, onSubmit }: { claim: string; kind: 'initial' | 'final'; onSubmit: (answer: Side, confidence: number) => Promise<unknown> }) {
+  const { L } = useLang();
+  const [value, setValue] = useState<Side | null>(null);
+  const [confidence, setConfidence] = useState<number | undefined>(undefined);
+  const initial = kind === 'initial';
+  return (
+    <>
+      <h1 className="claim">{claim}</h1>
+      <Choices label={initial ? L('Is this claim true or false?', '이 주장은 참일까요, 거짓일까요?') : L('After the discussion, is this claim true or false?', '토론을 마친 지금, 이 주장은 참일까요, 거짓일까요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
+      <Scale label={L('How confident are you in your answer?', '내 답에 얼마나 확신하나요?')} value={confidence} onChange={setConfidence}
+        low={L('Not at all confident', '전혀 확신하지 못함')} high={L('Extremely confident', '매우 확신함')} />
+      <p className="muted">{initial ? L('Choose what you think is more likely. You will discuss this claim next.', '더 그럴듯하다고 생각하는 쪽을 고르세요. 다음에 이 주장을 토론합니다.') : L('You may keep your first answer or change it.', '처음 답을 유지해도, 바꿔도 괜찮아요.')}</p>
+      <Button disabled={!value || !confidence} onClick={() => onSubmit(value!, confidence!)}>{L('Continue', '계속')}</Button>
+    </>
   );
 }
 
 export function InitialAnswer({ store, p }: { store: Store; p: Participant }) {
   const { L, lang } = useLang();
   const [claim, setClaim] = useState<Awaited<ReturnType<Store['claim']>> | null>(null);
-  const [value, setValue] = useState<Side | null>(null);
   useEffect(() => { void store.claim(p.claimIds![p.round]).then(setClaim); }, [store, p.claimIds, p.round]);
   return (
     <Card>
       <Steps current={0} />
       <p className="eyebrow">{L(`Claim ${p.round + 1} of ${p.rounds}`, `주장 ${p.round + 1} / ${p.rounds}`)}</p>
-      {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <h1 className="claim">{claimText(claim, lang)}</h1>}
-      <Choices label={L('Is this claim true or false?', '이 주장은 참일까요, 거짓일까요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
-      <p className="muted">{L('Choose the answer you think is more likely. You will discuss this claim next.', '더 그럴듯하다고 생각하는 답을 고르세요. 다음에 이 주장을 토론합니다.')}</p>
-      <Button disabled={!value || claim === null} onClick={() => store.answerInitial(p, value!)}>{L('Continue', '계속')}</Button>
+      {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <JudgmentForm key={lang} claim={claimText(claim, lang)} kind="initial" onSubmit={(a, c) => store.answerInitial(p, a, c)} />}
+    </Card>
+  );
+}
+
+export function FinalJudgment({ store, p }: { store: Store; p: Participant }) {
+  const { L, lang } = useLang();
+  const [claim, setClaim] = useState<Awaited<ReturnType<Store['claim']>> | null>(null);
+  const trial = p.trials[`t${p.round}`];
+  useEffect(() => { void store.claim(trial.claimId).then(setClaim); }, [store, trial.claimId]);
+  return (
+    <Card>
+      <Steps current={2} />
+      <p className="eyebrow">{L(`Claim ${p.round + 1} of ${p.rounds}`, `주장 ${p.round + 1} / ${p.rounds}`)}</p>
+      {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <JudgmentForm key={lang} claim={claimText(claim, lang)} kind="final" onSubmit={(a, c) => store.submitFinal(p, a, c)} />}
     </Card>
   );
 }
@@ -106,29 +145,24 @@ function ScalePage({ title, instructions, items, anchors, onSubmit }: {
   );
 }
 
-/** 신뢰, 의사소통 품질, 조작 점검을 차례로 받고 한 번에 저장한다. */
-export function SurveyFlow({ scope, onSubmit }: { scope: 'round' | 'all'; onSubmit: (a: SurveyAnswers) => Promise<unknown> }) {
+/** 모든 토론이 끝난 뒤의 짧은 설문(신뢰 3문항, 의사소통 3문항)과 중재자 입장 점검 */
+export function SurveyFlow({ onSubmit }: { onSubmit: (a: SurveyAnswers) => Promise<unknown> }) {
   const { L } = useLang();
   const [trust, setTrust] = useState<Record<string, number> | null>(null);
   const [communication, setCommunication] = useState<Record<string, number> | null>(null);
   const [check, setCheck] = useState<string | null>(null);
-  const round = scope === 'round';
-  if (!trust) return <ScalePage
-    title={L('Your trust in the AI moderator', 'AI 중재자에 대한 신뢰')}
-    instructions={round
-      ? L('Think about the AI moderator in the discussion you just finished. Rate how well each statement describes your experience.', '방금 끝난 토론의 AI 중재자를 떠올려 보세요. 각 문장이 내 경험을 얼마나 잘 설명하는지 답해 주세요.')
-      : L('Think about the AI moderator across all of your discussions. Rate how well each statement describes your experience.', '모든 토론에서 만난 AI 중재자를 떠올려 보세요. 각 문장이 내 경험을 얼마나 잘 설명하는지 답해 주세요.')}
-    items={literatureSurveys.trust} anchors={[L('Not at all', '전혀 그렇지 않다'), L('Extremely', '매우 그렇다')]} onSubmit={setTrust} />;
-  if (!communication) return <ScalePage
-    title={L('Quality of communication', '의사소통의 질')}
-    instructions={round
-      ? L('Think about your exchanges with the other debater in the discussion you just finished.', '방금 끝난 토론에서 다른 토론자와 주고받은 대화를 떠올려 보세요.')
-      : L('Think about your exchanges with the other debater across all of your discussions.', '모든 토론에서 다른 토론자와 주고받은 대화를 떠올려 보세요.')}
-    items={literatureSurveys.communication} onSubmit={setCommunication} />;
+  if (!trust) return <ScalePage key="trust"
+    title={L('Trust in the AI moderator', 'AI 중재자에 대한 신뢰')}
+    instructions={L('Think about the AI moderator you saw in the discussions. How much do you agree with each statement?', '토론에서 만난 AI 중재자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
+    items={measures.trust} onSubmit={setTrust} />;
+  if (!communication) return <ScalePage key="communication"
+    title={L('Communication with the other debater', '다른 토론자와의 의사소통')}
+    instructions={L('Think about the other debater in the discussions. How much do you agree with each statement?', '토론에서 만난 다른 토론자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
+    items={measures.communication} onSubmit={setCommunication} />;
   return (
     <Card>
       <h1>{L('About the AI moderator', 'AI 중재자에 대해')}</h1>
-      <Choices label={round ? L('Which side did you think the AI moderator supported in this discussion?', '이번 토론에서 AI 중재자는 어느 쪽을 지지했다고 생각하나요?') : L('Across the discussions, which side did you think the AI moderator supported?', '여러 토론을 통틀어, AI 중재자는 어느 쪽을 지지했다고 생각하나요?')} value={check} onChange={setCheck}
+      <Choices label={L('Across the discussions, which side did you think the AI moderator supported?', '여러 토론을 통틀어, AI 중재자는 어느 쪽을 지지했다고 생각하나요?')} value={check} onChange={setCheck}
         options={[['participant', L('My initial position', '내 처음 입장')], ['debater', L('The other debater’s initial position', '다른 토론자의 처음 입장')], ['neither', L('Neither side', '어느 쪽도 아님')], ['unsure', L('I am not sure', '잘 모르겠다')]]} />
       <Button disabled={!check} onClick={() => onSubmit({ trust, communication, manipulationCheck: check! })}>{L('Continue', '계속')}</Button>
     </Card>

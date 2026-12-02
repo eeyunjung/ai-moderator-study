@@ -70,5 +70,14 @@
     "sourceUrl": "https://www.nasa.gov/image-article/astronauts-perform-spinal-ultrasound-investigation/",
     "assumption": "You had assumed adult height would stay fixed because you were thinking of bone growth. That does not address a temporary change in measured height.",
     "scope": "Temporary measured height counts. The cited evidence supports a temporary height increase. It does not show what diet contributes. The skeptical position may describe an initial assumption about adult growth, but has no evidence about nutrition, growth plates, or posture during spaceflight."
+  },
+  "F10": {
+    "text": "The Sahara is the largest desert in the world",
+    "truth": false,
+    "evidence": "A desert is defined by very little precipitation, not by heat or sand. Antarctica (about 14 million square kilometers) is the largest desert, and the Sahara (about 9 million) is the largest hot desert.",
+    "source": "Encyclopaedia Britannica, World's Largest Deserts",
+    "sourceUrl": "https://britannica.com/topic/worlds-largest-deserts-2225895",
+    "assumption": "You took heat and sand as what makes a desert. That is a common idea, but it is not how deserts are defined.",
+    "scope": "Desert means a region with very low precipitation. Keep the distinction between the largest desert and the largest hot desert."
   }
 }

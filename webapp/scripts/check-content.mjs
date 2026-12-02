@@ -7,7 +7,8 @@ const claims = json('content/claims.json');
 const study = json('content/study.json');
 const reviewed = json('content/reviewed-claims.json');
 const moderator = json('content/moderator.json');
-const surveys = json('content/literature-surveys.json');
+const surveys = json('content/measures.json');
+const dialogue = json('content/dialogue.json');
 const errors = [];
 const ids = new Set();
 for (const c of claims) {
@@ -27,7 +28,7 @@ for (const id of pool) {
   const r = reviewed[id];
   if (!r || r.truth !== c.truth || r.text !== c.text || !r.sourceUrl?.startsWith('https://')) errors.push(`claimPool ${id}: 출처 검토 항목이 없거나 claims.json과 다름`);
 }
-if (pool.filter((id) => claims.find((c) => c.id === id)?.truth).length * 2 !== pool.length) errors.push('claimPool의 참/거짓 개수가 같아야 함');
+if (pool.length !== 3) errors.push('연구 문항은 정확히 3개 (Lightning, Sahara, Everest)');
 // 중재자 문장: 길이를 통제한다 (지지 방향 외의 차이를 줄인다)
 const wc = CONDITIONS.map((c) => (moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
 if (wc.some((n) => !n)) errors.push('중재자 문장이 세 조건 모두 필요');
@@ -40,8 +41,15 @@ for (const id of pool) {
 const kwc = CONDITIONS.map((c) => (ko.moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
 if (kwc.some((n) => !n) || Math.max(...kwc) - Math.min(...kwc) > 2) errors.push(`한국어 중재자 문장 어절 수 차이가 2를 넘음: ${kwc.join('/')}`);
 for (const q of [...surveys.trust, ...surveys.communication]) if (!q.textKo) errors.push(`설문 ${q.id}: textKo 없음`);
-if (!surveys.version || surveys.trust.length !== 12 || surveys.communication.length !== 11) errors.push('설문은 신뢰 12 + 의사소통 11문항');
-if (new Set([...surveys.trust, ...surveys.communication].map((q) => q.id)).size !== 23) errors.push('설문 문항 id 중복');
+if (!surveys.version || surveys.trust.length !== 3 || surveys.communication.length !== 3) errors.push('설문은 신뢰 3 + 의사소통 3문항');
+if (new Set([...surveys.trust, ...surveys.communication].map((q) => q.id)).size !== 6) errors.push('설문 문항 id 중복');
+for (const id of pool) for (const side of ['true', 'false']) {
+  const b = dialogue.claims[id]?.sides?.[side];
+  const groups = Object.keys(dialogue.claims[id]?.groups ?? {});
+  const ok = b && b.opening?.en && b.opening?.ko && b.args?.length >= 3 && b.probes?.length >= 3 && b.hold?.length >= 2
+    && groups.every((g) => b.rebut?.[g]?.en && b.rebut?.[g]?.ko) && [...b.args, ...b.probes, ...b.hold].every((t) => t.en && t.ko);
+  if (!ok) errors.push(`dialogue ${id}.${side}: 영어·한국어 대사가 완전하지 않음`);
+}
 const { limits, defaults } = study;
 if (defaults.postSec < limits.postSecMin || defaults.postSec > limits.postSecMax) errors.push('기본 개입 후 시간은 2–3분이어야 함');
 // 배정표 균형

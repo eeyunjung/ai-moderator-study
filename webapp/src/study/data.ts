@@ -5,23 +5,27 @@ import {
   serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { connect } from '../firebase';
-import { expectedOrder, isWithin, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
-import literatureSurveys from '../../content/literature-surveys.json';
+import { expectedOrder, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
+import measures from '../../content/measures.json';
 import study from '../../content/study.json';
 
 export type Status = 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
-export type Step = 'discuss' | 'survey' | 'done';
+export type Step = 'discuss' | 'final' | 'done';
+export interface Judgment { answer: Side; confidence: number; at: number }
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; manipulationCheck: string }
 export interface Trial {
   claimId: string;
   condition: Condition;
   step: Step;
   startedAt: number;
-  initial: { answer: Side; at: number };
+  initial: Judgment;
+  final?: Judgment;
+  /** 시간이 끝났을 때 쓰다 만 글 (잃지 않도록 보관) */
+  unsentDraft?: string;
+  moderatorForced?: boolean;
   discussionOpenedAt?: number;
   moderatorAt?: number;
   discussEndAt?: number;
-  survey?: SurveyAnswers;
 }
 export interface Participant {
   phase: DataPhase;
@@ -51,9 +55,6 @@ export interface PublicConfig {
 }
 
 export type Store = ReturnType<typeof createStore>;
-
-/** 참가자 내 설계는 라운드마다, 참가자 간 설계는 끝에 한 번 설문을 받는다. */
-export const surveyPerRound = (p: Pick<Participant, 'assignment'>) => isWithin(p.assignment);
 
 export function createStore() {
   const { auth, db } = connect('main');
@@ -104,7 +105,7 @@ export function createStore() {
         code: Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join(''),
         status: 'instructions',
         contentVersion: config.contentVersion,
-        surveyVersion: literatureSurveys.version,
+        surveyVersion: measures.version,
         protocolVersion: study.version,
         round: 0,
         trials: {},
@@ -142,13 +143,13 @@ export function createStore() {
       await this.update({ status: 'rounds', round: 0 });
     },
 
-    /** 주장에 대한 초기 응답(True/False)을 저장하고 토론 단계로 간다. */
-    async answerInitial(p: Participant, answer: Side) {
+    /** 토론 전 판단(True/False)과 확신도(1–7)를 저장하고 토론 단계로 간다. */
+    async answerInitial(p: Participant, answer: Side, confidence: number) {
       const round = p.round;
       await this.update({
         [`trials.t${round}`]: {
           claimId: p.claimIds![round], condition: p.conditionOrder![round], step: 'discuss', startedAt: Date.now(),
-          initial: { answer, at: Date.now() },
+          initial: { answer, confidence, at: Date.now() },
         },
       });
     },
@@ -164,45 +165,46 @@ export function createStore() {
     },
 
     /** 중재자 개입이 화면에 나온 시각. 개입 후 토론 시간의 기준이 된다. */
-    recordModerator(round: number, at: number) {
+    recordModerator(round: number, at: number, forced = false) {
       const ref = me();
       return runTransaction(db, async (tx) => {
         const p = (await tx.get(ref)).data() as Participant;
         const t = p.trials[`t${round}`];
         if (p.status === 'rounds' && p.round === round && t?.step === 'discuss' && t.moderatorAt === undefined)
-          tx.update(ref, { [`trials.t${round}.moderatorAt`]: at, updatedAt: serverTimestamp() });
+          tx.update(ref, { [`trials.t${round}.moderatorAt`]: at, ...(forced ? { [`trials.t${round}.moderatorForced`]: true } : {}), updatedAt: serverTimestamp() });
       });
     },
 
-    /** 개입 후 토론 시간이 지나면 다음 단계로 간다. */
-    finishDiscussion(round: number) {
+    /** 개입 후 토론 시간이 지나면 토론 후 판단 단계로 간다. 쓰다 만 글이 있으면 잃지 않도록 함께 저장한다. */
+    finishDiscussion(round: number, unsentDraft = '') {
       const ref = me();
       return runTransaction(db, async (tx) => {
         const p = (await tx.get(ref)).data() as Participant;
         const t = p.trials[`t${round}`];
         if (p.status !== 'rounds' || p.round !== round || t?.step !== 'discuss') return;
         if (t.moderatorAt === undefined || Date.now() < t.moderatorAt + p.postSec! * 1000) throw new Error('Discussion time has not ended.');
-        const last = round + 1 >= p.rounds!;
-        const within = surveyPerRound(p);
         tx.update(ref, {
           [`trials.t${round}.discussEndAt`]: Date.now(),
-          ...(within
-            ? { [`trials.t${round}.step`]: 'survey' }
-            : { [`trials.t${round}.step`]: 'done', ...(last ? { status: 'survey' } : { round: round + 1 }) }),
+          [`trials.t${round}.step`]: 'final',
+          ...(unsentDraft.trim() ? { [`trials.t${round}.unsentDraft`]: unsentDraft.slice(0, 1500) } : {}),
           updatedAt: serverTimestamp(),
         });
       });
     },
 
-    /** 설문 제출. 참가자 내 설계는 라운드마다, 참가자 간 설계는 마지막에 한 번이다. */
-    submitSurvey(p: Participant, answers: SurveyAnswers) {
-      if (!surveyPerRound(p)) return this.update({ survey: answers, status: 'comment' });
+    /** 토론 후 판단(True/False)과 확신도(1–7). 마지막 주장이면 최종 설문으로 간다. */
+    submitFinal(p: Participant, answer: Side, confidence: number) {
       const round = p.round;
       return this.update({
-        [`trials.t${round}.survey`]: answers,
+        [`trials.t${round}.final`]: { answer, confidence, at: Date.now() },
         [`trials.t${round}.step`]: 'done',
-        ...(round + 1 >= p.rounds! ? { status: 'comment' } : { round: round + 1 }),
+        ...(round + 1 >= p.rounds! ? { status: 'survey' } : { round: round + 1 }),
       });
+    },
+
+    /** 모든 토론이 끝난 뒤의 짧은 설문 */
+    submitSurvey(answers: SurveyAnswers) {
+      return this.update({ survey: answers, status: 'comment' });
     },
 
     messagesRef: () => collection(db, 'participants', uid(), 'messages'),

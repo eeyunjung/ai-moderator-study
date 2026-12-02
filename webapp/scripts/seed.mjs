@@ -36,7 +36,7 @@ if (process.argv.includes('--account-only')) { console.log('admin account ready,
 const db = getFirestore(app);
 const claims = JSON.parse(read('content/claims.json'));
 const version = createHash('sha256').update(read('content/claims.json') + read('content/moderator.json')
-  + read('content/reviewed-claims.json') + read('content/study.json') + read('content/ko.json') + read('content/literature-surveys.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
+  + read('content/reviewed-claims.json') + read('content/study.json') + read('content/ko.json') + read('content/measures.json') + read('content/dialogue.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
 
 let batch = writeBatch(db);
 for (const c of claims) {
