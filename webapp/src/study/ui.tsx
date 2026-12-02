@@ -18,7 +18,7 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
 }
 
 export function Bullets({ items }: { items: ReactNode[] }) {
-  return <ul className="bullets">{items.map((t, i) => <li key={i}><span><Icon name="check" /></span>{t}</li>)}</ul>;
+  return <ul className="bullets">{items.map((t, i) => <li key={i}><span className="tick"><Icon name="check" /></span><div>{t}</div></li>)}</ul>;
 }
 
 const STEPS = { en: ['Your answer', 'Discussion', 'Questions'], ko: ['내 답', '토론', '질문'] };

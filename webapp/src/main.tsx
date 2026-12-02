@@ -1,6 +1,5 @@
 import { createRoot } from 'react-dom/client';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import '@fontsource-variable/dm-sans';
 import './styles.css';
 import { LangProvider, useLang } from './lang';
 
