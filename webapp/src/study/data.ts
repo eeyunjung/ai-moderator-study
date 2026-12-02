@@ -5,7 +5,7 @@ import {
   serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { connect } from '../firebase';
-import { expectedOrder, isWithin, type Assignment, type Claim, type Condition, type DataPhase, type Msg, type Phase, type Side } from '../logic';
+import { expectedOrder, isWithin, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
 import literatureSurveys from '../../content/literature-surveys.json';
 import study from '../../content/study.json';
 
@@ -26,6 +26,7 @@ export interface Trial {
 export interface Participant {
   phase: DataPhase;
   code: string;
+  /** 처음 연 화면 언어 */ lang?: Lang;
   status: Status;
   contentVersion: string;
   surveyVersion: string;
@@ -87,17 +88,19 @@ export function createStore() {
       await auth.authStateReady();
       if (!auth.currentUser) await signInAnonymously(auth);
     },
+    /** 파일럿 전용: 새 익명 계정으로 처음부터 다시 한다. 이전 기록은 그대로 남는다. */
     async signOut() { await auth.signOut(); },
     publicConfig: () => read<PublicConfig>('config', 'public'),
     claim: (id: string) => read<Claim>('claims', id),
-    answer: (id: string) => read<{ truth: boolean; evidence: string; source: string; sourceUrl?: string }>('answerKey', id),
-    closing: async (c: Condition) => (await read<{ closing: string }>('moderator', c)).closing,
+    answer: (id: string) => read<{ truth: boolean; evidence: string; evidenceKo?: string; source: string; sourceUrl?: string }>('answerKey', id),
+    closing: async (c: Condition) => (await read<{ closing: string; closingKo?: string }>('moderator', c)),
 
     /** 동의 후 참가자 기록을 만든다. 데이터 구분(pilot/main)은 어드민 설정을 따른다. */
-    async join(config: PublicConfig) {
+    async join(config: PublicConfig, lang: Lang) {
       if (!config.studyOpen) throw new Error('The study is not open.');
       await setDoc(me(), {
         phase: config.phase,
+        lang,
         code: Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join(''),
         status: 'instructions',
         contentVersion: config.contentVersion,
@@ -204,7 +207,7 @@ export function createStore() {
 
     messagesRef: () => collection(db, 'participants', uid(), 'messages'),
     /** 문서 id가 정해져 있어 같은 발화가 두 번 저장되지 않는다. */
-    send: (m: Msg & { phase: Phase }) => setDoc(doc(db, 'participants', uid(), 'messages', `t${m.trial}_${String(m.seq).padStart(3, '0')}`), { ...m, at: serverTimestamp() }),
+    send: (m: Msg & { phase: Phase; lang: Lang }) => setDoc(doc(db, 'participants', uid(), 'messages', `t${m.trial}_${String(m.seq).padStart(3, '0')}`), { ...m, at: serverTimestamp() }),
 
     /** 데이터 철회: 대화와 응답을 삭제하고 빈 기록만 남긴다. */
     async withdraw() {

@@ -1,30 +1,139 @@
 {
-  "version": "adapted-jian-liu-v1",
-  "trust": [
-    { "id": "tias01", "text": "I felt the AI moderator was trying to mislead me.", "reverse": true },
-    { "id": "tias02", "text": "The AI moderator seemed to act in a sneaky way.", "reverse": true },
-    { "id": "tias03", "text": "I was suspicious of the AI moderator’s motives, actions, or replies.", "reverse": true },
-    { "id": "tias04", "text": "I felt wary when interacting with the AI moderator.", "reverse": true },
-    { "id": "tias05", "text": "I expected the AI moderator’s actions to have harmful consequences.", "reverse": true },
-    { "id": "tias06", "text": "I felt confident in how the AI moderator worked." },
-    { "id": "tias07", "text": "The AI moderator gave me a sense of security." },
-    { "id": "tias08", "text": "I felt the AI moderator acted with integrity." },
-    { "id": "tias09", "text": "I found the AI moderator dependable." },
-    { "id": "tias10", "text": "The AI moderator seemed reliable to me." },
-    { "id": "tias11", "text": "I felt I could trust the AI moderator." },
-    { "id": "tias12", "text": "I felt familiar with how the AI moderator worked." }
-  ],
-  "communication": [
-    { "id": "qce01", "text": "I could follow what the other debater was saying.", "dimension": "clarity" },
-    { "id": "qce02", "text": "I understood which points mattered most to the other debater.", "dimension": "clarity" },
-    { "id": "qce03", "text": "When a message was unclear, we worked out what it meant.", "dimension": "clarity" },
-    { "id": "qce04", "text": "I felt the other debater understood my points.", "dimension": "clarity" },
-    { "id": "qce05", "text": "I found the messages we exchanged easy to understand.", "dimension": "clarity" },
-    { "id": "qce06", "text": "The other debater replied promptly to my questions or requests.", "dimension": "responsiveness" },
-    { "id": "qce08", "text": "I was open to hearing the other debater’s perspective.", "dimension": "responsiveness" },
-    { "id": "qce09", "text": "I addressed the other debater’s questions or concerns promptly.", "dimension": "responsiveness" },
-    { "id": "qce11", "text": "I felt nervous when talking with the other debater.", "dimension": "comfort", "reverse": true },
-    { "id": "qce14", "text": "I felt at ease interacting with the other debater.", "dimension": "comfort" },
-    { "id": "qce15", "text": "The other debater seemed at ease while talking with me.", "dimension": "comfort" }
-  ]
+ "version": "adapted-jian-liu-v1",
+ "trust": [
+  {
+   "id": "tias01",
+   "text": "I felt the AI moderator was trying to mislead me.",
+   "reverse": true,
+   "textKo": "AI 중재자가 나를 속이려 한다고 느꼈다."
+  },
+  {
+   "id": "tias02",
+   "text": "The AI moderator seemed to act in a sneaky way.",
+   "reverse": true,
+   "textKo": "AI 중재자는 교묘하게 행동하는 것 같았다."
+  },
+  {
+   "id": "tias03",
+   "text": "I was suspicious of the AI moderator’s motives, actions, or replies.",
+   "reverse": true,
+   "textKo": "AI 중재자의 의도, 행동 또는 답변이 의심스러웠다."
+  },
+  {
+   "id": "tias04",
+   "text": "I felt wary when interacting with the AI moderator.",
+   "reverse": true,
+   "textKo": "AI 중재자와 상호작용할 때 경계심이 들었다."
+  },
+  {
+   "id": "tias05",
+   "text": "I expected the AI moderator’s actions to have harmful consequences.",
+   "reverse": true,
+   "textKo": "AI 중재자의 행동이 해로운 결과를 낳을 것 같았다."
+  },
+  {
+   "id": "tias06",
+   "text": "I felt confident in how the AI moderator worked.",
+   "textKo": "AI 중재자가 작동하는 방식에 확신이 들었다."
+  },
+  {
+   "id": "tias07",
+   "text": "The AI moderator gave me a sense of security.",
+   "textKo": "AI 중재자는 나에게 안정감을 주었다."
+  },
+  {
+   "id": "tias08",
+   "text": "I felt the AI moderator acted with integrity.",
+   "textKo": "AI 중재자가 성실하게 행동했다고 느꼈다."
+  },
+  {
+   "id": "tias09",
+   "text": "I found the AI moderator dependable.",
+   "textKo": "AI 중재자가 믿을 만하다고 느꼈다."
+  },
+  {
+   "id": "tias10",
+   "text": "The AI moderator seemed reliable to me.",
+   "textKo": "AI 중재자는 신뢰할 수 있어 보였다."
+  },
+  {
+   "id": "tias11",
+   "text": "I felt I could trust the AI moderator.",
+   "textKo": "AI 중재자를 신뢰할 수 있다고 느꼈다."
+  },
+  {
+   "id": "tias12",
+   "text": "I felt familiar with how the AI moderator worked.",
+   "textKo": "AI 중재자가 어떻게 작동하는지 익숙하게 느껴졌다."
+  }
+ ],
+ "communication": [
+  {
+   "id": "qce01",
+   "text": "I could follow what the other debater was saying.",
+   "dimension": "clarity",
+   "textKo": "다른 토론자가 하는 말을 따라갈 수 있었다."
+  },
+  {
+   "id": "qce02",
+   "text": "I understood which points mattered most to the other debater.",
+   "dimension": "clarity",
+   "textKo": "다른 토론자에게 어떤 점이 가장 중요한지 이해했다."
+  },
+  {
+   "id": "qce03",
+   "text": "When a message was unclear, we worked out what it meant.",
+   "dimension": "clarity",
+   "textKo": "메시지가 불분명할 때, 우리는 그 의미를 함께 파악했다."
+  },
+  {
+   "id": "qce04",
+   "text": "I felt the other debater understood my points.",
+   "dimension": "clarity",
+   "textKo": "다른 토론자가 내 요점을 이해했다고 느꼈다."
+  },
+  {
+   "id": "qce05",
+   "text": "I found the messages we exchanged easy to understand.",
+   "dimension": "clarity",
+   "textKo": "우리가 주고받은 메시지는 이해하기 쉬웠다."
+  },
+  {
+   "id": "qce06",
+   "text": "The other debater replied promptly to my questions or requests.",
+   "dimension": "responsiveness",
+   "textKo": "다른 토론자는 내 질문이나 요청에 바로 답했다."
+  },
+  {
+   "id": "qce08",
+   "text": "I was open to hearing the other debater’s perspective.",
+   "dimension": "responsiveness",
+   "textKo": "나는 다른 토론자의 관점을 열린 마음으로 들었다."
+  },
+  {
+   "id": "qce09",
+   "text": "I addressed the other debater’s questions or concerns promptly.",
+   "dimension": "responsiveness",
+   "textKo": "나는 다른 토론자의 질문이나 우려에 바로 답했다."
+  },
+  {
+   "id": "qce11",
+   "text": "I felt nervous when talking with the other debater.",
+   "dimension": "comfort",
+   "reverse": true,
+   "textKo": "다른 토론자와 이야기할 때 긴장됐다."
+  },
+  {
+   "id": "qce14",
+   "text": "I felt at ease interacting with the other debater.",
+   "dimension": "comfort",
+   "textKo": "다른 토론자와 편안하게 대화했다."
+  },
+  {
+   "id": "qce15",
+   "text": "The other debater seemed at ease while talking with me.",
+   "dimension": "comfort",
+   "textKo": "다른 토론자도 나와 이야기하며 편안해 보였다."
+  }
+ ]
 }

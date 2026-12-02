@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  discussionEnd, expectedOrder, followUp, followUpIndex, idleOpenMs, moderatorDue, moderatorMessage, nextBot, opposite, phaseNow,
+  opening, discussionEnd, expectedOrder, followUp, followUpIndex, idleOpenMs, moderatorDue, moderatorMessage, nextBot, opposite, phaseNow,
   replyDelay, textStats, toCsv, type Claim, type Msg,
 } from '../src/logic';
 // @ts-expect-error JS 모듈
@@ -98,6 +98,18 @@ describe('텍스트 지표', () => {
   it('길이·문장부호·확신과 불확실성 표현을 센다', () => {
     const s = textStats('I think this is DEFINITELY wrong! Are you sure? Maybe not.');
     expect(s).toMatchObject({ words: 11, questions: 1, exclamations: 1, caps_words: 1, boosters: 1, hedges: 2 });
+  });
+});
+
+describe('한국어', () => {
+  it('토론자 발화와 중재자 개입문이 한국어로 나온다', () => {
+    expect(opening(side, 'false', 'ko')).toContain('거짓');
+    expect(followUp(side, 0, 'ko')).toContain('그런데');
+    expect(followUp(side, 9, 'ko').length).toBeGreaterThan(0);
+    const m = moderatorMessage(claim, 'true', '끝', 'ko');
+    expect(m).toContain('두 입장 요약');
+    expect(m).toContain('참가자(나) — 참이라고 답함\ns');
+    expect(m).toContain('다른 토론자 — 거짓이라고 답함\nz');
   });
 });
 

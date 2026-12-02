@@ -32,6 +32,14 @@ if (pool.filter((id) => claims.find((c) => c.id === id)?.truth).length * 2 !== p
 const wc = CONDITIONS.map((c) => (moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
 if (wc.some((n) => !n)) errors.push('중재자 문장이 세 조건 모두 필요');
 if (Math.max(...wc) - Math.min(...wc) > 2) errors.push(`중재자 문장 길이 차이가 2단어를 넘음: ${wc.join('/')}`);
+const ko = json('content/ko.json');
+for (const id of pool) {
+  const k = ko.claims[id];
+  if (!k || !k.text || !k.evidence || ['true', 'false'].some((x) => k[x]?.length !== 5 || k[x].some((l) => !l))) errors.push(`ko.json ${id}: 한국어 번역이 완전하지 않음`);
+}
+const kwc = CONDITIONS.map((c) => (ko.moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
+if (kwc.some((n) => !n) || Math.max(...kwc) - Math.min(...kwc) > 2) errors.push(`한국어 중재자 문장 어절 수 차이가 2를 넘음: ${kwc.join('/')}`);
+for (const q of [...surveys.trust, ...surveys.communication]) if (!q.textKo) errors.push(`설문 ${q.id}: textKo 없음`);
 if (!surveys.version || surveys.trust.length !== 12 || surveys.communication.length !== 11) errors.push('설문은 신뢰 12 + 의사소통 11문항');
 if (new Set([...surveys.trust, ...surveys.communication].map((q) => q.id)).size !== 23) errors.push('설문 문항 id 중복');
 const { limits, defaults } = study;
@@ -45,4 +53,4 @@ const perClaim = count(slots.flatMap((s) => s.claimIds));
 if (Math.max(...Object.values(perClaim)) - Math.min(...Object.values(perClaim)) > 1) errors.push('주장 노출이 균등하지 않음');
 
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log(`content OK: 주장 ${claims.length}개 중 연구용 ${pool.length}개, 중재자 문장 길이 ${wc.join('/')}단어`);
+console.log(`content OK: 주장 ${claims.length}개 중 연구용 ${pool.length}개, 중재자 문장 길이 ${wc.join('/')}단어 (한국어 ${kwc.join('/')}어절)`);

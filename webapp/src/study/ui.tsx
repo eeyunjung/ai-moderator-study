@@ -1,5 +1,6 @@
 // 공통 화면 부품
 import { useId, useState, type ReactNode } from 'react';
+import { useLang } from '../lang';
 
 export function Card({ children, wide, tone }: { children: ReactNode; wide?: boolean; tone?: 'private' | 'shared' }) {
   return <section className={`card ${wide ? 'wide' : ''} ${tone ?? ''}`}>{children}</section>;
@@ -20,19 +21,21 @@ export function Bullets({ items }: { items: ReactNode[] }) {
   return <ul className="bullets">{items.map((t, i) => <li key={i}><span><Icon name="check" /></span>{t}</li>)}</ul>;
 }
 
-const STEPS = ['Your answer', 'Discussion', 'Questions'];
+const STEPS = { en: ['Your answer', 'Discussion', 'Questions'], ko: ['내 답', '토론', '질문'] };
 
 /** 주장 하나 안에서 지금 어디인지 보여준다. */
 export function Steps({ current }: { current: number }) {
+  const { lang } = useLang();
   return (
     <ol className="steps">
-      {STEPS.map((s, i) => <li key={s} className={i === current ? 'now' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{i + 1}. {s}</li>)}
+      {STEPS[lang].map((s, i) => <li key={s} className={i === current ? 'now' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined}>{i + 1}. {s}</li>)}
     </ol>
   );
 }
 
 /** 중복 클릭을 막고, 저장 실패를 화면에 알려 주는 버튼 */
 export function Button({ onClick, disabled, children, secondary }: { onClick: () => unknown; disabled?: boolean; children: ReactNode; secondary?: boolean }) {
+  const { L } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   return (
@@ -47,9 +50,9 @@ export function Button({ onClick, disabled, children, secondary }: { onClick: ()
           try { await onClick(); } catch (e) { console.error(e); setError(true); } finally { setBusy(false); }
         }}
       >
-        {busy ? 'Saving…' : children}
+        {busy ? L('Saving…', '저장 중…') : children}
       </button>
-      {error && <p className="error" role="alert">Your response could not be saved. Check your connection and try again.</p>}
+      {error && <p className="error" role="alert">{L('Your response could not be saved. Check your connection and try again.', '저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.')}</p>}
     </>
   );
 }
@@ -69,8 +72,11 @@ export function Choices<T extends string>({ label, options, value, onChange }: {
   );
 }
 
-export function Scale({ label, value, onChange, low = 'Strongly disagree', high = 'Strongly agree' }: { label: string; value?: number; onChange: (v: number) => void; low?: string; high?: string }) {
+export function Scale({ label, value, onChange, low, high }: { label: string; value?: number; onChange: (v: number) => void; low?: string; high?: string }) {
   const name = useId();
+  const { L } = useLang();
+  low ??= L('Strongly disagree', '전혀 동의하지 않는다');
+  high ??= L('Strongly agree', '매우 동의한다');
   return (
     <fieldset className="scale">
       <legend>{label}</legend>

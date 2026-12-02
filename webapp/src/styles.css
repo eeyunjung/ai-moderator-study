@@ -176,3 +176,13 @@ button.text { background: none; color: var(--accent); padding: 8px 0; margin: 0;
 .admin-transcript { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 .admin-transcript .chat { height: auto; max-height: 360px; }
 .msg.typing p, .typing { color: var(--muted); }
+
+.topbar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 6px 24px; background: #f4f6fa; border-bottom: 1px solid var(--line); font-size: 13px; }
+.topbar .pilot-note { margin-right: auto; color: #8a5a00; font-weight: 600; }
+.topbar button.link { margin: 0; }
+.lang { display: inline-flex; border: 1px solid #d5dae3; border-radius: 99px; overflow: hidden; background: #fff; }
+.lang button { margin: 0; background: #fff; color: var(--muted); border-radius: 0; padding: 4px 14px; font-size: 13px; font-weight: 600; }
+.lang button.on { background: var(--accent); color: #fff; }
+.pilot-again { background: #fff7e0; border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+.pilot-again p { margin: 0 0 4px; }
+.composer button { white-space: nowrap; padding: 10px 22px; }

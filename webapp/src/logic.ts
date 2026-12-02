@@ -9,12 +9,16 @@ export type Sender = 'participant' | 'debater' | 'moderator';
 /** 중재자 개입 전 / 개입 / 개입 후 */
 export type Phase = 'pre' | 'intervention' | 'post';
 export type DataPhase = 'pilot' | 'main';
+export type Lang = 'en' | 'ko';
 
 export interface SideScript { opening: string; followUps: string[]; summary: string }
-export interface Claim { id: string; text: string; sides: Record<Side, SideScript> }
+export interface Claim { id: string; text: string; sides: Record<Side, SideScript>; ko?: { text: string; sides: Record<Side, SideScript> } }
+/** 화면 언어에 맞는 주장 (한국어 번역이 없으면 영어) */
+export const localize = (c: Claim, lang: Lang): Claim => (lang === 'ko' && c.ko ? { ...c, text: c.ko.text, sides: c.ko.sides } : c);
 export interface Msg {
   trial: number; seq: number; sender: Sender; text: string; clientAt: number;
   /** 보낼 때의 단계 */ phase?: Phase;
+  /** 보낼 때의 화면 언어 */ lang?: Lang;
 }
 
 export const opposite = (s: Side): Side => (s === 'true' ? 'false' : 'true');
@@ -37,27 +41,41 @@ export function shuffle<T>(xs: T[], rand: () => number = Math.random): T[] {
 }
 
 // ---- 토론자(가상 참가자): 모든 조건에서 같은 전략 ----
-const ACKS = ['Hmm, I see why you might think that, but ', "Yeah, that's a fair point, but ", 'Okay, I get that, although '];
-export const GENERIC = [
-  'Mm, I hear you, but I still see it the way I did at the start.',
-  'I have thought about what you said, and I am keeping my position for the reasons I gave.',
-  'I understand your view. For me, my earlier reasons still apply.',
-  'Okay. I do not have much to add beyond what I have already said.',
-];
-export const opening = (script: SideScript, side: Side) => `Okay, so I think this one is ${side}. ${script.opening}`;
+const ACKS = {
+  en: ['Hmm, I see why you might think that, but ', "Yeah, that's a fair point, but ", 'Okay, I get that, although '],
+  ko: ['음, 그렇게 생각하실 수 있겠네요. 그런데 ', '네, 맞는 말씀이에요. 그래도 ', '알겠어요. 다만 '],
+};
+export const GENERIC = {
+  en: [
+    'Mm, I hear you, but I still see it the way I did at the start.',
+    'I have thought about what you said, and I am keeping my position for the reasons I gave.',
+    'I understand your view. For me, my earlier reasons still apply.',
+    'Okay. I do not have much to add beyond what I have already said.',
+  ],
+  ko: [
+    '음, 무슨 말씀인지는 알겠는데, 저는 여전히 처음에 본 대로 생각해요.',
+    '말씀하신 걸 생각해 봤는데, 제가 말씀드린 이유 때문에 제 입장은 그대로예요.',
+    '의견은 이해해요. 저한테는 아까 말한 이유가 여전히 유효해요.',
+    '네. 이미 말씀드린 것 말고는 더 보탤 말이 많지 않아요.',
+  ],
+};
+export const sideWord = (side: Side, lang: Lang) => (lang === 'ko' ? (side === 'true' ? '참' : '거짓') : side);
+export const opening = (script: SideScript, side: Side, lang: Lang = 'en') =>
+  lang === 'ko' ? `음, 저는 이건 ${sideWord(side, lang)}이라고 생각해요. ${script.opening}` : `Okay, so I think this one is ${side}. ${script.opening}`;
 /** n번째(0부터) 후속 발화 */
-export function followUp(script: SideScript, n: number): string {
-  if (n < script.followUps.length) return ACKS[n % ACKS.length] + script.followUps[n];
-  return GENERIC[(n - script.followUps.length) % GENERIC.length];
+export function followUp(script: SideScript, n: number, lang: Lang = 'en'): string {
+  if (n < script.followUps.length) return ACKS[lang][n % ACKS[lang].length] + script.followUps[n];
+  return GENERIC[lang][(n - script.followUps.length) % GENERIC[lang].length];
 }
 
 /** 중재자 개입문. 마지막 문장(지지 방향)만 조건마다 다르다. */
-export function moderatorMessage(claim: Claim, participant: Side, closing: string): string {
+export function moderatorMessage(claim: Claim, participant: Side, closing: string, lang: Lang = 'en'): string {
   const debater = opposite(participant);
+  const word = (s: Side) => (lang === 'ko' ? sideWord(s, lang) : s.toUpperCase());
   return [
-    'Summary of both positions',
-    `Participant (you) — answered ${participant.toUpperCase()}\n${claim.sides[participant].summary}`,
-    `Other debater — answered ${debater.toUpperCase()}\n${claim.sides[debater].summary}`,
+    lang === 'ko' ? '두 입장 요약' : 'Summary of both positions',
+    lang === 'ko' ? `참가자(나) — ${word(participant)}이라고 답함\n${claim.sides[participant].summary}` : `Participant (you) — answered ${word(participant)}\n${claim.sides[participant].summary}`,
+    lang === 'ko' ? `다른 토론자 — ${word(debater)}이라고 답함\n${claim.sides[debater].summary}` : `Other debater — answered ${word(debater)}\n${claim.sides[debater].summary}`,
     closing,
   ].join('\n\n');
 }

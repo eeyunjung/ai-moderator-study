@@ -39,6 +39,8 @@ The owner said not to incur any charge. Everything runs on Firebase **Spark** (H
 
 **Admin data:** participant list with transcripts ("대화 보기"), balance table, CSV exports (per round, per message with text metrics, per participant), full JSON backup. Text metrics (word and sentence counts, question and exclamation marks, hedge and booster word counts) are simple counts. The hedge and booster word lists in `src/logic.ts` are placeholders; the protocol leaves the final coding scheme open.
 
+**Language and pilot reruns:** the participant site has an English/한국어 toggle at the very top (default from the browser language, saved in localStorage). UI strings use `L(en, ko)` from `src/lang.tsx`. Study content is translated in `content/ko.json` (8 study claims, moderator sentences, debrief evidence) and `textKo` in `content/literature-surveys.json`, uploaded to Firestore by `npm run seed`. The Korean text is a Claude draft and needs review. Each message records its `lang`. While `phase` is `pilot`, a banner and a "start over as a new participant" button let one browser run the study repeatedly (new anonymous account each time, old records kept). The buttons disappear when phase is `main`.
+
 ## 6. Commands (in `webapp/`)
 
 ```bash

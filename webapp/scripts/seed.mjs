@@ -14,6 +14,7 @@ const read = (p) => readFileSync(path(p), 'utf8');
 const config = JSON.parse(read('firebase-config.json'));
 const reviewed = JSON.parse(read('content/reviewed-claims.json'));
 const study = JSON.parse(read('content/study.json'));
+const ko = JSON.parse(read('content/ko.json'));
 const email = `researcher@${config.projectId}.web.app`;
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -35,17 +36,21 @@ if (process.argv.includes('--account-only')) { console.log('admin account ready,
 const db = getFirestore(app);
 const claims = JSON.parse(read('content/claims.json'));
 const version = createHash('sha256').update(read('content/claims.json') + read('content/moderator.json')
-  + read('content/reviewed-claims.json') + read('content/study.json') + read('content/literature-surveys.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
+  + read('content/reviewed-claims.json') + read('content/study.json') + read('content/ko.json') + read('content/literature-surveys.json') + read('src/logic.ts')).digest('hex').slice(0, 8);
 
 let batch = writeBatch(db);
 for (const c of claims) {
   const side = ([opening, f1, f2, f3, summary]) => ({ opening, followUps: [f1, f2, f3], summary });
-  batch.set(doc(db, 'claims', c.id), { id: c.id, text: c.text, sides: { true: side(c.true), false: side(c.false) } });
+  const k = ko.claims[c.id];
+  const kside = (arr) => side(arr);
+  batch.set(doc(db, 'claims', c.id), { id: c.id, text: c.text, sides: { true: side(c.true), false: side(c.false) },
+    ...(k ? { ko: { text: k.text, sides: { true: kside(k.true), false: kside(k.false) } } } : {}) });
   const check = reviewed[c.id];
   batch.set(doc(db, 'answerKey', c.id), { truth: c.truth, evidence: check?.evidence ?? c.evidence,
-    source: check?.source ?? c.source, ...(check ? { sourceUrl: check.sourceUrl } : {}), textKo: c.textKo ?? '' });
+    source: check?.source ?? c.source, ...(check ? { sourceUrl: check.sourceUrl } : {}), textKo: c.textKo ?? '',
+    ...(k ? { evidenceKo: k.evidence } : {}) });
 }
-for (const [k, closing] of Object.entries(JSON.parse(read('content/moderator.json')))) batch.set(doc(db, 'moderator', k), { closing });
+for (const [k, closing] of Object.entries(JSON.parse(read('content/moderator.json')))) batch.set(doc(db, 'moderator', k), { closing, closingKo: ko.moderator[k] });
 await batch.commit();
 
 const pub = await getDoc(doc(db, 'config', 'public'));

@@ -25,7 +25,7 @@ export function surveyMean(items: { id: string; reverse?: boolean }[], answers?:
 }
 
 const base = (p: Row) => ({
-  participant: p.code, phase: p.phase, status: p.status, exited_early: !!p.exitedEarly, data_choice: p.dataChoice ?? '',
+  participant: p.code, phase: p.phase, language_at_start: p.lang ?? '', status: p.status, exited_early: !!p.exitedEarly, data_choice: p.dataChoice ?? '',
   assignment: p.assignment ?? '', rounds: p.rounds ?? '', pre_sec: p.preSec ?? '', post_sec: p.postSec ?? '',
   protocol_version: p.protocolVersion ?? '', content_version: p.contentVersion ?? '', survey_version: p.surveyVersion ?? '',
 });
@@ -110,7 +110,7 @@ export function messageRows(ps: Row[], msgs: MsgsBy) {
     const t = p.trials?.[`t${m.trial}`];
     return {
       participant: p.code, phase: p.phase, assignment: p.assignment ?? '', round: m.trial + 1, condition: t?.condition ?? '', claim_id: t?.claimId ?? '',
-      seq: m.seq, sender: m.sender, discussion_phase: m.phase ?? '',
+      seq: m.seq, sender: m.sender, discussion_phase: m.phase ?? '', language: m.lang ?? '',
       seconds_from_open: t?.discussionOpenedAt !== undefined ? +((m.clientAt - t.discussionOpenedAt) / 1000).toFixed(1) : '',
       ...Object.fromEntries(Object.entries(textStats(m.text)).map(([k, v]) => [`n_${k}`, v])),
       text: m.text, at: m.at?.toDate().toISOString() ?? iso(m.clientAt),
