@@ -8,7 +8,6 @@ export type Key = Record<string, { truth: boolean; textKo?: string }>;
 export type StoredMsg = Msg & { at?: { toDate(): Date } };
 export type MsgsBy = Record<string, StoredMsg[]>;
 
-const expectedSide = { neutral: 'neither', pro_participant: 'participant', pro_debater: 'debater' } as const;
 const iso = (ms?: number) => (ms ? new Date(ms).toISOString() : '');
 
 export function surveyMean(items: { id: string; reverse?: boolean }[], answers?: Record<string, number>): number | '' {
@@ -28,10 +27,8 @@ const base = (p: Row) => ({
 });
 
 /** 토론 후 설문 (신뢰 3문항, 의사소통 3문항) */
-function surveyColumns(s: SurveyAnswers | undefined, condition?: string) {
+function surveyColumns(s: SurveyAnswers | undefined) {
   return {
-    manipulation_check: s?.manipulationCheck ?? '',
-    manipulation_check_correct: s && condition ? s.manipulationCheck === expectedSide[condition as keyof typeof expectedSide] : '',
     trust_mean: s ? surveyMean(measures.trust, s.trust) : '',
     communication_mean: s ? surveyMean(measures.communication, s.communication) : '',
     ...Object.fromEntries(measures.trust.map(({ id }) => [id, s?.trust?.[id] ?? ''])),
@@ -100,7 +97,7 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
       ...utterance(mine, 'participant', 'post', 'p_post'),
       ...utterance(mine, 'debater', 'pre', 'd_pre'),
       ...utterance(mine, 'debater', 'post', 'd_post'),
-      ...surveyColumns(t.survey, t.condition),
+      ...surveyColumns(t.survey),
       started_at: iso(t.startedAt),
       discussion_opened_at: iso(t.discussionOpenedAt),
       moderator_at: iso(t.moderatorAt),

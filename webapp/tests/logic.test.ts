@@ -146,11 +146,13 @@ describe('한국어 중재자 개입문', () => {
 });
 
 describe('확신도 선택지와 점수 산출', () => {
-  it('확신도는 50%부터 100%까지 5%p 간격의 11개 선택지다', () => {
-    expect(CONFIDENCE_LEVELS).toEqual([50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]);
-    expect(isConfidence(50)).toBe(true);
+  it('확신도는 0%부터 100%까지 5% 단위다', () => {
+    expect(CONFIDENCE_LEVELS).toEqual(Array.from({ length: 21 }, (_, i) => i * 5));
+    expect(isConfidence(0)).toBe(true);
+    expect(isConfidence(45)).toBe(true);
+    expect(isConfidence(100)).toBe(true);
     expect(isConfidence(52)).toBe(false);
-    expect(isConfidence(45)).toBe(false);
+    expect(isConfidence(105)).toBe(false);
     expect(isConfidence(7)).toBe(false); // 이전 7점 척도 값
   });
   it('P(True): True면 확신도, False면 100 − 확신도', () => {
@@ -162,6 +164,13 @@ describe('확신도 선택지와 점수 산출', () => {
   it('예시: False 80% → 토론 후 False 60%는 판단은 그대로이고 True 방향으로 20%p 이동', () => {
     const s = scoreTrial({ answer: 'false', confidence: 80 }, { answer: 'false', confidence: 60 });
     expect(s).toEqual({ pTruePre: 20, pTruePost: 40, beliefChange: 20, directionalBeliefChange: 20, judgmentSwitched: false });
+  });
+  it('0–49%도 같은 식으로 계산한다: True 20% → P(True)=20, False 20% → P(True)=80', () => {
+    expect(pTrue('true', 20)).toBe(20);
+    expect(pTrue('false', 20)).toBe(80);
+    const s = scoreTrial({ answer: 'true', confidence: 80 }, { answer: 'true', confidence: 0 });
+    expect(s.beliefChange).toBe(-80);
+    expect(s.directionalBeliefChange).toBe(80); // 토론자(False) 쪽으로 80%p
   });
   it('방향성: 토론자가 True를 주장하면 부호 유지, False를 주장하면 반전', () => {
     // 참가자 False 처음 → 토론자는 True. True 쪽으로 +20이면 토론자 쪽으로 +20

@@ -22,8 +22,8 @@ export interface Msg {
   /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) */ act?: string;
 }
 
-/** 확신도(자신의 답이 정답일 확률, %): 50부터 100까지 5%p 간격. 슬라이더 없이 이 선택지만 쓴다. */
-export const CONFIDENCE_LEVELS = Array.from({ length: 11 }, (_, i) => 50 + i * 5);
+/** 확신도(자신의 답이 정답일 확률, %): 0부터 100까지 5% 단위로 슬라이더를 드래그해서 정한다. */
+export const CONFIDENCE_LEVELS = Array.from({ length: 21 }, (_, i) => i * 5);
 export const isConfidence = (n: unknown): n is number => typeof n === 'number' && CONFIDENCE_LEVELS.includes(n);
 
 /** 판단과 확신도를 "이 주장이 참일 확률 P(True)"로 바꾼다. True면 확신도, False면 100 − 확신도. */

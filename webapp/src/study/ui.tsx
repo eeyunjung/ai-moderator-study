@@ -81,14 +81,14 @@ export function Scale({ label, value, onChange, low, high }: { label: string; va
   );
 }
 
-/** 확신도: 자신의 답이 정답일 확률(%). 50–100을 5% 단위로 드래그해서 정한다. 한 번 조작해야 응답으로 인정된다. */
-export const CONFIDENCE_MIN = 50;
+/** 확신도: 자신의 답이 정답일 확률(%). 0–100을 5% 단위로 드래그해서 정한다. 한 번 조작해야 응답으로 인정된다. */
+export const CONFIDENCE_MIN = 0;
 export const CONFIDENCE_MAX = 100;
 export function ConfidencePicker({ value, onChange }: { value?: number; onChange: (v: number) => void }) {
   const { L } = useLang();
   const id = useId();
   const touched = value !== undefined;
-  const shown = value ?? 75;
+  const shown = value ?? 50;
   const read = (e: { currentTarget: HTMLInputElement }) => onChange(Number(e.currentTarget.value));
   return (
     <fieldset className="confidence">

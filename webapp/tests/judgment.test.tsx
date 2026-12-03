@@ -15,10 +15,10 @@ const slider = () => document.querySelector('input[type=range]') as HTMLInputEle
 const drag = (value: number) => fireEvent.change(slider(), { target: { value: String(value) } });
 
 describe('비공개 판단 + 확신도 입력 (슬라이더)', () => {
-  it('50~100을 5% 단위로 드래그하는 슬라이더다', () => {
+  it('0~100을 5% 단위로 드래그하는 슬라이더다', () => {
     mount();
     expect(slider()).toBeTruthy();
-    expect(slider().min).toBe('50');
+    expect(slider().min).toBe('0');
     expect(slider().max).toBe('100');
     expect(slider().step).toBe('5');
     expect(document.querySelector('.levels')).toBeNull();
@@ -37,12 +37,12 @@ describe('비공개 판단 + 확신도 입력 (슬라이더)', () => {
     expect(button().disabled).toBe(false);
     expect(document.querySelector('.slider-value')?.textContent).toBe('80%');
   });
-  it('처음 위치(75%) 그대로 놓아도 조작으로 인정된다', () => {
+  it('처음 위치(50%) 그대로 놓아도 조작으로 인정된다', () => {
     mount();
     fireEvent.click(screen.getByLabelText(/^True$|^참$/));
     fireEvent.pointerUp(slider());
     expect(button().disabled).toBe(false);
-    expect(document.querySelector('.slider-value')?.textContent).toBe('75%');
+    expect(document.querySelector('.slider-value')?.textContent).toBe('50%');
   });
   it('슬라이더만 조작하고 판단이 없으면 계속할 수 없다', () => {
     mount();
@@ -51,12 +51,19 @@ describe('비공개 판단 + 확신도 입력 (슬라이더)', () => {
   });
   it('확신도 50%여도 True 또는 False를 골라야 하고, 값이 그대로 전달된다', () => {
     const onSubmit = mount();
-    drag(50);
+    drag(55); drag(50);
     expect(button().disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/^False$|^거짓$/));
     expect(button().disabled).toBe(false);
     fireEvent.click(button());
     expect(onSubmit).toHaveBeenCalledWith('false', 50);
+  });
+  it('0%도 고를 수 있다', () => {
+    const onSubmit = mount();
+    fireEvent.click(screen.getByLabelText(/^True$|^참$/));
+    drag(0);
+    fireEvent.click(button());
+    expect(onSubmit).toHaveBeenCalledWith('true', 0);
   });
   it('질문 문구와 50%·100%의 의미 설명이 나온다', () => {
     mount();

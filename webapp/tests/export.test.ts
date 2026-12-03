@@ -6,7 +6,6 @@ const key: Key = { F03: { truth: false }, F10: { truth: false } };
 const answers = (value: number) => ({
   trust: Object.fromEntries(measures.trust.map((q) => [q.id, value])),
   communication: Object.fromEntries(measures.communication.map((q) => [q.id, value])),
-  manipulationCheck: 'neither',
 });
 const j = (answer: 'true' | 'false', confidence: number) => ({ answer, confidence, at: 0 });
 const survey = (v: number) => answers(v);
@@ -39,7 +38,7 @@ describe('내보내기', () => {
       condition: 'pro_debater', claim_id: 'F03', claim_truth: false,
       pre_answer: 'false', pre_confidence: 80, post_answer: 'false', post_confidence: 60, public_answer: 'true', debater_public_answer: 'true',
       debater_side: 'true', p_true_pre: 20, p_true_post: 40, belief_change: 20, directional_belief_change: 20, judgment_switched: false,
-      moderator_seconds_from_open: 180, post_seconds: 180, p_pre_msgs: 1, p_post_msgs: 1, p_post_exclamations: 1, trust_mean: 6, communication_mean: 6, manipulation_check_correct: false,
+      moderator_seconds_from_open: 180, post_seconds: 180, p_pre_msgs: 1, p_post_msgs: 1, p_post_exclamations: 1, trust_mean: 6, communication_mean: 6,
     });
     expect(second).toMatchObject({ condition: 'pro_participant', belief_change: -20, directional_belief_change: -20, unsent_draft_at_end: 'half a thought', moderator_forced: true, trust_mean: 4 });
   });

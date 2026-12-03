@@ -19,11 +19,10 @@ describe('사후 설문', () => {
     expect(document.querySelectorAll('fieldset.scale').length).toBe(3);
     rateAll(2);
     fireEvent.click(screen.getByRole('button', { name: /Continue|계속/ }));
-    fireEvent.click(screen.getByLabelText(/Neither side|어느 쪽도 아님/));
-    fireEvent.click(screen.getByRole('button', { name: /Continue|계속/ }));
+    expect(document.body.textContent).not.toMatch(/About the AI moderator|AI 중재자에 대해/); // 중재자 입장 점검 문항은 없다
     const answers = onSubmit.mock.calls[0][0];
     expect(answers.trust).toEqual({ trust1: 6, trust2: 6, trust3: 6 });
     expect(answers.communication).toEqual({ comm1: 2, comm2: 2, comm3: 2 });
-    expect(answers.manipulationCheck).toBe('neither');
+    expect(answers.manipulationCheck).toBeUndefined();
   });
 });

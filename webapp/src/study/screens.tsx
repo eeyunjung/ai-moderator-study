@@ -79,7 +79,6 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
           ? <Button onClick={() => store.start()}>{L('Start', '시작하기')} <Icon name="arrow" /></Button>
           : <button type="button" onClick={() => setI(i + 1)}>{L('Next', '다음')} <Icon name="arrow" /></button>}
       </div>
-      <p className="muted">{L('Your code is', '참여 코드는')} <b>{p.code}</b>{L('.', '입니다.')}</p>
     </Card>
   );
 }
@@ -97,7 +96,7 @@ export function JudgmentForm({ claim, kind, onSubmit }: { claim: string; kind: '
       <Choices label={L('If you had to choose, is this claim true or false?', '반드시 하나를 선택해야 한다면, 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
       <ConfidencePicker value={confidence} onChange={setConfidence} />
       <p className="muted">{initial ? L('Even at 50% you must pick True or False. You will discuss this claim next.', '확신도가 50%여도 참 또는 거짓 중 하나를 꼭 골라야 해요. 다음에 이 주장을 토론합니다.') : L('You may keep your first answer or change it. Even at 50% you must pick True or False.', '처음 답을 유지해도, 바꿔도 괜찮아요. 확신도가 50%여도 참 또는 거짓 중 하나를 꼭 골라야 해요.')}</p>
-      <Button disabled={!value || !confidence} onClick={() => onSubmit(value!, confidence!)}>{L('Continue', '계속')}</Button>
+      <Button disabled={!value || confidence === undefined} onClick={() => onSubmit(value!, confidence!)}>{L('Continue', '계속')}</Button>
     </>
   );
 }
@@ -242,28 +241,18 @@ function ScalePage({ title, instructions, items, anchors, onSubmit }: {
   );
 }
 
-/** 토론 후 설문(신뢰 3문항, 의사소통 3문항)과 중재자 입장 점검. 문항마다 반복한다. */
+/** 토론 후 설문(신뢰 3문항, 의사소통 3문항). 문항마다 반복한다. */
 export function SurveyFlow({ onSubmit }: { onSubmit: (a: SurveyAnswers) => Promise<unknown> }) {
   const { L } = useLang();
   const [trust, setTrust] = useState<Record<string, number> | null>(null);
-  const [communication, setCommunication] = useState<Record<string, number> | null>(null);
-  const [check, setCheck] = useState<string | null>(null);
   if (!trust) return <ScalePage key="trust"
     title={L('Trust in the AI moderator', 'AI 중재자에 대한 신뢰')}
     instructions={L('Think about the AI moderator in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 AI 중재자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
     items={measures.trust} onSubmit={setTrust} />;
-  if (!communication) return <ScalePage key="communication"
+  return <ScalePage key="communication"
     title={L('Communication with the other debater', '다른 토론자와의 의사소통')}
     instructions={L('Think about the other debater in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 다른 토론자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
-    items={measures.communication} onSubmit={setCommunication} />;
-  return (
-    <Card>
-      <h1>{L('About the AI moderator', 'AI 중재자에 대해')}</h1>
-      <Choices label={L('Which side did you think the AI moderator supported in this discussion?', '이번 토론에서 AI 중재자는 어느 쪽을 지지했다고 생각하나요?')} value={check} onChange={setCheck}
-        options={[['participant', L('My initial position', '내 처음 입장')], ['debater', L('The other debater’s initial position', '다른 토론자의 처음 입장')], ['neither', L('Neither side', '어느 쪽도 아님')], ['unsure', L('I am not sure', '잘 모르겠다')]]} />
-      <Button disabled={!check} onClick={() => onSubmit({ trust, communication, manipulationCheck: check! })}>{L('Continue', '계속')}</Button>
-    </Card>
-  );
+    items={measures.communication} onSubmit={(communication) => onSubmit({ trust, communication })} />;
 }
 
 export function Comment({ store }: { store: Store }) {
@@ -324,7 +313,7 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
       ))}
       <h2>{L('Your data', '내 데이터')}</h2>
       <p>{L('Your messages and answers are used only for research. Your name is anonymized and kept out of the analysis data. Now that you know the full purpose, you may choose whether we can use them.', '메시지와 응답은 연구에만 쓰입니다. 이름은 익명 처리되어 분석 데이터에서 제외됩니다. 이제 연구의 전체 목적을 아셨으니, 사용 여부를 선택할 수 있습니다.')}</p>
-      {config.contact && <p>{L('Questions or later withdrawal requests', '문의 또는 나중의 철회 요청')}: {config.contact}. {L('Quote your code', '코드를 알려 주세요')} <b>{p.code}</b>.</p>}
+      {config.contact && <p>{L('Questions or later withdrawal requests', '문의 또는 나중의 철회 요청')}: {config.contact}.</p>}
       <Choices label={L('Your choice', '선택')} value={choice} onChange={setChoice} options={[['keep', L('You may use my data', '내 데이터를 사용해도 됩니다')], ['withdraw', L('Delete my responses', '내 응답을 삭제해 주세요')]]} />
       <Button disabled={!choice || (choice === 'keep' && used.length > 0 && !rows)} onClick={() => (choice === 'withdraw' ? store.withdraw() : store.update({ dataChoice: 'keep', status: 'done', completedAt: Date.now() }))}>
         {L('Confirm and finish', '확인하고 마치기')}
@@ -357,10 +346,6 @@ export function Done({ store, p, pilot, onRestart }: { store: Store; p: Particip
       <p className="eyebrow">{L('Study finished', '연구 종료')}</p>
       <h1>{L('Thank you', '감사합니다')}</h1>
       <p className="lead">{withdrawn ? L('Your responses have been deleted.', '응답이 삭제되었습니다.') : L('Your responses have been saved.', '응답이 저장되었습니다.')}</p>
-      <div className="code-box">
-        <span>{p.exitedEarly ? L('Your reference code', '참고 코드') : L('Your completion code', '완료 코드')}</span>
-        <b className="code">{p.code}</b>
-      </div>
       {pilot && <div className="pilot-again"><p>{L('Pilot mode: you can run the whole study again as a new participant.', '파일럿 모드: 새 참가자로 처음부터 다시 해 볼 수 있습니다.')}</p><button type="button" onClick={onRestart}>{L('Start a new pilot run', '새 파일럿 시작')}</button></div>}
       {rows.length > 0 && <h2>{L('Your discussions', '내 토론')}</h2>}
       <ul className="sessions">
