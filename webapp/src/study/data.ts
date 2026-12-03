@@ -1,8 +1,8 @@
 // 참가자 쪽 Firestore 접근
 import { signInAnonymously } from 'firebase/auth';
 import {
-  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, runTransaction,
-  query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, runTransaction,
+  serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { connect } from '../firebase';
 import { expectedOrder, scoreTrial, type TrialScores, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
@@ -53,8 +53,6 @@ export interface Participant {
   trials: Record<string, Trial>;
   demographics?: Demographics;
   comment?: string;
-  /** 파일럿에서 건너뛴 단계 기록 (예: demographics@시각, claim2@시각) */
-  pilotSkips?: string[];
   exitedEarly?: boolean;
   dataChoice?: 'keep' | 'withdraw';
 }
@@ -98,14 +96,12 @@ export function createStore() {
       await auth.authStateReady();
       if (!auth.currentUser) await signInAnonymously(auth);
     },
-    /** 파일럿 전용: 새 익명 계정으로 처음부터 다시 한다. 이전 기록은 그대로 남는다. */
-    async signOut() { await auth.signOut(); },
     publicConfig: () => read<PublicConfig>('config', 'public'),
     claim: (id: string) => read<Claim>('claims', id),
     answer: (id: string) => read<{ truth: boolean; evidence: string; evidenceKo?: string; source: string; sourceUrl?: string }>('answerKey', id),
     closing: async (c: Condition) => (await read<{ closing: string; closingKo?: string }>('moderator', c)),
 
-    /** 동의 후 참가자 기록을 만든다. 데이터 구분(pilot/main)은 어드민 설정을 따른다. */
+    /** 동의 후 참가자 기록을 만든다. 데이터 구분(pilot/main)은 어드민 설정을 따르고 참가자에게는 보이지 않는다. */
     async join(config: PublicConfig, lang: Lang) {
       if (!config.studyOpen) throw new Error('The study is not open.');
       await setDoc(me(), {
@@ -244,28 +240,6 @@ export function createStore() {
     messagesRef: () => collection(db, 'participants', uid(), 'messages'),
     /** 문서 id가 정해져 있어 같은 발화가 두 번 저장되지 않는다. */
     send: (m: Msg & { phase: Phase; lang: Lang }) => setDoc(doc(db, 'participants', uid(), 'messages', `t${m.trial}_${String(m.seq).padStart(3, '0')}`), { ...m, at: serverTimestamp() }),
-
-    /**
-     * 파일럿 전용: 단계를 건너뛴다. 건너뛴 기록은 pilotSkips에 남는다.
-     * target: 'demographics' | 'claim1'..'claim3'(그 문항을 처음부터, 이전 시도의 대화는 지운다) | 'survey'(지금 토론 후 설문) | 'end'(자유 응답 단계로)
-     */
-    async pilotSkip(p: Participant, target: string) {
-      const mark = arrayUnion(`${target}@${Date.now()}`);
-      if (target === 'demographics') { if (p.status === 'demographics') await this.update({ status: 'instructions', pilotSkips: mark }); return; }
-      if (target === 'end') { await this.update({ status: 'comment', pilotSkips: mark }); return; }
-      if (target === 'survey') {
-        const t = p.trials?.[`t${p.round}`];
-        if (p.status !== 'rounds' || t?.step !== 'survey') return;
-        await this.update({ [`trials.t${p.round}.step`]: 'done', ...(p.round + 1 >= p.rounds! ? { status: 'comment' } : { round: p.round + 1 }), pilotSkips: mark });
-        return;
-      }
-      const n = Number(target.replace('claim', '')) - 1;
-      if (!(n >= 0 && n <= 2)) return;
-      if (!p.conditionOrder) await this.start(); // 아직 배정 전이면 먼저 배정한다
-      const old = await getDocs(query(collection(db, 'participants', uid(), 'messages'), where('trial', '==', n)));
-      await Promise.all(old.docs.map((d) => deleteDoc(d.ref)));
-      await this.update({ status: 'rounds', round: n, [`trials.t${n}`]: deleteField(), pilotSkips: mark });
-    },
 
     /** 데이터 철회: 대화와 응답을 삭제하고 빈 기록만 남긴다. */
     async withdraw() {

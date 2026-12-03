@@ -59,7 +59,7 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
   const [i, setI] = useState(0);
   const n = config.rounds;
   const pages = [
-    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 됩니다'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (50% to 100%). This answer is private.`, `주장 ${n}개를 하나씩 봅니다. 각각 먼저 참/거짓을 고르고, 내 답이 맞을 확률(50~100%)을 답합니다. 이 답은 비공개예요.`) },
+    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 됩니다'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (0% to 100%). This answer is private.`, `주장 ${n}개를 하나씩 봅니다. 각각 먼저 참/거짓을 고르고, 내 답이 맞을 확률(0~100%)을 답합니다. 이 답은 비공개예요.`) },
     { title: L('Then you chat with another participant', '그다음 다른 참가자와 채팅합니다'), body: L('You type messages in a chat. The other participant may disagree with you.', '글로 채팅합니다. 다른 참가자는 나와 의견이 다를 수 있어요.') },
     { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. A reason or an example is enough. Short and clear is fine.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 짧고 분명하면 돼요.') },
     { title: L('An AI moderator joins once', 'AI 중재자가 한 번 참여합니다'), body: L('Partway through, an AI moderator shares a comment. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 의견을 한 번 말합니다. 그 뒤에도 다른 참가자와 토론을 계속해 주세요.') },
@@ -322,7 +322,7 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
   );
 }
 
-export function Done({ store, p, pilot, onRestart }: { store: Store; p: Participant; pilot: boolean; onRestart: () => void }) {
+export function Done({ store, p }: { store: Store; p: Participant }) {
   const { L, lang } = useLang();
   const withdrawn = p.status === 'withdrawn';
   const [rows, setRows] = useState<{ claim: string; done: boolean; lines: Msg[] }[]>([]);
@@ -346,7 +346,6 @@ export function Done({ store, p, pilot, onRestart }: { store: Store; p: Particip
       <p className="eyebrow">{L('Study finished', '연구 종료')}</p>
       <h1>{L('Thank you', '감사합니다')}</h1>
       <p className="lead">{withdrawn ? L('Your responses have been deleted.', '응답이 삭제되었습니다.') : L('Your responses have been saved.', '응답이 저장되었습니다.')}</p>
-      {pilot && <div className="pilot-again"><p>{L('Pilot mode: you can run the whole study again as a new participant.', '파일럿 모드: 새 참가자로 처음부터 다시 해 볼 수 있습니다.')}</p><button type="button" onClick={onRestart}>{L('Start a new pilot run', '새 파일럿 시작')}</button></div>}
       {rows.length > 0 && <h2>{L('Your discussions', '내 토론')}</h2>}
       <ul className="sessions">
         {rows.map((r, i) => (

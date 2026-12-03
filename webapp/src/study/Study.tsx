@@ -36,10 +36,6 @@ export default function Study() {
   const screen = p ? `${p.status}-${p.round}-${trial?.step ?? 'new'}` : 'consent';
   useEffect(() => { window.scrollTo(0, 0); setLeaving(false); }, [screen]);
 
-  // 파일럿 중에는 새 익명 계정으로 처음부터 다시 할 수 있다. 이전 기록은 데이터에 그대로 남는다.
-  const pilot = config?.phase === 'pilot';
-  async function restart() { await store.signOut(); location.reload(); }
-
   let body;
   if (error) body = <Card><h1>{L('Something went wrong', '문제가 생겼습니다')}</h1><p>{L('Please check your connection and reload the page.', '연결을 확인하고 페이지를 새로고침해 주세요.')}</p></Card>;
   else if (!config || p === undefined) body = <Card><p>{L('Loading…', '불러오는 중…')}</p></Card>;
@@ -59,29 +55,14 @@ export default function Study() {
             : <Round key={p.round} store={store} p={p} paused={leaving} />;
   else if (p.status === 'comment') body = <S.Comment store={store} />;
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
-  else body = <S.Done store={store} p={p} pilot={pilot} onRestart={() => void restart()} />;
+  else body = <S.Done store={store} p={p} />;
 
-  const skipOptions: [string, string][] = !p ? [] : [
-    ['demographics', L('Skip demographics', '사전 질문(인구통계) 건너뛰기')],
-    ['claim1', L('Go to claim 1', '질문 1로 이동')], ['claim2', L('Go to claim 2', '질문 2로 이동')], ['claim3', L('Go to claim 3', '질문 3으로 이동')],
-    ['survey', L('Skip this post-discussion survey', '이번 사후 질문 건너뛰기')],
-    ['end', L('Skip to the last questions', '마지막 질문으로 건너뛰기')],
-  ];
-  const canSkip = pilot && !!p && !['debrief', 'done', 'withdrawn'].includes(p.status);
   const canLeave = p && !['debrief', 'done', 'withdrawn'].includes(p.status);
   const total = p?.status === 'rounds' && p.rounds ? L(`Discussion ${p.round + 1} of ${p.rounds}`, `토론 ${p.round + 1} / ${p.rounds}`) : '';
 
   return (
     <>
       <div className="topbar">
-        <span className="pilot-note">{pilot ? L('Pilot mode · data is labeled “pilot”', '파일럿 모드 · 데이터에 “pilot”로 표시됩니다') : ''}</span>
-        {canSkip && (
-          <select className="pilot-skip" value="" aria-label={L('Pilot skip', '파일럿 건너뛰기')} onChange={(e) => { if (e.target.value) void store.pilotSkip(p!, e.target.value); }}>
-            <option value="">{L('⏭ Pilot: skip…', '⏭ 파일럿: 건너뛰기…')}</option>
-            {skipOptions.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-          </select>
-        )}
-        {pilot && p && <button type="button" className="link" onClick={() => void restart()}>{L('Start over as a new participant', '새 참가자로 처음부터 다시')}</button>}
         <LangToggle />
       </div>
       <header>

@@ -123,7 +123,6 @@ export function participantRows(ps: Row[]) {
     claim_ids: JSON.stringify(p.claimIds ?? []),
     slot: p.slot ?? '',
     trials_completed: Object.values(p.trials ?? {}).filter((t) => t.step === 'done').length,
-    pilot_skips: (p.pilotSkips ?? []).join(' | '),
     comment: p.comment ?? '',
   }));
 }

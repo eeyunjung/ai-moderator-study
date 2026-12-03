@@ -41,8 +41,6 @@ The owner said not to incur any charge. Everything runs on Firebase **Spark** (H
 
 **Language:** English/한국어 toggle at the top; UI strings use `L(en, ko)` (`src/lang.tsx`). Korean content is in `content/ko.json` and `content/dialogue.json` (Claude drafts, need review). Messages record `lang`.
 
-**Pilot reruns:** while `phase` is `pilot` a banner and "start over" buttons let one browser run the study repeatedly as new participants.
-
 **Admin data:** participant list with transcripts, balance table, a condition comparison card (mean directional belief change per condition; paired within-participant differences: pro_debater minus pro_participant as the primary comparison, each versus neutral as reference), CSV exports (per round with raw answers, scores and condition; per message; per participant with demographics; comparison summary), full JSON backup. Records from earlier protocol versions (for example the 7-point confidence scale) are excluded from counts and exports and kept in the JSON backup.
 
 ## 6. Commands (in `webapp/`)
@@ -65,8 +63,8 @@ Unit tests cover: confidence options (11 presets, no slider, both answers requir
 
 ## 8. Current data and settings
 
-- Recruitment is **open** with phase `pilot`, `balanced_within`, 3 rounds, 180 s and 180 s.
-- The database contains the earlier version's pilot records (about 114, legacy) and a few records from the verification runs above (phase pilot). Export, then clear before the main study.
+- Recruitment is **open** with phase `main`, `balanced_within`, 3 rounds, 180 s and 180 s. The participant site has no pilot banner, skip menu or restart button.
+- All earlier pilot and test participant data was deleted (0 participants). The slot table was regenerated so the main study starts on a clean block.
 
 ## 9. Open items
 
