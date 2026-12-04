@@ -9,7 +9,7 @@ import {
 } from '../logic';
 import { debaterReply } from '../debater';
 import { moderatorRecap } from '../moderator';
-import { aiDebater, aiModerator } from '../llm';
+import { generate } from '../llm';
 import type { Participant, Store, Trial } from './data';
 import { Button, Card } from './ui';
 import { useLang } from '../lang';
@@ -52,6 +52,11 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [msgs?.length, typing]);
   useEffect(() => setSending(false), [msgs?.length]);
+  // 화면에 그려진 모델 발화마다 노출 확인을 한 번 남긴다 (확인이 없으면 노출은 unknown으로 다룬다)
+  const acked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const m of msgs ?? []) if (m.genId && !acked.current.has(m.genId)) { acked.current.add(m.genId); void store.ackDisplay(m.genId, m.seq, round, m.text); }
+  }, [msgs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (openedAt !== undefined) setPhase('live'); }, [openedAt]);
 
   // 다른 참가자가 들어오기를 기다린다. 첫 토론은 상대를 찾는 시간이 더 길다.
@@ -83,15 +88,20 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     const start = setTimeout(async () => {
       setTyping('debater');
       const began = Date.now();
-      // 실제 AI 모델로 먼저 시도하고, 실패·지연하면 규칙 기반 응답으로 대신한다.
-      const ai = await aiDebater(claim.id, claim.text, debaterSide, lang, msgs);
-      if (cancelled) return;
-      const first = !msgs.some((m) => m.sender === 'debater');
-      const reply = ai ? { text: ai, act: first ? 'open' : 'llm' } : rules;
+      // 서버가 정한 규칙으로 모델에게 생성을 요청한다. 검증을 통과하지 못하면(재시도 후에도) 승인된 규칙 기반 응답으로 대신한다.
+      const g = await generate('debater', round, msgs[msgs.length - 1].seq);
+      const logged = g.record ? await store.logGeneration(g.record) : true;
+      if (cancelled) return; // 참가자가 쓰기 시작함: 생성 기록은 남지만 메시지는 보내지 않는다 (같은 요청은 서버가 같은 결과를 돌려준다)
+      if (!logged) await store.flagRound(round, 'log_write_failed');
+      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼습니다. 페이지를 새로고침해 주세요.')); return; }
+      const ai = g.ok && g.text ? g : null;
+      if (!ai) void store.flagRound(round, 'fallback_used');
+      const reply = ai ? { text: ai.text!, act: ai.act ?? 'llm' } : rules;
       const src: 'llm' | 'rules' = ai ? 'llm' : 'rules';
+      const extra = ai ? { genId: ai.genId! } : { fallbackReason: g.reason ?? 'unknown' };
       const left = Math.max(1200, replyDelay(prior, reply.text) - 1500) - (Date.now() - began);
       wait = setTimeout(() => {
-        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, clientAt: Date.now(), phase: phaseNow(msgs), lang })
+        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, ...extra, clientAt: Date.now(), phase: phaseNow(msgs), lang })
           .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')))
           .finally(() => setTyping(null));
       }, Math.max(0, left));
@@ -107,14 +117,19 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     const forced = elapsed >= p.preSec! * 1000 + MODERATOR_PATIENCE_MS && msgs.filter((m) => m.sender === 'participant').length < minTurns;
     let cancelled = false;
     const t = setTimeout(async () => {
-      const ai = await aiModerator(claim.id, claim.text, stance, lang, msgs);
+      const g = await generate('moderator', round, msgs[msgs.length - 1].seq);
+      const logged = g.record ? await store.logGeneration(g.record) : true;
       if (cancelled) return;
+      if (!logged) await store.flagRound(round, 'log_write_failed');
+      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼습니다. 페이지를 새로고침해 주세요.')); return; }
+      const ai = g.ok && g.text ? g : null;
+      if (!ai) void store.flagRound(round, 'fallback_used');
       const at = Date.now();
       recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
-      // AI가 쓴 요약 본문 뒤에, 조건별 마지막 문장을 그대로 붙인다. AI가 실패하면 규칙 기반 요약을 쓴다.
+      // 모델이 성공하면 서버가 만든 전체 문장(요약 본문 + 조건별 마무리 문장)을, 실패하면 규칙 기반 요약 + 같은 마무리 문장을 쓴다. 마무리 문장은 어느 경우에도 조건대로 붙는다.
       const recap = moderatorRecap(stance, closing, lang, msgs);
-      const text = ai ? [lang === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far', ai, closing].join('\n\n') : recap.text;
-      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text, src: ai ? 'llm' : 'rules', ...(ai ? {} : { refs: recap.refs }), clientAt: at, phase: 'intervention', lang })
+      const text = ai ? ai.text! : recap.text;
+      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text, src: ai ? 'llm' : 'rules', ...(ai ? { genId: ai.genId!, act: ai.act ?? 'summarize' } : { refs: recap.refs, fallbackReason: g.reason ?? 'unknown' }), clientAt: at, phase: 'intervention', lang })
         .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
         .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })

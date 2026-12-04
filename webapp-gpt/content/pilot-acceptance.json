@@ -1,0 +1,18 @@
+{
+  "version": "pilot-acceptance-v0-UNSET",
+  "note": "These thresholds are NOT decided. The researcher must fill every null value and set approved=true before main-study readiness can pass. No default number was invented on purpose.",
+  "approved": false,
+  "approved_by": null,
+  "approved_at": null,
+  "repetitions_per_cell": null,
+  "human_sample_ratio": null,
+  "min_stance_fidelity": null,
+  "max_factual_error_rate": null,
+  "max_length_diff_ratio": null,
+  "max_latency_diff_ms": null,
+  "max_failure_rate_stop": null,
+  "max_fallback_rate": null,
+  "coder_disagreement_rule": null,
+  "min_agreement": null,
+  "agreement_statistic": "UNSET (cohen_kappa for 2 coders on nominal labels; krippendorff_alpha for ordinal/interval)"
+}

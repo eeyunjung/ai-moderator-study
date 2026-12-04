@@ -6,6 +6,8 @@ import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
 import type { PublicConfig } from '../study/data';
 import { Button, Card } from '../study/ui';
 import study from '../../content/study.json';
+import release from '../release.json';
+import { Readiness } from './ReadinessPanel';
 import { conversationStats, screenStats } from './analytics';
 import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
@@ -96,6 +98,9 @@ function Dashboard() {
     !== JSON.stringify([config.assignment, config.rounds, config.preSec, config.postSec, config.phase, config.studyOpen]);
   const num = (v: string) => (v === '' ? 0 : Number(v));
   const saveConfig = async () => {
+    if (draft.phase === 'main' && !(config.readinessOk && config.approvedReleaseId === release.release_id)) {
+      setSaved('본 실험(main)으로 바꾸려면 아래 “본 실험 준비 점검”을 모두 통과하고 이 빌드를 동결·승인해야 합니다.'); return;
+    }
     const patch = {
       studyOpen: draft.studyOpen, assignment: draft.assignment, rounds, preSec: draft.preSec, postSec: draft.postSec, phase: draft.phase,
       researcher: draft.researcher ?? '', contact: draft.contact ?? '', irb: draft.irb ?? '', retention: draft.retention ?? '', compensation: draft.compensation ?? '',
@@ -160,6 +165,8 @@ function Dashboard() {
           </div>
           {saved && <p>{saved}</p>}
         </Card>
+
+        <Readiness db={db} config={config} onChange={(patch) => { setConfig({ ...config, ...patch }); setDraft((d) => (d ? { ...d, ...patch } : d)); }} />
 
         <Card wide>
           <h2>동의서·디브리핑에 표시할 정보</h2>

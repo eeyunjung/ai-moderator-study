@@ -9,6 +9,7 @@ import { clock, type ScreenSnap } from './clock';
 import { expectedOrder, scoreTrial, type TrialScores, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
 import measures from '../../content/measures.json';
 import study from '../../content/study.json';
+import release from '../release.json';
 
 export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
 export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
@@ -35,6 +36,8 @@ export interface Trial {
   unsentDraft?: string;
   /** 이 라운드의 화면별 측정값은 participant.screenLog 에 있다 */
   moderatorForced?: boolean;
+  interventionEarliestAt?: number; interventionDelayMs?: number; interventionCount?: number;
+  technicalFlags?: Record<string, number>;
   discussionOpenedAt?: number;
   moderatorAt?: number;
   discussEndAt?: number;
@@ -68,10 +71,12 @@ export interface Participant {
   /** 화면별 머문 시간 기록 */
   screenLog?: Record<string, ScreenSnap>;
   dataChoice?: 'keep' | 'withdraw';
+  releaseId?: string; frontendBuildId?: string; environment?: string; configSnapshot?: Record<string, unknown>;
+  assignmentMethod?: string; plannedClaimOrder?: string[]; plannedConditionOrder?: Condition[];
 }
 export interface PublicConfig {
   studyOpen: boolean; phase: DataPhase; assignment: Assignment; rounds: number; preSec: number; postSec: number;
-  claimIds: string[]; contentVersion: string; researcher?: string; contact?: string; irb?: string; retention?: string; compensation?: string;
+  claimIds: string[]; contentVersion: string; approvedReleaseId?: string; readinessOk?: boolean; researcher?: string; contact?: string; irb?: string; retention?: string; compensation?: string;
 }
 
 export type Store = ReturnType<typeof createStore>;
@@ -164,6 +169,11 @@ export function createStore() {
         device: deviceInfo(),
         ...returning(),
         consentDwellMs: clock.elapsed() ?? null,
+        // 세션 시작 시점의 설정 snapshot (이후 실제 요청 설정과 비교한다)
+        releaseId: release.release_id,
+        frontendBuildId: release.release_id,
+        environment: config.phase,
+        configSnapshot: release,
       });
     },
 
@@ -223,6 +233,9 @@ export function createStore() {
             preSec: cfg.preSec,
             postSec: cfg.postSec,
             assignedAt: serverTimestamp(),
+            assignmentMethod: 'slot-blocks-v1',
+            plannedClaimOrder: s.claimIds,
+            plannedConditionOrder: expectedOrder(cfg.assignment, s),
           });
           break;
         } catch (e) {
@@ -254,15 +267,45 @@ export function createStore() {
       });
     },
 
-    /** 중재자 개입이 화면에 나온 시각. 개입 후 토론 시간의 기준이 된다. */
+    /** 중재자 개입이 화면에 나온 시각. 개입 후 토론 시간의 기준이 된다. 예정(가능해진) 시각과 실제 시각의 차이도 함께 남긴다. */
     recordModerator(round: number, at: number, forced = false) {
       const ref = me();
       return runTransaction(db, async (tx) => {
         const p = (await tx.get(ref)).data() as Participant;
         const t = p.trials[`t${round}`];
-        if (p.status === 'rounds' && p.round === round && t?.step === 'discuss' && t.moderatorAt === undefined)
-          tx.update(ref, { [`trials.t${round}.moderatorAt`]: at, ...(forced ? { [`trials.t${round}.moderatorForced`]: true } : {}), updatedAt: serverTimestamp() });
+        if (p.status === 'rounds' && p.round === round && t?.step === 'discuss' && t.moderatorAt === undefined) {
+          const scheduledAt = t.discussionOpenedAt === undefined ? undefined : t.discussionOpenedAt + p.preSec! * 1000;
+          tx.update(ref, {
+            [`trials.t${round}.moderatorAt`]: at, [`trials.t${round}.interventionCount`]: 1,
+            ...(scheduledAt !== undefined ? { [`trials.t${round}.interventionEarliestAt`]: scheduledAt, [`trials.t${round}.interventionDelayMs`]: at - scheduledAt } : {}),
+            ...(forced ? { [`trials.t${round}.moderatorForced`]: true } : {}), updatedAt: serverTimestamp(),
+          });
+        }
       });
+    },
+
+    /**
+     * 서버가 만든 생성 기록을 연구 저장소에 추가한다 (추가만 가능, 수정 불가: 보안 규칙).
+     * 저장 실패는 false로 알려, 호출한 쪽이 본 실험에서는 진행을 멈출 수 있게 한다.
+     */
+    async logGeneration(record: Record<string, unknown>): Promise<boolean> {
+      const id = String(record.gen_id ?? '');
+      if (!id) return false;
+      const ref = doc(db, 'participants', uid(), 'llmLog', id);
+      try { if ((await getDoc(ref)).exists()) return true; } catch { /* 아래에서 쓰기를 시도 */ }
+      for (let i = 0; i < 2; i++) {
+        try { await setDoc(ref, { ...record, loggedAtClient: Date.now(), loggedAt: serverTimestamp() }); return true; }
+        catch { await new Promise((r) => setTimeout(r, 400)); }
+      }
+      return false;
+    },
+    /** 화면에 실제로 그려진 뒤 클라이언트가 보내는 노출 확인. 이 기록이 없으면 노출은 unknown이다. */
+    ackDisplay(genId: string, seq: number, round: number, text: string) {
+      return setDoc(doc(db, 'participants', uid(), 'displayLog', genId), { gen_id: genId, round, seq, displayed_text: text, displayedAtClient: Date.now(), displayedAt: serverTimestamp() }).catch(() => {});
+    },
+    /** 라운드의 기술적 실패 표시(분석에서 제외 기준으로 쓴다). 예: fallback_used, log_write_failed */
+    flagRound(round: number, flag: string) {
+      return updateDoc(me(), { [`trials.t${round}.technicalFlags.${flag.replace(/[^A-Za-z0-9_]/g, '_')}`]: Date.now(), updatedAt: serverTimestamp() }).catch(() => {});
     },
 
     /** 개입 후 토론 시간이 지나면 토론 후 판단 단계로 간다. 쓰다 만 글이 있으면 잃지 않도록 함께 저장한다. */
@@ -330,6 +373,7 @@ export function createStore() {
     async withdraw() {
       const msgs = await getDocs(collection(db, 'participants', uid(), 'messages'));
       await Promise.all(msgs.docs.map((d) => deleteDoc(d.ref)));
+      for (const sub of ['llmLog', 'displayLog']) await Promise.all((await getDocs(collection(db, 'participants', uid(), sub))).docs.map((d) => deleteDoc(d.ref)));
       const gone = ['trials', 'demographics', 'comment', 'conditionOrder', 'claimIds'];
       const batch = writeBatch(db);
       batch.update(me(), { ...Object.fromEntries(gone.map((k) => [k, deleteField()])), status: 'withdrawn', dataChoice: 'withdraw', updatedAt: serverTimestamp() });

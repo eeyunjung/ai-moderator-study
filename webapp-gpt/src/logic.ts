@@ -22,7 +22,9 @@ export interface Msg {
   /** 참가자 메시지를 쓰는 동안의 입력 기록 (내용은 저장하지 않고 횟수와 시간만) */ typing?: { composeMs: number; keys: number; deletes: number; pastes: number; latencyMs?: number };
   /** 중재자 요약이 인용한 메시지의 seq (추적용) */ refs?: number[];
   /** 발화를 만든 방식: AI 모델(llm) 또는 규칙(rules) */ src?: 'llm' | 'rules';
-  /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) */ act?: string;
+  /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) 또는 모델이 고른 speech_act */ act?: string;
+  /** 이 발화를 만든 서버 생성 기록(llmLog)의 id */ genId?: string;
+  /** 모델 생성에 실패해 규칙 기반 응답으로 대신했다면 그 이유 */ fallbackReason?: string;
 }
 
 /** 확신도(자신의 답이 정답일 확률, %): 0부터 100까지 5% 단위로 슬라이더를 드래그해서 정한다. */

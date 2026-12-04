@@ -1,40 +1,38 @@
-// 실제 AI 모델 호출 (중계 서버 경유). 주소가 없거나 실패·지연하면 null을 돌려주고, 호출한 쪽이 규칙 기반 응답으로 대신한다.
+// 실제 AI 모델 호출 (중계 서버 경유). 클라이언트는 {role, round, lastSeq}만 보낸다.
+// 조건·주장·입장·대화 기록·프롬프트·모델·토큰 한도는 서버가 참가자 본인의 기록에서 직접 정한다.
+// 주소가 없거나 서버가 실패(검증 통과 못함·시간 초과 등)하면 ok=false를 돌려주고, 호출한 쪽이 승인된 규칙 기반 응답으로 대신한다.
 import { connect } from './firebase';
-import { debaterPoints } from './debater';
-import { trackState } from './dialogueState';
-import type { Lang, Msg, Side } from './logic';
 
 const URL = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
 export const aiEnabled = !!URL;
-const TIMEOUT_MS = 12_000;
-const opp = (s: Side): Side => (s === 'true' ? 'false' : 'true');
+/** 서버의 재시도(2회 × 20초)를 기다릴 수 있는 시간 */
+const CLIENT_TIMEOUT_MS = 50_000;
 
-async function call(body: Record<string, unknown>): Promise<string | null> {
-  if (!URL) return null;
+export interface Generation {
+  ok: boolean;
+  text: string | null;
+  act: string | null;
+  genId: string | null;
+  reason: string | null;
+  /** 서버가 만든 연구용 기록 전체 (Firestore llmLog에 그대로 저장한다) */
+  record: Record<string, unknown> | null;
+}
+const none = (reason: string): Generation => ({ ok: false, text: null, act: null, genId: null, reason, record: null });
+
+export async function generate(role: 'debater' | 'moderator', round: number, lastSeq: number): Promise<Generation> {
+  if (!URL) return none('proxy_not_configured');
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), CLIENT_TIMEOUT_MS);
   try {
-    // 로그인 토큰을 함께 보낸다. 서버가 참가 중인 사람인지 확인한다.
     const token = await connect('main').auth.currentUser?.getIdToken();
-    if (!token) return null;
-    const r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: ctl.signal });
-    if (!r.ok) return null;
-    const text = ((await r.json()) as { text?: string }).text?.trim();
-    return text && text.length <= 1500 ? text : null;
-  } catch { return null; } finally { clearTimeout(timer); }
-}
-
-const turns = (msgs: Msg[]) => msgs.map((m) => ({ sender: m.sender, text: m.text }));
-
-/** AI 토론자의 다음 발화. side는 토론자의 입장. 대화 기록의 마지막은 참가자의 메시지여야 한다. */
-export function aiDebater(claimId: string, claimText: string, side: Side, lang: Lang, msgs: Msg[]) {
-  const state = trackState(msgs, opp(side));
-  return call({ role: 'debater', claimId, claimText, side, lang, first: !msgs.some((m) => m.sender === 'debater'), state, msgs: turns(msgs) });
-}
-
-/** AI 중재자의 요약 본문 (조건별 마지막 문장은 호출한 쪽이 붙인다). initial은 참가자의 처음 답. */
-export function aiModerator(claimId: string, claimText: string, initial: Side, lang: Lang, msgs: Msg[]) {
-  const state = trackState(msgs, initial);
-  const debaterSide = opp(initial);
-  return call({ role: 'moderator', claimId, claimText, lang, debaterSide, debaterPoints: debaterPoints(claimId, debaterSide, lang, msgs), state, msgs: turns(msgs) });
+    if (!token) return none('no_token');
+    // 방금 저장한 참가자 메시지가 서버에 아직 보이지 않으면(409 not_synced) 잠시 뒤 다시 묻는다. 이것은 재생성이 아니라 같은 요청의 재전송이다.
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ role, round, lastSeq }), signal: ctl.signal });
+      if (r.status === 409 && ((await r.json().catch(() => ({}))) as { error?: string }).error === 'not_synced') { await new Promise((x) => setTimeout(x, 700)); continue; }
+      if (!r.ok) return none(`http_${r.status}`);
+      return (await r.json()) as Generation;
+    }
+    return none('not_synced');
+  } catch { return none('client_timeout_or_network'); } finally { clearTimeout(timer); }
 }

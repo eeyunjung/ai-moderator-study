@@ -1,0 +1,157 @@
+{
+  "release_id": "834b3a668470e348",
+  "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
+  "protocol_version": "gptprotocol-v3",
+  "model": {
+    "provider": "openai",
+    "endpoint": "https://api.openai.com/v1/chat/completions",
+    "requested_model_id": "gpt-6.2-sol",
+    "snapshot_or_alias": "UNVERIFIED_ALIAS_ASSUMED",
+    "expected_response_model_prefix": "gpt-6.2-sol",
+    "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/probe-model.mjs and record the result before the main study."
+  },
+  "generation_config": {
+    "always_sent": [
+      "model",
+      "max_completion_tokens",
+      "messages"
+    ],
+    "max_completion_tokens": {
+      "debater": 1000,
+      "moderator": 1500
+    },
+    "sent_only_if_configured": {
+      "reasoning_effort": "env REASONING_EFFORT (same value for all conditions and roles)"
+    },
+    "not_sent": {
+      "temperature": "UNVERIFIED: support for GPT-6.2 Sol not confirmed, so it is not sent",
+      "top_p": "UNVERIFIED: not sent",
+      "seed": "UNVERIFIED: not sent; generation is NOT deterministic and is not claimed to be",
+      "response_format": "UNVERIFIED: not sent; a strict JSON parser validates the plain-text reply instead",
+      "tools": "never sent: no tool calls, no web search, no retrieval",
+      "stream": "never sent: replies are validated before the participant sees them"
+    }
+  },
+  "context_policy": {
+    "version": "ctx-v1",
+    "max_turns": 30,
+    "max_chars_per_turn": 1200,
+    "truncation": "keep the most recent max_turns turns of the CURRENT round only; no summarisation; the seq numbers actually included are logged",
+    "cross_session_memory": false,
+    "private_judgments_sent": false
+  },
+  "failure_policy": {
+    "version": "fail-v1",
+    "max_attempts": 2,
+    "attempt_timeout_ms": 20000,
+    "backoff_ms": 500,
+    "retry_on": [
+      "timeout",
+      "upstream_5xx",
+      "upstream_429",
+      "parse_error",
+      "validation_failed",
+      "truncated",
+      "refusal",
+      "empty",
+      "model_mismatch"
+    ],
+    "no_retry_on": [
+      "upstream_4xx_other",
+      "config_error"
+    ],
+    "after_final_failure": "rules_engine_fallback",
+    "per_condition_exceptions": false,
+    "note": "Identical for every condition and role. Output is never selected among several valid candidates: the first valid attempt is shown."
+  },
+  "intervention_policy": {
+    "count": 1,
+    "decided_by": "server (worker) re-checks the protocol timing rule; client cannot add or cancel it",
+    "min_participant_turns_source": "content/study.json minParticipantTurnsBeforeModerator",
+    "stance_manipulation": "scripted_closing_sentence",
+    "stance_manipulation_note": "The model never receives the condition. The three conditions differ only in one fixed closing sentence (content/moderator.json, content/ko.json) appended by the server after the identical neutral summary. This is stronger control than prompting a stance, and weaker in manipulation strength; the pilot must check that participants perceive the intended stance."
+  },
+  "components": {
+    "prompts": {
+      "group_hash": "5be4d6850a6f23aeef03c80c7a1c35c3b58bf7bcbf8ab75bb1d5efb7f9fd2456",
+      "files": {
+        "worker/prompts.js": "602bcc46e7526c4fa24db768f7abced23c5dd82d5a34864da6696343730baa03",
+        "worker/validate.js": "1276d56e95ea791bcc5501ccc53af2675e859219c4e8cbc26b02c3433859693a"
+      }
+    },
+    "worker": {
+      "group_hash": "ae185fa0349e1f98f2dfa5aa40f4fccffa573ef5036769327a76c517daf62551",
+      "files": {
+        "worker/index.js": "8808d31c1cd1246dc961380c393c4f8599f9620d754b83af22f2cb7ed81e520d",
+        "worker/firestore.js": "f681553a23a379fdf8faf589a7c52c08ccd76780d6a0419815e86053b3a38042",
+        "worker/wrangler.toml": "24320f84f700a3b5730c369d43e3cbf23e030db6f2c66c6f987c7a741f9c9e08"
+      }
+    },
+    "evidence": {
+      "group_hash": "beff3e340e2d683461076b80c36be930e27a7486d0670ab653034aa0b712cfc4",
+      "files": {
+        "worker/evidence.js": "b70bb2c91fec76f5a5be9da31d4b430568de1354ad4ab0b932053dd590ace4a9",
+        "content/dialogue.json": "7d06791af08db73301a4e4c8dd8bee012b8d4f30246a13760f130fdeb9041b1e",
+        "content/claims.json": "05bbad0cd62dd683dfcdd5c6201178eb23bbb526d1e0b7e5d368d641a3b18352"
+      }
+    },
+    "controls": {
+      "group_hash": "fcf4b97a8890b9135e8680b23dbf5d943087761b3db47f6676bcf6e1f99d723d",
+      "files": {
+        "content/controls.json": "ef22a70dbc86507002b283db393962119fb4cbf9aff48ab60d784f6c03376976",
+        "content/pilot-acceptance.json": "3f4039758f94fd58ef6a57b7b447f2640526384e4ce8a7fa26219a2dbe618935"
+      }
+    },
+    "protocol": {
+      "group_hash": "6f2f8deccff01292ad7a766589c0a1413b9b106500ba006a915743af1565c022",
+      "files": {
+        "content/study.json": "8779b0b5cb5afe1b212005b9db6d58146188c6b8c2c1a23252e77ca64de9ceec",
+        "content/measures.json": "7bb1affc7b2b17c0e0d515b12c07532230db837b4b07d1fc0d016e92e9095ae0",
+        "content/moderator.json": "cf57651a9e6a27b2fa9ffc6f8ca687adcb8d51f2d1fa2d1899dbd0769333b401",
+        "content/ko.json": "691df5b444c83ad52147d770d98f75b4c23f642e6fef6dc7efeac2dc130fc2fb"
+      }
+    },
+    "ui_and_logic": {
+      "group_hash": "5791809351515eab75d108bf28307642e060de7059dfe09d636657c77d752f53",
+      "files": {
+        "src/admin/Admin.tsx": "3cb29eb6ad6264d0cb5fe4b332bec87a315e0b9df6b7dbe21dba7b27ccc8142a",
+        "src/admin/ReadinessPanel.tsx": "c9636d360de9c375ecadb1c948878d1982f2fa65c668cabc912b40e923213f27",
+        "src/admin/analytics.ts": "c7cce20302db81bef304db242c1a74b107066a5a2051f097dbfdca0f089f672a",
+        "src/admin/export.ts": "8e3b8c1e40e92aebcb044accf6ea038fe1970ae6b8b0b850c3af32da2f59c7ab",
+        "src/admin/readiness.ts": "38e7b0db5b3b18cafbe890bbd7c8e92442aa36e47745d59b54f085c22e2d1077",
+        "src/debater.ts": "d9111535cff3d7b8b25e010f91e3bbd76b7ecf392665f87f19c033dd1e947b90",
+        "src/dialogueState.ts": "545441c98e6bf473689adb216d8d736510ab1194b69ed436a3df56a75ab66ed0",
+        "src/firebase.ts": "a7ad7928e3e8e7363d564fd8b8f579cf27a6ebddecf4b0715c765e742caa0ec3",
+        "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
+        "src/llm.ts": "ff45907eb90524524cfe92da7ba1d773afebe86683c019b793380c148548bad5",
+        "src/logic.ts": "5e6a68ca4972b8c0eb3ae687525b6df57d98489628dcde81c4ed32d3abf3746a",
+        "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
+        "src/moderator.ts": "25b752d1c53f50d62d8aeb2f3a9f516203ef3cb6335a86cd3d9be2a865c47bc7",
+        "src/study/Discussion.tsx": "adaf191666f451e9c028c945b16bf1f65f2521d1e7c7cae3abc48d5c242b495b",
+        "src/study/PilotMenu.tsx": "a19740c29a2498d83f5dba44d4f20ff493d7a9b84322dd867bbdd12201659686",
+        "src/study/Study.tsx": "30336ce1c9f94428f3246098279664963fb6a87b7476a426f5d18c1533ce0025",
+        "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
+        "src/study/data.ts": "3e35dc8a95ae52b9a8c3daac38e2a5a0a60a211bdf9c5aef05b6cff094a53b0e",
+        "src/study/screens.tsx": "ba94b423f274c2a78190ca0f50648d1c71b6c20d30262cd9c58f9d76a8a5fcb7",
+        "src/study/stance.ts": "e2065047e355fd4e6f351228f195bf30c497988aa7b57dfcbaa172546459469b",
+        "src/study/ui.tsx": "83d561ab0d99718c50e956bb4233a5b3ac62e084c6f2c2e245b31ab947d6278c",
+        "src/styles.css": "24726d36de283100b9a96a6222ce1d35474482665645a7d9e01a94cf01d75f53"
+      }
+    },
+    "rules": {
+      "group_hash": "17833cccb569d3d85d1504f617554847db6756da2df5e2eaca691c656da8c9d8",
+      "files": {
+        "firestore.rules.template": "3c665b92b0e9853c975a453aebcfdc1a3fce46a53b4f1fa529dc0e1d0e60381e"
+      }
+    },
+    "dependencies": {
+      "group_hash": "db30a15af5e5eb21124e21edece84196b239ee184f3e6d2f5c3fc62855ed4288",
+      "files": {
+        "package-lock.json": "9e76588c30b59646af6f08400e15e3030d9c04b4458752cd81cd2f9f300fd88a"
+      }
+    }
+  },
+  "commit_at_generation": "a5771f8899fff2a1949418c79c62e8a5edb3b0f8",
+  "working_tree_dirty": true,
+  "generated_at": "2026-12-04T15:32:42.230Z"
+}

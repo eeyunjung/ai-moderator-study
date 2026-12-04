@@ -62,16 +62,33 @@ service cloud.firestore {
             && request.resource.data.postSec == publicConfig().postSec);
       }
 
+      // 본 실험(main)은 어드민이 동결·승인한 릴리스에서, 준비 점검을 통과했을 때만 새 세션을 만들 수 있다. 파일럿은 제한하지 않는다.
+      function releaseOk() {
+        let c = publicConfig();
+        return request.resource.data.phase == 'pilot'
+          || (c.get('readinessOk', false) == true && request.resource.data.get('releaseId', '') == c.get('approvedReleaseId', '-'));
+      }
       allow get: if own();
       allow create: if own()
         && publicConfig().studyOpen == true
         && request.resource.data.status == 'demographics'
         && request.resource.data.phase == publicConfig().phase
+        && releaseOk()
         && !request.resource.data.keys().hasAny(['slot', 'conditionOrder', 'claimIds', 'rounds', 'preSec', 'postSec', 'assignment']);
       allow update: if own()
-        && unchanged('phase') && unchanged('createdAt') && unchanged('code')
+        && unchanged('phase') && unchanged('createdAt') && unchanged('code') && unchanged('releaseId') && unchanged('configSnapshot')
         && slotOk() && assignmentOk()
         && (!ended(resource.data.status) || ended(request.resource.data.status));
+
+      // 서버가 만든 생성 기록과 화면 노출 확인: 추가만 가능하고 수정할 수 없다 (삭제는 데이터 철회 때만 본인이 한다).
+      match /llmLog/{gid} {
+        allow read, delete: if own();
+        allow create: if own() && !ended(me().status) && request.resource.data.gen_id == gid;
+      }
+      match /displayLog/{gid} {
+        allow read, delete: if own();
+        allow create: if own() && !ended(me().status) && request.resource.data.gen_id == gid;
+      }
 
       match /messages/{mid} {
         allow read, delete: if own();
