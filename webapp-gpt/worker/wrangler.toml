@@ -1,0 +1,21 @@
+# 운영용 Worker (이름: ai-moderator-study-gpt-proxy). 시험이 끝나기 전에는 배포하지 않는다.
+name = "ai-moderator-study-gpt-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 참가자 사이트 주소(콤마로 구분). 이 주소가 아닌 곳의 호출은 거부한다.
+ALLOWED_ORIGINS = "https://ai-mod-gpt-29227f.web.app,https://ai-mod-gpt-29227f.firebaseapp.com"
+MODEL = "gpt-6.2-sol"
+FIREBASE_PROJECT_ID = "ai-mod-gpt-29227f"
+# REASONING_EFFORT = "low"
+
+# 시험용 Worker (이름: ai-moderator-study-gpt-proxy-test). 내 컴퓨터(localhost)에서만 호출할 수 있다.
+# 사용: npx wrangler secret put OPENAI_API_KEY --env test  /  npx wrangler deploy --env test
+[env.test]
+name = "ai-moderator-study-gpt-proxy-test"
+[env.test.vars]
+ALLOWED_ORIGINS = "http://localhost:4173,http://localhost:5173"
+MODEL = "gpt-6.2-sol"
+FIREBASE_PROJECT_ID = "ai-mod-gpt-test-a7ef32"
+# REASONING_EFFORT = "low"

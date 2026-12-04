@@ -1,0 +1,216 @@
+// 문자 채팅 토론: 참가자 1명, 가상 토론자(참가자로 보임), AI 중재자(AI로 표시)
+// 턴 관리 원칙: AI는 참가자가 보낸 메시지에만 답하고, 참가자가 글을 쓰는 동안에는 말하지 않는다.
+// 중재자는 시간과 대화 턴을 함께 본 뒤에, 입력 중이 아닐 때만 나온다. 시간이 끝나도 쓰던 글은 잃지 않는다.
+import { useEffect, useRef, useState } from 'react';
+import { onSnapshot, query, where } from 'firebase/firestore';
+import {
+  between, debaterShouldReply, discussionEnd, isTyping, JOIN_MS, MATCHING_MS, MODERATOR_CUE_MS, MODERATOR_PATIENCE_MS, minutesLeft,
+  moderatorReady, opposite, phaseNow, replyDelay, sideWord, type Claim, type Msg, type Side,
+} from '../logic';
+import { debaterReply } from '../debater';
+import { moderatorRecap } from '../moderator';
+import { aiDebater, aiModerator } from '../llm';
+import type { Participant, Store, Trial } from './data';
+import { Button, Card } from './ui';
+import { useLang } from '../lang';
+import study from '../../content/study.json';
+
+export function Discussion({ store, p, trial, claim, stance, closing, paused = false }: {
+  store: Store; p: Participant; trial: Trial; claim: Claim; stance: Side; closing: string; paused?: boolean;
+}) {
+  const { L, lang } = useLang();
+  const NAMES = { participant: L('You', '나'), debater: L('Other debater', '다른 토론자'), moderator: L('AI moderator', 'AI 중재자') };
+  const round = p.round;
+  const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [phase, setPhase] = useState<'intro' | 'joining' | 'live'>(trial.discussionOpenedAt === undefined ? 'intro' : 'live');
+  const [draft, setDraft] = useState('');
+  const [lastKeyAt, setLastKeyAt] = useState(0);
+  const [sending, setSending] = useState(false);
+  const typed = useRef({ firstKeyAt: 0, keys: 0, deletes: 0, pastes: 0 });
+  const [now, setNow] = useState(Date.now());
+  const [error, setError] = useState('');
+  const [typing, setTyping] = useState<'debater' | 'moderator' | null>(null);
+  const [moderatorAtLocal, setModeratorAtLocal] = useState<number | undefined>(trial.moderatorAt);
+  const [endError, setEndError] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  const sendInFlight = useRef(false);
+  const finishing = useRef(false);
+  const recordingModerator = useRef(false);
+  const debaterSide = opposite(stance);
+
+  const openedAt = trial.discussionOpenedAt;
+  const moderatorAt = trial.moderatorAt ?? moderatorAtLocal;
+  const end = openedAt === undefined ? undefined : discussionEnd({ openedAt, moderatorAt, preSec: p.preSec!, postSec: p.postSec! });
+  const timeUp = end !== undefined && now >= end;
+  const writing = isTyping(draft, lastKeyAt, now);
+
+  useEffect(() => onSnapshot(
+    query(store.messagesRef(), where('trial', '==', round)),
+    (snap) => setMsgs(snap.docs.map((d) => d.data() as Msg).sort((a, b) => a.seq - b.seq)),
+    () => setError(L('Connection problem. Please reload the page.', '연결에 문제가 있습니다. 페이지를 새로고침해 주세요.')),
+  ), [store, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [msgs?.length, typing]);
+  useEffect(() => setSending(false), [msgs?.length]);
+  useEffect(() => { if (openedAt !== undefined) setPhase('live'); }, [openedAt]);
+
+  // 다른 참가자가 들어오기를 기다린다. 첫 토론은 상대를 찾는 시간이 더 길다.
+  useEffect(() => {
+    if (phase !== 'joining' || paused) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      void store.startDiscussion(round)
+        .then(() => { if (!cancelled) { setNow(Date.now()); setPhase('live'); } })
+        .catch(() => { if (!cancelled) { setError(L('The discussion could not open. Please try again.', '토론을 열지 못했습니다. 다시 시도해 주세요.')); setPhase('intro'); } });
+    }, between(round === 0 ? MATCHING_MS : JOIN_MS));
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [phase, paused, store, round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const live = !!msgs && openedAt !== undefined && !paused && !timeUp;
+  const moderated = !!msgs?.some((m) => m.sender === 'moderator');
+  const elapsed = openedAt === undefined ? 0 : now - openedAt;
+  const minTurns = study.minParticipantTurnsBeforeModerator;
+  const replyDue = live && !!msgs && debaterShouldReply(msgs, writing);
+  const moderatorDue = live && !!msgs && !moderated && moderatorReady({ msgs, elapsedMs: elapsed, preSec: p.preSec!, typing: writing, minTurns });
+
+  // 토론자(가상 참가자): 참가자가 보낸 메시지에만, 참가자가 새 글을 쓰고 있지 않을 때만 답한다.
+  useEffect(() => {
+    if (!msgs || !replyDue || moderatorDue) return;
+    const rules = debaterReply(claim.id, debaterSide, lang, msgs);
+    const prior = msgs[msgs.length - 1]?.text ?? '';
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    const start = setTimeout(async () => {
+      setTyping('debater');
+      const began = Date.now();
+      // 실제 AI 모델로 먼저 시도하고, 실패·지연하면 규칙 기반 응답으로 대신한다.
+      const ai = await aiDebater(claim.id, claim.text, debaterSide, lang, msgs);
+      if (cancelled) return;
+      const first = !msgs.some((m) => m.sender === 'debater');
+      const reply = ai ? { text: ai, act: first ? 'open' : 'llm' } : rules;
+      const src: 'llm' | 'rules' = ai ? 'llm' : 'rules';
+      const left = Math.max(1200, replyDelay(prior, reply.text) - 1500) - (Date.now() - began);
+      wait = setTimeout(() => {
+        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, clientAt: Date.now(), phase: phaseNow(msgs), lang })
+          .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')))
+          .finally(() => setTyping(null));
+      }, Math.max(0, left));
+    }, 1500);
+    // 참가자가 쓰기 시작하면(replyDue가 꺼지면) 보내지 않고 취소한다.
+    return () => { cancelled = true; clearTimeout(start); clearTimeout(wait); setTyping(null); };
+  }, [msgs?.length, replyDue, moderatorDue]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // AI 중재자: 시간(preSec)과 대화 턴(참가자 minTurns번 이상, 토론자가 답함)이 모두 채워지고 참가자가 쓰는 중이 아닐 때 한 번.
+  useEffect(() => {
+    if (!msgs || !moderatorDue) return;
+    setTyping('moderator');
+    const forced = elapsed >= p.preSec! * 1000 + MODERATOR_PATIENCE_MS && msgs.filter((m) => m.sender === 'participant').length < minTurns;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const ai = await aiModerator(claim.id, claim.text, stance, lang, msgs);
+      if (cancelled) return;
+      const at = Date.now();
+      recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
+      // AI가 쓴 요약 본문 뒤에, 조건별 마지막 문장을 그대로 붙인다. AI가 실패하면 규칙 기반 요약을 쓴다.
+      const recap = moderatorRecap(stance, closing, lang, msgs);
+      const text = ai ? [lang === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far', ai, closing].join('\n\n') : recap.text;
+      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text, src: ai ? 'llm' : 'rules', ...(ai ? {} : { refs: recap.refs }), clientAt: at, phase: 'intervention', lang })
+        .then(() => store.recordModerator(round, at, forced))
+        .then(() => setModeratorAtLocal(at))
+        .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })
+        .finally(() => setTyping(null));
+    }, MODERATOR_CUE_MS);
+    // 준비하는 동안 참가자가 쓰기 시작하면(moderatorDue가 꺼지면) 취소하고 나중에 다시 판단한다.
+    return () => { cancelled = true; clearTimeout(t); setTyping(null); };
+  }, [msgs?.length, moderatorDue]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 개입이 나갔는데 시각 기록이 빠졌다면(새로고침 등) 메시지의 시각으로 복구한다.
+  useEffect(() => {
+    const m = msgs?.find((x) => x.sender === 'moderator');
+    if (m && trial.moderatorAt === undefined && moderatorAtLocal === undefined && !recordingModerator.current)
+      void store.recordModerator(round, m.clientAt).then(() => setModeratorAtLocal(m.clientAt)).catch(() => {});
+  }, [msgs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 시간이 끝나도 쓰던 글은 끊지 않는다. 입력이 끝나거나(전송·삭제) 오래 멈춘 뒤에만 다음 단계로 간다.
+  useEffect(() => {
+    if (!timeUp || paused || writing || finishing.current) return;
+    finishing.current = true;
+    void store.finishDiscussion(round, draft).catch(() => { finishing.current = false; setEndError(true); });
+  }, [timeUp, paused, writing, store, round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function send() {
+    const text = draft.trim();
+    if (sendInFlight.current || !msgs || !text || paused) return;
+    if (msgs.length === 0 && text.length < 10) return setError(L('Please share a bit more about what you think and why.', '무엇을 왜 그렇게 생각하는지 조금만 더 자세히 적어 주세요.'));
+    setError('');
+    sendInFlight.current = true;
+    setSending(true);
+    try {
+      const t0 = typed.current;
+      const now = Date.now();
+      const prevAt = msgs.length ? msgs[msgs.length - 1].clientAt : openedAt;
+      await store.send({ trial: round, seq: msgs.length, sender: 'participant', text, clientAt: now, phase: phaseNow(msgs), lang,
+        typing: { composeMs: t0.firstKeyAt ? now - t0.firstKeyAt : 0, keys: t0.keys, deletes: t0.deletes, pastes: t0.pastes, ...(t0.firstKeyAt && prevAt ? { latencyMs: t0.firstKeyAt - prevAt } : {}) } });
+      typed.current = { firstKeyAt: 0, keys: 0, deletes: 0, pastes: 0 };
+      setDraft('');
+    } catch { setSending(false); setError(L('Your message could not be sent. Please try again.', '메시지를 보내지 못했습니다. 다시 시도해 주세요.')); }
+    finally { sendInFlight.current = false; }
+  }
+
+  if (phase === 'intro')
+    return (
+      <Card>
+        <p className="eyebrow">{L(`Discussion ${round + 1}`, `토론 ${round + 1}`)}</p>
+        <h1 className="claim">{claim.text}</h1>
+        <p>{L(<>You answered <b>{stance.toUpperCase()}</b>. In the chat, share your opinion <b>and why you think so</b>.</>, <>당신은 <b>{sideWord(stance, 'ko')}</b>이라고 답했습니다. 채팅에서 의견과 <b>그렇게 생각하는 이유</b>를 함께 말해 주세요.</>)}</p>
+        <p className="muted">{L('An AI moderator joins once. After that, keep discussing with the other debater.', 'AI 중재자가 한 번 참여합니다. 그 뒤에도 다른 토론자와 토론을 이어가 주세요.')}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <Button onClick={() => { setError(''); setPhase('joining'); }}>{L('Enter the chat', '채팅 들어가기')}</Button>
+      </Card>
+    );
+  if (phase === 'joining')
+    return (
+      <Card>
+        <div className="wait"><div className="spinner" aria-hidden /><p>{round === 0 ? L('Looking for another participant…', '다른 참가자를 찾는 중…') : L('Another participant is joining…', '다른 참가자가 들어오는 중…')}</p></div>
+      </Card>
+    );
+
+  // 남은 시간: 분 단위로 은은하게. 개입 전에는 (남은 개입 전 시간 + 개입 후 시간)을 어림해서 보여 준다.
+  const preLeft = openedAt === undefined ? 0 : Math.max(0, openedAt + p.preSec! * 1000 - now);
+  const leftMs = end !== undefined ? Math.max(0, end - now) : preLeft + p.postSec! * 1000;
+  const mins = minutesLeft(leftMs);
+  const timerText = timeUp ? L('Time is up', '시간 종료') : mins <= 1 ? L('Under 1 min left', '1분 미만 남음') : L(`About ${mins} min left`, `약 ${mins}분 남음`);
+  const canType = !!msgs && !paused && (!timeUp || writing || draft.trim().length > 0);
+  return (
+    <Card>
+      <div className="claimbar">
+        <div><span className="eyebrow">{L('Claim', '주장')}</span><strong>{claim.text}</strong><span className="mine">{L('Your answer', '내 답')}: {L(stance.toUpperCase(), sideWord(stance, 'ko'))}</span></div>
+        <div className="timer" title={L('Shown only so you know roughly how long this chat lasts.', '이 대화가 대략 얼마나 이어지는지 알려 드리려는 표시예요.')}>{timerText}</div>
+      </div>
+      <div className="chat" role="log" aria-live="polite" aria-label={L('Discussion', '토론')}>
+        {msgs && msgs.length === 0 && !typing && <p className="hint">{L(<>Start by saying what you think and why.<br />The other debater will reply to your message.</>, <>무엇을 왜 그렇게 생각하는지 먼저 말해 보세요.<br />보내면 다른 토론자가 답해요.</>)}</p>}
+        {msgs?.map((m) => (
+          <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{NAMES[m.sender]}</span><p>{m.text}</p></div>
+        ))}
+        {moderated && <div className="notice" role="note">{L('The AI moderator has shared its view. Please keep discussing with the other debater until time is up.', 'AI 중재자가 의견을 말했습니다. 시간이 끝날 때까지 다른 토론자와 토론을 계속해 주세요.')}</div>}
+        {typing && <div className={`msg ${typing}`}><span className="who">{NAMES[typing]}</span><p className="typing">{typing === 'moderator' ? L('is writing', '작성 중') : L('is typing', '입력 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
+        <div ref={bottom} />
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {endError && <p className="error" role="alert">{L('The discussion could not be closed. Please reload the page.', '토론을 마무리하지 못했습니다. 페이지를 새로고침해 주세요.')}</p>}
+      {timeUp && canType && <p className="muted" role="status">{L('Time is up. Finish your message and send it, or clear it to continue.', '시간이 끝났어요. 쓰던 메시지를 마저 보내거나, 지우면 다음으로 넘어가요.')}</p>}
+      <div className="composer">
+        <textarea
+          value={draft} disabled={!canType} aria-label={L('Your message', '내 메시지')}
+          placeholder={timeUp ? L('The discussion has ended.', '토론이 끝났습니다.') : moderated ? L('Keep discussing with the other debater…', '다른 토론자와 토론을 이어가세요…') : L('Your opinion, and why you think so…', '내 의견과 그렇게 생각하는 이유…')}
+          maxLength={1500}
+          onChange={(e) => { setDraft(e.target.value); setLastKeyAt(Date.now()); if (!typed.current.firstKeyAt) typed.current.firstKeyAt = Date.now(); }}
+          onPaste={() => { typed.current.pastes++; }}
+          onKeyDown={(e) => { if (e.key === 'Backspace' || e.key === 'Delete') typed.current.deletes++; else if (e.key.length === 1) typed.current.keys++; if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
+        />
+        <button type="button" disabled={!canType || sending || !draft.trim()} onClick={() => void send()}>{L('Send', '보내기')}</button>
+      </div>
+      <div className="finish"><span>{L('Press Enter to send, Shift+Enter for a new line.', 'Enter로 보내고, Shift+Enter로 줄을 바꿉니다.')}</span><span>{L('The time shown is just a guide. Take your time to answer well.', '시간 표시는 참고용이에요. 천천히 충분히 답해 주세요.')}</span></div>
+    </Card>
+  );
+}

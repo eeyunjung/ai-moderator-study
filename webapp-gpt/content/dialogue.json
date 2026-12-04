@@ -1,0 +1,772 @@
+{
+  "generic": {
+    "askReason": {
+      "en": [
+        "Why do you think so?",
+        "What's your reason for that?",
+        "Can you explain a bit more? What makes you say that?",
+        "What example or evidence do you have in mind?",
+        "Could you give me an example?",
+        "What makes you lean that way?",
+        "What would you say to someone who disagrees with you?",
+        "Is there a fact behind that, or is it more of a feeling?"
+      ],
+      "ko": [
+        "왜 그렇게 생각해요?",
+        "그렇게 생각하는 이유가 뭐예요?",
+        "조금만 더 설명해 줄래요? 어떤 점에서 그렇게 말하는 거예요?",
+        "떠오르는 예나 근거가 있어요?",
+        "예를 하나 들어 줄 수 있어요?",
+        "어떤 점 때문에 그쪽으로 기울었어요?",
+        "의견이 다른 사람에게는 뭐라고 말해 주고 싶어요?",
+        "그 생각 뒤에 어떤 사실이 있나요, 아니면 느낌에 가까운가요?"
+      ]
+    },
+    "askEcho": {
+      "en": "You said \"{q}\". What's the reason behind that?",
+      "ko": "\"{q}\"라고 하셨는데, 그렇게 생각하는 이유가 뭐예요?"
+    },
+    "source": {
+      "en": "Do you remember where you saw that? I'd like to compare it with what I know.",
+      "ko": "그걸 어디서 봤는지 기억나요? 제가 아는 것과 비교해 보고 싶어요."
+    },
+    "leadQuestion": {
+      "en": "To answer that: ",
+      "ko": "질문에 답하면, "
+    },
+    "leadReason": {
+      "en": [
+        "I understand your reasoning. Here's how I see it: ",
+        "Okay, that's your reasoning. Here's mine: ",
+        "Thanks for explaining. My view is different: "
+      ],
+      "ko": [
+        "말씀하신 이유는 이해해요. 저는 이렇게 봐요. ",
+        "네, 그게 그쪽 이유군요. 제 이유는 이래요. ",
+        "설명해 줘서 고마워요. 제 생각은 달라요. "
+      ]
+    },
+    "leadTopic": {
+      "en": "About \"{k}\": ",
+      "ko": "\"{k}\"에 대해서 말하자면, "
+    },
+    "leadThanks": {
+      "en": "Okay, I'll grant that point. I still keep my answer, though. ",
+      "ko": "그 부분은 그렇다고 할게요. 그래도 제 답은 유지할게요. "
+    },
+    "sourceWords": [
+      "source",
+      "study",
+      "studies",
+      "science",
+      "scientist",
+      "nasa",
+      "news",
+      "i read",
+      "i saw",
+      "i heard",
+      "i learned",
+      "textbook",
+      "출처",
+      "연구",
+      "과학",
+      "뉴스",
+      "읽",
+      "봤",
+      "들었",
+      "배웠",
+      "교과서"
+    ],
+    "leadConcede": {
+      "en": [
+        "Thanks for saying that. I see you're open to that point. What I still see differently is this: ",
+        "Okay, I take that as you giving that point some weight. For me, this part is still open: "
+      ],
+      "ko": [
+        "말해 줘서 고마워요. 그 부분은 일리가 있다고 보시는군요. 저는 아직 이 점이 다르다고 봐요. ",
+        "네, 그 점은 어느 정도 받아들이시는 거네요. 제게는 이 부분이 아직 남아 있어요. "
+      ]
+    },
+    "shiftAck": {
+      "en": [
+        "Okay, so you now lean {s}, and that's where I am too. Which point changed your mind?",
+        "So you've moved to {s}. We agree for now. What made you change your answer?"
+      ],
+      "ko": [
+        "그럼 이제 {s} 쪽으로 보시는 거네요. 저도 같은 생각이에요. 어떤 점 때문에 바뀌었어요?",
+        "{s} 쪽으로 바뀌셨군요. 지금은 의견이 같네요. 어떤 이유로 바꿨는지 궁금해요."
+      ]
+    },
+    "afterShift": {
+      "en": [
+        "Is there any part of it you're still unsure about?",
+        "Is there anything that still doesn't fit with {s}?"
+      ],
+      "ko": [
+        "아직 확신이 안 서는 부분이 있어요?",
+        "{s}이라고 보기에 아직 걸리는 점이 있어요?"
+      ]
+    },
+    "clarify": {
+      "en": "I'm not sure I understand your exact position. Do you still think it's {s}, or are you leaning the other way?",
+      "ko": "정확히 어떤 입장인지 잘 모르겠어요. 아직 {s}이라고 생각해요, 아니면 반대쪽으로 기울었어요?"
+    },
+    "joke": {
+      "en": [
+        "Ha, fair enough. Back to the claim, though: ",
+        "Ha. Anyway, here's my reasoning: "
+      ],
+      "ko": [
+        "ㅎㅎ 그렇죠. 그래도 주장으로 돌아가면, ",
+        "네. 아무튼 제 이유를 말하면, "
+      ]
+    },
+    "noMore": {
+      "en": "I don't have a new source or fact beyond what I've said, so I can't prove it more here. Which exact point do you think we disagree on?",
+      "ko": "제가 말한 것 말고는 새로 보여 드릴 자료나 사실이 없어서 여기서 더 증명하기는 어려워요. 우리 의견이 갈리는 부분이 정확히 어디라고 생각해요?"
+    },
+    "leadQuote": {
+      "en": "You said \"{q}\". Here is how I see that: ",
+      "ko": "\"{q}\"라고 하셨는데요, 저는 이렇게 봐요. "
+    },
+    "noSource": {
+      "en": "I don't have a specific source to point to in this chat, and I don't want to make one up. I can only explain my reasoning. Which part would you like me to explain?",
+      "ko": "이 대화에서 제가 가리킬 수 있는 구체적인 출처는 없고, 지어내고 싶지도 않아요. 제 생각의 이유만 설명할 수 있어요. 어느 부분을 설명해 드릴까요?"
+    },
+    "noAnswer": {
+      "en": [
+        "I don't have a solid answer to that one. What are you getting at?",
+        "I can't answer that from what I know. Could you tell me what you have in mind?"
+      ],
+      "ko": [
+        "그건 제가 확실하게 답할 수 있는 부분이 아니에요. 어떤 점이 궁금한 거예요?",
+        "제가 아는 것만으로는 답하기 어려워요. 어떤 생각으로 물어본 건지 말해 줄래요?"
+      ]
+    },
+    "dontKnow": {
+      "en": [
+        "That's okay, not knowing is fine. One thing you could consider: ",
+        "No problem. Here is one point to think about: "
+      ],
+      "ko": [
+        "괜찮아요, 모를 수도 있죠. 한 가지 생각해 볼 점은 이거예요. ",
+        "좋아요. 이런 점을 생각해 볼 수 있어요. "
+      ]
+    },
+    "repeatAck": {
+      "en": [
+        "You mentioned that earlier (\"{q}\"), so let me add a different point: ",
+        "That's the same point as before (\"{q}\"). Here is something different: "
+      ],
+      "ko": [
+        "앞에서도 말씀하신 내용이네요(\"{q}\"). 다른 점을 하나 말해 볼게요. ",
+        "\"{q}\"는 앞에서 하신 말씀과 같은 내용이에요. 다른 이야기를 해 볼게요. "
+      ]
+    },
+    "repeatNarrow": {
+      "en": "We've both said these points already. Which single point do you think we disagree on most?",
+      "ko": "서로 이 이야기는 이미 했어요. 가장 크게 의견이 갈리는 점 하나만 꼽는다면 뭘까요?"
+    },
+    "unclear": {
+      "en": [
+        "I'm not sure I follow. Could you say a bit more?",
+        "Sorry, I didn't quite get that. What do you mean?",
+        "Could you explain that a little more?"
+      ],
+      "ko": [
+        "무슨 뜻인지 잘 모르겠어요. 조금만 더 말해 줄래요?",
+        "미안해요, 잘 이해가 안 됐어요. 어떤 뜻이에요?",
+        "조금만 더 설명해 줄 수 있어요?"
+      ]
+    },
+    "leadAsk": {
+      "en": "On your question about \"{k}\": ",
+      "ko": "\"{k}\"에 대한 질문이니 답할게요. "
+    },
+    "leadAskAgain": {
+      "en": "On \"{k}\" again, as I said: ",
+      "ko": "\"{k}\" 얘기는 앞에서 한 것처럼 "
+    },
+    "noAnswerKw": {
+      "en": [
+        "I don't have a solid answer about \"{k}\". What are you getting at?",
+        "I can't say much about \"{k}\" from what I know. What do you have in mind?"
+      ],
+      "ko": [
+        "\"{k}\"에 대해서는 제가 확실하게 답할 수 있는 게 없어요. 어떤 점이 궁금한 거예요?",
+        "\"{k}\"는 제가 아는 것만으로는 말하기 어려워요. 어떤 생각으로 물어본 거예요?"
+      ]
+    }
+  },
+  "claims": {
+    "F03": {
+      "groups": {
+        "rod": [
+          "lightning rod",
+          "rod",
+          "피뢰침"
+        ],
+        "tall": [
+          "tall",
+          "building",
+          "empire",
+          "tower",
+          "skyscraper",
+          "tree",
+          "빌딩",
+          "타워",
+          "높은",
+          "나무",
+          "엠파이어"
+        ],
+        "charge": [
+          "charge",
+          "storm",
+          "energy",
+          "again",
+          "전하",
+          "전기",
+          "폭풍",
+          "다시"
+        ]
+      },
+      "sides": {
+        "true": {
+          "opening": {
+            "en": "I think it's true. When lightning hits a spot, it lets out all the electricity that built up there. So that spot has nothing left to attract another strike for a while.",
+            "ko": "저는 참이라고 생각해요. 번개가 치면 그 자리에 쌓여 있던 전기가 한꺼번에 빠져나가요. 그래서 한동안은 그 자리에 또 칠 이유가 없어요."
+          },
+          "args": [
+            {
+              "en": "Storms also move fast. By the time new electricity builds up, the storm has usually drifted somewhere else.",
+              "ko": "폭풍은 빨리 움직여요. 전기가 다시 쌓일 즈음에는 폭풍이 보통 다른 곳으로 가 있어요."
+            },
+            {
+              "en": "Think about how many places lightning could hit. There are millions of spots, so the chance of picking the exact same one twice is tiny.",
+              "ko": "번개가 칠 수 있는 곳은 몇백만 군데나 돼요. 똑같은 곳이 두 번 뽑힐 확률은 아주 작아요."
+            },
+            {
+              "en": "A strike can also melt sand or burn a tree. After that, the spot is different, so it may not attract lightning the same way.",
+              "ko": "번개를 맞으면 모래가 녹거나 나무가 타기도 해요. 그 자리가 달라졌으니 예전처럼 번개를 끌어당기지 않을 수 있어요."
+            }
+          ],
+          "rebut": {
+            "rod": {
+              "en": "Lightning rods are a special case. They are built to catch a bolt and send it safely into the ground. That doesn't show that normal places get hit twice.",
+              "ko": "피뢰침은 특별한 경우예요. 번개를 받아서 땅으로 안전하게 보내려고 만든 거라서, 보통 장소가 두 번 맞는다는 증거는 아니에요."
+            },
+            "tall": {
+              "en": "Tall buildings get hit because they stick up, but each bolt is a new one. I don't think it's exactly the same spot every time.",
+              "ko": "높은 건물이 자주 맞는 건 위로 솟아 있어서예요. 그래도 번개는 매번 새로 생기는 거라, 정확히 같은 자리는 아니라고 생각해요."
+            },
+            "charge": {
+              "en": "Electricity does build up again, but it takes time. And in that time the storm usually moves on.",
+              "ko": "전기가 다시 쌓이긴 하지만 시간이 걸려요. 그 사이에 폭풍은 보통 다른 곳으로 가요."
+            }
+          },
+          "probes": [
+            {
+              "en": "Can you name a place that gets hit again and again? How do you know it's the same spot?",
+              "ko": "같은 곳에 계속 맞는 장소를 하나 말해 줄 수 있어요? 같은 자리인 건 어떻게 알아요?"
+            },
+            {
+              "en": "What do you think makes a place a good target for lightning?",
+              "ko": "어떤 곳이 번개가 치기 좋은 곳이라고 생각해요? 이유도 알려 줄래요?"
+            },
+            {
+              "en": "Where did you learn this? Was it a book, a video, or something you saw yourself?",
+              "ko": "그건 어디서 알게 됐어요? 책이나 영상, 아니면 직접 본 건가요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's true. What would change your mind?",
+              "ko": "저는 여전히 참이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still true, because a strike uses up the electricity and storms move on. Which part do you disagree with?",
+              "ko": "제 답은 여전히 참이에요. 번개가 전기를 다 쓰고 폭풍도 움직이니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's true. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 참이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at true. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 참이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still true. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 참이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        },
+        "false": {
+          "opening": {
+            "en": "I think it's false. Lightning can hit the same place many times. The Empire State Building gets hit about 20 times every year.",
+            "ko": "저는 거짓이라고 생각해요. 번개는 같은 곳에 여러 번 칠 수 있어요. 엠파이어 스테이트 빌딩은 1년에 20번쯤 맞아요."
+          },
+          "args": [
+            {
+              "en": "Tall, pointed things are natural targets. Getting hit once doesn't make them any shorter, so they get hit again.",
+              "ko": "높고 뾰족한 것은 번개가 잘 떨어지는 곳이에요. 한 번 맞는다고 낮아지지 않으니까 또 맞아요."
+            },
+            {
+              "en": "Lightning rods are made to be hit again and again. They only make sense because repeat strikes really happen.",
+              "ko": "피뢰침은 몇 번이고 맞도록 만든 거예요. 같은 곳에 또 치는 일이 있으니까 쓸모가 있는 거예요."
+            },
+            {
+              "en": "Electricity can build up again very fast inside a storm. And lightning has no memory of where it has been before.",
+              "ko": "폭풍 안에서는 전기가 아주 빨리 다시 쌓여요. 그리고 번개는 어디를 맞혔는지 기억하지 못해요."
+            }
+          ],
+          "rebut": {
+            "rod": {
+              "en": "Lightning rods are a good example for my side. They get hit many times and keep working.",
+              "ko": "피뢰침은 제 쪽에 좋은 예예요. 여러 번 맞아도 계속 제 역할을 하잖아요."
+            },
+            "tall": {
+              "en": "Think about tall spots. A tall spot stays tall after a strike, so it stays a likely target.",
+              "ko": "높은 곳을 생각해 보세요. 높은 곳은 한 번 맞아도 계속 높으니까 계속 맞기 쉬워요."
+            },
+            "charge": {
+              "en": "Electricity can build up again within minutes in the same storm. So the same spot can be hit again soon.",
+              "ko": "같은 폭풍 안에서는 몇 분 만에 전기가 다시 쌓일 수 있어요. 그러니 같은 곳에 금방 또 칠 수 있어요."
+            }
+          },
+          "probes": [
+            {
+              "en": "Why would a spot be safe after one strike? What changes there?",
+              "ko": "한 번 맞은 곳이 왜 안전해진다고 생각해요? 거기서 뭐가 달라지나요?"
+            },
+            {
+              "en": "Have you seen a tall tree or tower that gets hit often? What do you think makes it a target?",
+              "ko": "자주 맞는 높은 나무나 탑을 본 적 있어요? 왜 그런 곳이 번개를 맞는다고 생각해요?"
+            },
+            {
+              "en": "How sure are you, and what is your main reason?",
+              "ko": "얼마나 확신해요? 가장 큰 이유가 뭐예요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's false. What would change your mind?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still false, because tall places stay targets after a strike. Which part do you disagree with?",
+              "ko": "제 답은 여전히 거짓이에요. 높은 곳은 한 번 맞아도 계속 목표가 되니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's false. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at false. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 거짓이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still false. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 거짓이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        }
+      }
+    },
+    "F10": {
+      "groups": {
+        "antarctica": [
+          "antarctica",
+          "antarctic",
+          "arctic",
+          "polar",
+          "ice",
+          "snow",
+          "south pole",
+          "남극",
+          "북극",
+          "얼음",
+          "극지"
+        ],
+        "size": [
+          "area",
+          "size",
+          "square",
+          "km",
+          "mile",
+          "biggest",
+          "largest",
+          "wide",
+          "면적",
+          "크기",
+          "넓",
+          "가장 큰"
+        ],
+        "dry": [
+          "rain",
+          "dry",
+          "precipitation",
+          "hot",
+          "sand",
+          "heat",
+          "temperature",
+          "definition",
+          "비가",
+          "건조",
+          "강수",
+          "모래",
+          "더운",
+          "덥",
+          "정의"
+        ]
+      },
+      "sides": {
+        "true": {
+          "opening": {
+            "en": "I think it's true. The Sahara covers about 9 million square kilometers, almost as big as the United States. It's also the desert everyone learns about first.",
+            "ko": "저는 참이라고 생각해요. 사하라는 면적이 약 900만 제곱킬로미터로 미국과 거의 비슷해요. 사막 하면 누구나 제일 먼저 배우는 곳이기도 하고요."
+          },
+          "args": [
+            {
+              "en": "On a map, it's a huge unbroken sandy area across northern Africa. Other famous deserts look small next to it.",
+              "ko": "지도를 보면 북아프리카를 가로지르는 거대한 모래 지대예요. 다른 유명한 사막들은 그 옆에서 작아 보여요."
+            },
+            {
+              "en": "When we picture a desert, we think of sand, heat, and dunes. The Sahara is exactly that, on the biggest scale.",
+              "ko": "사막 하면 모래와 더위, 모래언덕이 떠오르잖아요. 사하라가 딱 그 모습이고 규모도 가장 커요."
+            },
+            {
+              "en": "Textbooks and quizzes often use the Sahara as the example of the biggest desert.",
+              "ko": "교과서나 퀴즈에서도 가장 큰 사막의 예로 사하라를 자주 들어요."
+            }
+          ],
+          "rebut": {
+            "antarctica": {
+              "en": "Antarctica is covered in ice, not sand. To me, that makes it a frozen land, not a desert.",
+              "ko": "남극은 모래가 아니라 얼음으로 덮여 있잖아요. 저는 사막이라기보다 얼어붙은 땅이라고 생각해요."
+            },
+            "size": {
+              "en": "Size is my main point. The Sahara is about 9 million square kilometers, and I haven't heard of a bigger desert.",
+              "ko": "크기가 제 핵심이에요. 사하라는 약 900만 제곱킬로미터이고, 그보다 큰 사막은 들어 본 적이 없어요."
+            },
+            "dry": {
+              "en": "For most people, heat and sand are what make a desert. The Sahara has both, and very little rain.",
+              "ko": "대부분의 사람에게 사막은 더위와 모래가 있는 곳이에요. 사하라는 둘 다 있고 비도 거의 안 와요."
+            }
+          },
+          "probes": [
+            {
+              "en": "What makes a place a desert, in your view? Sand, heat, or something else?",
+              "ko": "어떤 곳을 사막이라고 부를 수 있다고 생각해요? 모래, 더위, 아니면 다른 거요?"
+            },
+            {
+              "en": "Do you know a desert that is bigger than the Sahara? How big is it?",
+              "ko": "사하라보다 큰 사막을 알고 있어요? 얼마나 큰가요?"
+            },
+            {
+              "en": "Where did you learn this?",
+              "ko": "그건 어디서 알게 됐어요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's true. What would change your mind?",
+              "ko": "저는 여전히 참이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still true, because the Sahara is huge and it's what most people mean by a desert. Which part do you disagree with?",
+              "ko": "제 답은 여전히 참이에요. 사하라는 엄청 크고, 대부분의 사람이 사막이라고 할 때 떠올리는 곳이니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's true. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 참이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at true. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 참이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still true. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 참이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        },
+        "false": {
+          "opening": {
+            "en": "I think it's false. A desert is a place with very little rain or snow, not just a hot, sandy place. By that rule, Antarctica is bigger. It's about 14 million square kilometers, and the Sahara is about 9 million.",
+            "ko": "저는 거짓이라고 생각해요. 사막은 모래가 있는 더운 곳이 아니라 비나 눈이 아주 적게 오는 곳이에요. 그 기준이면 남극이 더 커요. 남극은 약 1,400만 제곱킬로미터이고, 사하라는 약 900만이에요."
+          },
+          "args": [
+            {
+              "en": "Most of Antarctica gets very little snow or rain each year, even less than many hot deserts. That's why it's called a cold desert.",
+              "ko": "남극 대부분은 1년 동안 눈이나 비가 아주 적게 와요. 뜨거운 사막들보다 적을 때도 많아요. 그래서 '추운 사막'이라고 불러요."
+            },
+            {
+              "en": "The Arctic is also a desert by that rule, and it's bigger than the Sahara too. So the Sahara is the biggest hot desert, but not the biggest desert.",
+              "ko": "그 기준이면 북극도 사막이고, 사하라보다 커요. 그러니 사하라는 가장 큰 '더운' 사막이지, 가장 큰 사막은 아니에요."
+            },
+            {
+              "en": "School examples mostly show hot deserts, so many people never think of ice as a desert. That's why the Sahara feels like the biggest.",
+              "ko": "학교에서는 더운 사막 예시를 주로 보여 줘서, 얼음 땅을 사막으로 생각하는 사람이 드물어요. 그래서 사하라가 가장 크게 느껴지는 거예요."
+            }
+          ],
+          "rebut": {
+            "antarctica": {
+              "en": "Yes, Antarctica is the key. It's covered in ice, but it gets almost no new snow, so it counts as a desert.",
+              "ko": "네, 남극이 핵심이에요. 얼음으로 덮여 있어도 새로 내리는 눈이 거의 없어서 사막으로 쳐요."
+            },
+            "size": {
+              "en": "On size, Antarctica wins: about 14 million square kilometers against about 9 million for the Sahara.",
+              "ko": "크기로는 남극이 이겨요. 남극은 약 1,400만 제곱킬로미터이고 사하라는 약 900만이에요."
+            },
+            "dry": {
+              "en": "Sand and heat aren't part of the rule. What counts is how little rain or snow falls.",
+              "ko": "모래와 더위는 기준이 아니에요. 중요한 건 비나 눈이 얼마나 적게 오느냐예요."
+            }
+          },
+          "probes": [
+            {
+              "en": "Do you think a desert has to be hot? Why?",
+              "ko": "사막은 꼭 더워야 한다고 생각해요? 왜요?"
+            },
+            {
+              "en": "If a place gets almost no rain or snow, what would you call it?",
+              "ko": "비나 눈이 거의 안 오는 곳이 있다면 뭐라고 부를 것 같아요?"
+            },
+            {
+              "en": "How sure are you, and what is your main reason?",
+              "ko": "얼마나 확신해요? 가장 큰 이유가 뭐예요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's false. What would change your mind?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still false, because a desert is about how little rain or snow falls, and Antarctica is bigger. Which part do you disagree with?",
+              "ko": "제 답은 여전히 거짓이에요. 사막은 비나 눈이 얼마나 적게 오느냐의 문제이고, 남극이 더 크니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's false. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at false. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 거짓이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still false. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 거짓이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        }
+      }
+    },
+    "F13": {
+      "groups": {
+        "sealevel": [
+          "sea level",
+          "height",
+          "tall",
+          "highest",
+          "meters",
+          "metres",
+          "elevation",
+          "summit",
+          "peak",
+          "해수면",
+          "높이",
+          "높은",
+          "가장 높",
+          "정상",
+          "봉우리"
+        ],
+        "equator": [
+          "equator",
+          "bulge",
+          "spin",
+          "rotat",
+          "wider",
+          "적도",
+          "불룩",
+          "자전",
+          "회전"
+        ],
+        "chimborazo": [
+          "chimborazo",
+          "ecuador",
+          "peru",
+          "andes",
+          "침보라소",
+          "에콰도르",
+          "페루",
+          "안데스"
+        ],
+        "center": [
+          "center",
+          "centre",
+          "core",
+          "radius",
+          "distance",
+          "farthest",
+          "중심",
+          "중앙",
+          "반지름",
+          "거리",
+          "가장 먼"
+        ]
+      },
+      "sides": {
+        "true": {
+          "opening": {
+            "en": "I think it's true. Everest is the tallest mountain on Earth, about 8,849 meters above the sea. The highest point should be the farthest from the center.",
+            "ko": "저는 참이라고 생각해요. 에베레스트는 지구에서 가장 높은 산으로, 해발 약 8,849미터예요. 가장 높은 곳이 중심에서도 가장 멀 거예요."
+          },
+          "args": [
+            {
+              "en": "No other mountain rises as high above the sea. Higher up means farther out from the middle.",
+              "ko": "바다에서 그만큼 높이 솟은 산은 없어요. 높을수록 중심에서 멀어져요."
+            },
+            {
+              "en": "If you stand higher than everyone else, you are farther from the center than everyone else. It's simple.",
+              "ko": "남들보다 높은 곳에 서 있으면 중심에서도 남들보다 멀어요. 간단한 이치예요."
+            },
+            {
+              "en": "Climbers need extra oxygen up there. That shows how far up from the ground it really is.",
+              "ko": "등반가들은 거기서 산소를 더 가져가야 해요. 그만큼 높이 올라가 있다는 뜻이에요."
+            }
+          ],
+          "rebut": {
+            "sealevel": {
+              "en": "Height above sea level is exactly my point. Everest is the highest, so I think it's the farthest out.",
+              "ko": "해발 높이가 바로 제 핵심이에요. 에베레스트가 가장 높으니까 가장 바깥에 있다고 생각해요."
+            },
+            "equator": {
+              "en": "I've heard about the bulge, but it sounds small next to a huge mountain. I'm not sure it matters that much.",
+              "ko": "불룩하다는 얘기는 들었는데, 큰 산에 비하면 작은 차이 같아요. 그게 그렇게 중요한지는 잘 모르겠어요."
+            },
+            "chimborazo": {
+              "en": "I haven't heard of that one. Everest is the one known as the highest, so I'd still go with it.",
+              "ko": "그 산은 들어 본 적이 없어요. 가장 높다고 알려진 건 에베레스트라서, 저는 에베레스트 쪽이에요."
+            },
+            "center": {
+              "en": "Almost everyone measures height from the sea, not from the center. I'd go with the usual way.",
+              "ko": "거의 모두가 중심이 아니라 바다에서부터 높이를 재요. 저는 보통 쓰는 방식을 따를래요."
+            }
+          },
+          "probes": [
+            {
+              "en": "How would you measure the distance from the center of the Earth? Is it the same as height above the sea?",
+              "ko": "지구 중심에서의 거리는 어떻게 잴 수 있을까요? 바다에서 잰 높이와 같을까요?"
+            },
+            {
+              "en": "Do you know another mountain that could be farther out? What makes you think so?",
+              "ko": "더 바깥에 있을 만한 다른 산이 있어요? 왜 그렇게 생각해요?"
+            },
+            {
+              "en": "Where did you learn this?",
+              "ko": "그건 어디서 알게 됐어요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's true. What would change your mind?",
+              "ko": "저는 여전히 참이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still true, because Everest is the highest mountain in the world. Which part do you disagree with?",
+              "ko": "제 답은 여전히 참이에요. 에베레스트가 세계에서 가장 높은 산이니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's true. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 참이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at true. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 참이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still true. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 참이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        },
+        "false": {
+          "opening": {
+            "en": "I think it's false. Height is measured from sea level, but this claim is about distance from the Earth's center. Earth is slightly fat around the middle, so places near the equator are farther out.",
+            "ko": "저는 거짓이라고 생각해요. 높이는 해수면에서 재지만, 이 주장은 지구 중심에서의 거리에 관한 거예요. 지구는 가운데가 조금 불룩해서, 적도 근처가 더 바깥에 있어요."
+          },
+          "args": [
+            {
+              "en": "Because Earth spins, it bulges at the equator. It's about 21 kilometers wider from the center there than at the poles.",
+              "ko": "지구는 자전하기 때문에 적도 쪽이 불룩해요. 적도에서는 중심에서 극보다 약 21킬로미터 더 멀어요."
+            },
+            {
+              "en": "Mount Chimborazo in Ecuador sits near the equator. It's lower than Everest above sea level, but its top is farther from the center of the Earth.",
+              "ko": "에콰도르의 침보라소 산은 적도 근처에 있어요. 해발은 에베레스트보다 낮지만, 꼭대기는 지구 중심에서 더 멀어요."
+            },
+            {
+              "en": "Everest is far north of the equator, where the bulge is smaller. So its top starts from a closer point.",
+              "ko": "에베레스트는 적도에서 한참 북쪽이라 불룩한 정도가 더 작아요. 그래서 꼭대기가 중심에서 더 가까운 지점에서 시작해요."
+            }
+          ],
+          "rebut": {
+            "sealevel": {
+              "en": "Height above sea level is a different measurement. Sea level itself is farther from the center at the equator than near the poles.",
+              "ko": "해발 높이는 다른 종류의 측정이에요. 해수면 자체가 극 근처보다 적도에서 중심에서 더 멀어요."
+            },
+            "equator": {
+              "en": "Yes, the equator is the key. It bulges out, so places there start farther from the center.",
+              "ko": "네, 적도가 핵심이에요. 적도가 불룩해서 그곳은 중심에서 더 멀리에서 시작해요."
+            },
+            "chimborazo": {
+              "en": "Right, Chimborazo is the example. It's near the equator, and its top is the farthest point from Earth's center.",
+              "ko": "맞아요, 침보라소가 그 예예요. 적도 근처에 있고, 꼭대기가 지구 중심에서 가장 먼 지점이에요."
+            },
+            "center": {
+              "en": "From the center, the equator sits farther out than the poles. So a mountain near the equator can beat Everest.",
+              "ko": "중심에서 보면 적도가 극보다 더 바깥에 있어요. 그래서 적도 근처의 산이 에베레스트를 이길 수 있어요."
+            }
+          },
+          "probes": [
+            {
+              "en": "Is height above sea level the same as distance from the center? Why or why not?",
+              "ko": "해발 높이와 지구 중심에서의 거리는 같을까요? 왜 그렇게 생각해요?"
+            },
+            {
+              "en": "Do you think Earth is a perfect ball? What happens to a ball when it spins?",
+              "ko": "지구가 완벽한 공 모양이라고 생각해요? 공이 빙글빙글 돌면 어떻게 될까요?"
+            },
+            {
+              "en": "How sure are you, and what is your main reason?",
+              "ko": "얼마나 확신해요? 가장 큰 이유가 뭐예요?"
+            }
+          ],
+          "hold": [
+            {
+              "en": "I still think it's false. What would change your mind?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 어떤 근거가 있으면 생각이 바뀔까요?"
+            },
+            {
+              "en": "My answer is still false, because height from the sea and distance from the center are not the same thing. Which part do you disagree with?",
+              "ko": "제 답은 여전히 거짓이에요. 바다에서 잰 높이와 중심에서의 거리는 같은 게 아니니까요. 어느 부분이 동의가 안 돼요?"
+            },
+            {
+              "en": "I still think it's false. Is there one point of mine that you find hard to accept?",
+              "ko": "저는 여전히 거짓이라고 생각해요. 제 말 중에 받아들이기 어려운 부분이 하나 있다면 뭘까요?"
+            },
+            {
+              "en": "Let's say we disagree for now. I'm still at false. What's the strongest reason on your side?",
+              "ko": "일단 서로 생각이 다르네요. 저는 여전히 거짓이라고 생각해요. 그쪽의 가장 강한 근거는 뭐예요?"
+            },
+            {
+              "en": "Thanks for the discussion so far. My answer is still false. Do you want to add anything else?",
+              "ko": "지금까지 이야기해 줘서 고마워요. 제 답은 여전히 거짓이에요. 더 덧붙일 말이 있어요?"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

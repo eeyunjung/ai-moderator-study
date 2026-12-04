@@ -1,0 +1,20 @@
+{
+  "version": "gptprotocol-v3",
+  "claimPool": [
+    "F03",
+    "F10",
+    "F13"
+  ],
+  "defaults": {
+    "assignment": "balanced_between",
+    "rounds": 3,
+    "preSec": 180,
+    "postSec": 180,
+    "phase": "pilot"
+  },
+  "limits": {
+    "postSecMin": 120,
+    "postSecMax": 180
+  },
+  "minParticipantTurnsBeforeModerator": 3
+}
