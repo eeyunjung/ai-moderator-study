@@ -58,7 +58,7 @@ async function callOpenAI(env, params, messages) {
 }
 
 /** 한 번의 생성 요청(재시도 포함). 모든 시도를 기록하고, 첫 번째로 검증을 통과한 응답만 채택한다. */
-async function generate({ env, role, system, user, lang, allowedIds, transcriptText, params }) {
+export async function generate({ env, role, system, user, lang, allowedIds, transcriptText, params }) {
   const attempts = [];
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   for (let i = 0; i < controls.failure_policy.max_attempts; i++) {

@@ -16,3 +16,11 @@ Every request must carry the participant's Firebase login token (`Authorization:
 1. `npx wrangler deploy --env test` (works without any secret; calls fail with 401/500 until a key is set)
 2. `npx wrangler secret put OPENAI_API_KEY --env test`
 3. Build the site locally with `VITE_AI_PROXY_URL=<test worker url>` and run it on `localhost:4173`; temporarily set the data phase to `pilot` and open recruitment, run test chats, then delete the test participants and close recruitment again.
+
+
+## 서버 권위 Worker (rules.md 반영판)
+- 클라이언트는 `{role, round, lastSeq}`만 보냅니다. 조건·주장·입장·기록·프롬프트·모델은 Worker가 참가자 본인의 Firestore 기록에서 읽습니다.
+- 비밀: `npx wrangler secret put OPENAI_API_KEY` (필수), `npx wrangler secret put LOG_SIGNING_KEY` (선택: 생성 기록 서명). 명령어에 키를 쓰지 마세요.
+- 배포 전 점검: `node scripts/release-manifest.mjs && npm test && npx wrangler deploy --dry-run --env ""`.
+- 배포 순서: Worker 먼저(`npx wrangler deploy`), 그다음 secret, 그다음 호스팅(`npm run deploy`). 운영 배포는 연구자가 직접 합니다.
+- 응답 모델 ID는 `gpt-6.2-sol`로 시작해야 합니다(아니면 거절). 스냅샷 확인: `OPENAI_API_KEY=… node scripts/probe-model.mjs --yes`.

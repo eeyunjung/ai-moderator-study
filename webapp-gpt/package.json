@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "dev:scripted": "vite",
-    "build": "node scripts/check-content.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/release-manifest.mjs && node scripts/check-content.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "seed": "node scripts/seed.mjs",
     "deploy": "npm run build && npm run rules && npx firebase-tools deploy --only firestore:rules,hosting",
     "dev": "vite",
-    "rules": "node scripts/seed.mjs --account-only"
+    "rules": "node scripts/seed.mjs --account-only",
+    "eval:mock": "node scripts/eval-repeat.mjs --mock --reps 1 --limit 30",
+    "manifest": "node scripts/release-manifest.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

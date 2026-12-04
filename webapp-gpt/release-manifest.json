@@ -1,5 +1,5 @@
 {
-  "release_id": "834b3a668470e348",
+  "release_id": "904589f3b6260394",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -80,9 +80,9 @@
       }
     },
     "worker": {
-      "group_hash": "ae185fa0349e1f98f2dfa5aa40f4fccffa573ef5036769327a76c517daf62551",
+      "group_hash": "3ee8b0433367d41f1e059625167cf36f1dfad0a85887f5d04ecfcb06eecd3e1b",
       "files": {
-        "worker/index.js": "8808d31c1cd1246dc961380c393c4f8599f9620d754b83af22f2cb7ed81e520d",
+        "worker/index.js": "7905a35e0d296eba120ffb0d3f49947312580ea03a3072b7c3649c5f99d09491",
         "worker/firestore.js": "f681553a23a379fdf8faf589a7c52c08ccd76780d6a0419815e86053b3a38042",
         "worker/wrangler.toml": "24320f84f700a3b5730c369d43e3cbf23e030db6f2c66c6f987c7a741f9c9e08"
       }
@@ -151,7 +151,7 @@
       }
     }
   },
-  "commit_at_generation": "a5771f8899fff2a1949418c79c62e8a5edb3b0f8",
+  "commit_at_generation": "4c8abf2a95a9a00930a6f5dd65d1aec33915ddc6",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-04T15:32:42.230Z"
+  "generated_at": "2026-12-04T15:43:07.807Z"
 }

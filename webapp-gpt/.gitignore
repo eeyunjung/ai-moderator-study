@@ -6,3 +6,6 @@ ADMIN_LOGIN.txt
 .env
 .env.*
 !.env.example
+eval/results/
+exports/
+.vitest/
