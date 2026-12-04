@@ -61,6 +61,7 @@ export interface Participant {
   exitedEarly?: boolean;
   /** 접속 환경 (처음 접속 때 한 번) */
   device?: Record<string, unknown>;
+  /** [파일럿 전용] 이동 메뉴로 단계를 건너뛴 기록 (본 실험에서는 없어야 함) */ pilotJumped?: boolean;
   /** 동의 기록 (버전, 항목별 동의, 서명 이름) */ consent?: { version: string; adult: boolean; read: boolean; privacy: boolean; deception: boolean; quotes: boolean; signedName: string; lang: Lang };
   /** 같은 브라우저의 반복 참여를 묶는 임의 번호와 회차 */ personKey?: string; sessionNo?: number;
   /** 동의 화면에 머문 시간(ms) */ consentDwellMs?: number | null;
@@ -74,6 +75,8 @@ export interface PublicConfig {
 }
 
 export type Store = ReturnType<typeof createStore>;
+/** [파일럿 전용] 이동 대상: 인구통계, 안내, 라운드별 단계, 자유 응답, 설명 화면 */
+export type PilotTarget = 'demographics' | 'instructions' | `r${number}-${'new' | 'discuss' | 'final' | 'public' | 'reveal' | 'survey'}` | 'comment' | 'debrief';
 
 /** 선택까지 걸린 시간 */
 const judgTiming = () => {
@@ -162,6 +165,36 @@ export function createStore() {
         ...returning(),
         consentDwellMs: clock.elapsed() ?? null,
       });
+    },
+
+    /**
+     * [파일럿 전용 — 본 실험 전에 이 함수와 PilotMenu.tsx, Study.tsx의 PilotMenu 한 줄을 지운다]
+     * 원하는 단계로 이동한다. 건너뛴 단계에는 임의의 응답(처음 True/70%, 나중 False/60%)을 채우고 pilotJumped 표시를 남긴다.
+     */
+    async pilotJump(target: PilotTarget) {
+      let cur = (await getDocFromServer(me())).data() as Participant;
+      if (target === 'demographics' || target === 'instructions') return this.update({ status: target, pilotJumped: true });
+      if (target === 'comment' || target === 'debrief') return this.update({ status: target, pilotJumped: true });
+      if (!cur.conditionOrder) { await this.start(); cur = (await getDocFromServer(me())).data() as Participant; }
+      const m = /^r(\d+)-(\w+)$/.exec(target)!;
+      const r = Number(m[1]);
+      const step = m[2];
+      const now = Date.now();
+      const path = `trials.t${r}`;
+      if (step === 'new') return this.update({ status: 'rounds', round: r, [path]: deleteField(), pilotJumped: true });
+      const initial = { answer: 'true' as Side, confidence: 70, at: now };
+      const trial: Record<string, unknown> = { claimId: cur.claimIds![r], condition: cur.conditionOrder![r], startedAt: now, initial, step };
+      if (step !== 'discuss') {
+        trial.discussionOpenedAt = now - (cur.preSec! + cur.postSec!) * 1000;
+        trial.moderatorAt = now - cur.postSec! * 1000;
+        trial.discussEndAt = now;
+      }
+      if (['public', 'reveal', 'survey'].includes(step)) {
+        const final = { answer: 'false' as Side, confidence: 60, at: now };
+        trial.final = final; trial.scores = scoreTrial(initial, final);
+      }
+      if (['reveal', 'survey'].includes(step)) trial.public = { answer: 'false', debaterAnswer: 'false', at: now };
+      return this.update({ status: 'rounds', round: r, [path]: trial, pilotJumped: true });
     },
 
     /** 화면별 머문 시간 기록 (실패해도 연구 진행에는 영향 없다) */

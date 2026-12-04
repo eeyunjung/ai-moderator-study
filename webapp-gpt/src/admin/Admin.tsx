@@ -21,7 +21,9 @@ const ASSIGNMENT_LABEL: Record<Assignment, string> = {
 
 function save(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }));
-  Object.assign(document.createElement('a'), { href: url, download: `${name}_${new Date().toISOString().slice(0, 10)}` }).click();
+  const dot = name.lastIndexOf('.');
+  const file = `${name.slice(0, dot)}_${new Date().toISOString().slice(0, 10)}${name.slice(dot)}`; // 날짜는 확장자 앞에
+  Object.assign(document.createElement('a'), { href: url, download: file }).click();
   URL.revokeObjectURL(url);
 }
 const downloadCsv = (name: string, rows: Record<string, unknown>[]) => save(`${name}.csv`, toCsv(rows), 'text/csv;charset=utf-8');
@@ -54,6 +56,7 @@ function Dashboard() {
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [draft, setDraft] = useState<PublicConfig | null>(null);
   const [filter, setFilter] = useState<'all' | DataPhase>('all');
+  const [noJump, setNoJump] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const [viewing, setViewing] = useState<string | null>(null);
@@ -79,7 +82,7 @@ function Dashboard() {
     current: (people ?? []).filter((p) => p.phase && p.protocolVersion === study.version),
     legacy: (people ?? []).filter((p) => !(p.phase && p.protocolVersion === study.version)),
   }), [people]);
-  const scoped = current.filter((p) => filter === 'all' || p.phase === filter);
+  const scoped = current.filter((p) => (filter === 'all' || p.phase === filter) && !(noJump && p.pilotJumped));
   // 철회한 참가자의 응답은 분석 자료에서 제외한다.
   const usable = scoped.filter((p) => p.status !== 'withdrawn');
 
@@ -150,7 +153,7 @@ function Dashboard() {
           <p className="muted">설정은 새로 시작하는 참가자부터 적용되고, 이미 배정된 참가자는 처음 설정을 유지합니다. 데이터에 설정이 함께 기록됩니다.</p>
           <div className="row">
             <Button secondary={draft.studyOpen} onClick={async () => {
-              if (!draft.studyOpen && draft.phase === 'main' && !confirm('본 실험 데이터로 모집을 엽니다. IRB 승인과 자료 검토가 끝났는지 확인하세요.')) return;
+              if (!draft.studyOpen && draft.phase === 'main' && !confirm(`본 실험 데이터로 모집을 엽니다. IRB 승인과 자료 검토가 끝났는지 확인하세요.\n(기존 pilot 기록 ${current.filter((p) => p.phase === 'pilot').length}건은 그대로 보존되고 main과 구분되어 저장됩니다.)`)) return;
               set({ studyOpen: !draft.studyOpen });
             }}>{draft.studyOpen ? '모집 닫기(저장 필요)' : '모집 열기(저장 필요)'}</Button>
             <Button disabled={!dirty && !saved && JSON.stringify([draft.researcher, draft.contact, draft.irb, draft.retention, draft.compensation]) === JSON.stringify([config.researcher, config.contact, config.irb, config.retention, config.compensation])} onClick={saveConfig}>설정 저장</Button>
@@ -171,11 +174,14 @@ function Dashboard() {
 
         <Card wide>
           <h2>진행 현황</h2>
+          <p><b>지금 모집 중인 데이터 구분: {config.phase}</b> ({config.studyOpen ? '모집 열림' : '모집 닫힘'}) — 새 참가자는 이 구분으로 저장됩니다.</p>
+          <p className="muted">저장된 기록: pilot {current.filter((p) => p.phase === 'pilot').length}명 · main {current.filter((p) => p.phase === 'main').length}명. 두 구분은 같은 DB에 따로 표시되어 저장되며, 구분을 바꿔도 이미 쌓인 기록은 지워지지 않습니다. 아래 “보기”와 내보내기 파일 이름(trials_pilot, trials_main 등)으로 구분해서 받으세요.</p>
           <label className="field">보기
             <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
               <option value="all">전체 (pilot + main)</option><option value="pilot">pilot만</option><option value="main">main만</option>
             </select>
           </label>
+          <label className="agree" style={{ margin: '8px 0' }}><input type="checkbox" checked={noJump} onChange={(e) => setNoJump(e.target.checked)} /><span>파일럿 이동 메뉴로 단계를 건너뛴 기록 제외 ({current.filter((p) => p.pilotJumped).length}명)</span></label>
           <p>참가 {scoped.length}명 · 배정 {scoped.filter((p) => p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
           <table>
             <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>토론 후 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
@@ -233,11 +239,11 @@ function Dashboard() {
           <h2>내보내기</h2>
           <p className="muted">위의 “보기” 선택(전체/pilot/main)을 따릅니다. 철회한 데이터는 제외됩니다. 전체 백업은 모든 기록을 그대로 담습니다.</p>
           <div className="row">
-            <Button onClick={() => downloadCsv('trials', trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
-            <Button onClick={() => downloadCsv('messages', messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
-            <Button onClick={() => downloadCsv('participants', participantRows(usable))}>참가자·인구통계 (CSV)</Button>
-            <Button secondary onClick={() => downloadCsv('condition_comparison', comparisonRows(usable))}>조건 비교 요약 (CSV)</Button>
-            <Button secondary onClick={() => save('backup.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
+            <Button onClick={() => downloadCsv(`trials_${filter}`, trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
+            <Button onClick={() => downloadCsv(`messages_${filter}`, messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
+            <Button onClick={() => downloadCsv(`participants_${filter}`, participantRows(usable))}>참가자·인구통계 (CSV)</Button>
+            <Button secondary onClick={() => downloadCsv(`condition_comparison_${filter}`, comparisonRows(usable))}>조건 비교 요약 (CSV)</Button>
+            <Button secondary onClick={() => save('backup_all.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
           </div>
         </Card>
       </main>

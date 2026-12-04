@@ -3,6 +3,7 @@ import { onSnapshot } from 'firebase/firestore';
 import { stanceOf } from './stance';
 import { createStore, type Participant, type PublicConfig } from './data';
 import { Discussion } from './Discussion';
+import { PilotMenu } from './PilotMenu';
 import { clock } from './clock';
 import * as S from './screens';
 import { Button, Card } from './ui';
@@ -85,6 +86,7 @@ export default function Study() {
         <span>{total}</span>
         {canLeave ? <button type="button" className="link" onClick={() => setLeaving(true)}>{L('Leave study', '연구 나가기')}</button> : <span />}
       </header>
+      {config?.phase === 'pilot' && p !== undefined && <PilotMenu store={store} p={p} />}
       <main>
         {leaving && (
           <Card>

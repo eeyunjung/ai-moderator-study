@@ -145,7 +145,7 @@ export function participantRows(ps: Row[]) {
     device_user_agent: String(p.device?.userAgent ?? ''),
     // 단계별 머문 시간(초)
     ...Object.fromEntries(['demographics', 'instructions', 'comment', 'debrief'].map((n) => [`screen_${n}_dwell_s`, screenStats(p, `${n}-`, true).dwell_s])),
-    person_key: p.personKey ?? '', session_no: p.sessionNo ?? '',
+    pilot_jumped: !!p.pilotJumped, person_key: p.personKey ?? '', session_no: p.sessionNo ?? '',
     screen_consent_dwell_s: p.consentDwellMs ? +(p.consentDwellMs / 1000).toFixed(1) : '',
     session_total_min: (() => {
       const e = Object.values(p.screenLog ?? {});
