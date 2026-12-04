@@ -1,4 +1,5 @@
 // 공통 화면 부품
+import { clock } from './clock';
 import { useId, useState, type ReactNode } from 'react';
 import { useLang } from '../lang';
 
@@ -52,7 +53,7 @@ export function Choices<T extends string>({ label, options, value, onChange }: {
       <legend>{label}</legend>
       {options.map(([v, text]) => (
         <label key={v} className={value === v ? 'on' : ''}>
-          <input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} />
+          <input type="radio" name={name} checked={value === v} onChange={() => { clock.touch(); onChange(v); }} />
           {text}
         </label>
       ))}
@@ -71,7 +72,7 @@ export function Scale({ label, value, onChange, low, high }: { label: string; va
       <div className="points">
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
           <label key={n} className={value === n ? 'on' : ''}>
-            <input type="radio" name={name} checked={value === n} onChange={() => onChange(n)} />
+            <input type="radio" name={name} checked={value === n} onChange={() => { clock.touch(); onChange(n); }} />
             {n}
           </label>
         ))}
@@ -89,11 +90,15 @@ export function ConfidencePicker({ value, onChange }: { value?: number; onChange
   const id = useId();
   const touched = value !== undefined;
   const shown = value ?? 50;
-  const read = (e: { currentTarget: HTMLInputElement }) => onChange(Number(e.currentTarget.value));
+  const read = (e: { currentTarget: HTMLInputElement }) => { const v = Number(e.currentTarget.value); if (v !== value) clock.touch(); onChange(v); };
   return (
     <fieldset className="confidence">
       <legend id={`${id}-l`}>{L('What is the probability that your answer is correct?', '자신의 답변이 정답일 확률은 몇 퍼센트라고 생각하시나요?')}</legend>
-      <p className="muted">{L('50% = you think both answers are equally likely to be correct. 100% = you are completely sure your answer is correct.', '50% = 두 답변이 정답일 가능성이 같다고 생각함. 100% = 내 답변이 정답이라고 완전히 확신함.')}</p>
+      <ul className="muted confidence-guide">
+        <li>{L('100%: you are completely sure your answer is correct', '100%: 내 답변이 정답이라고 완전히 확신함')}</li>
+        <li>{L('50%: you are half-and-half, a moderate level of confidence', '50%: 반신반의함, 보통 수준의 확신')}</li>
+        <li>{L('0%: you are completely guessing', '0%: 완전히 추측함')}</li>
+      </ul>
       <div className={`slider ${touched ? 'touched' : ''}`}>
         <output className="slider-value" htmlFor={id}>{touched ? `${shown}%` : L('Drag to choose', '드래그해서 선택')}</output>
         <input

@@ -9,45 +9,89 @@ import measures from '../../content/measures.json';
 type Item = { id: string; text: string; textKo?: string; reverse?: boolean; dimension?: string };
 const claimText = (c: Awaited<ReturnType<Store['claim']>>, lang: Lang) => localize(c, lang).text;
 
+export const CONSENT_VERSION = 'irb-consent-v1';
+
+/** 연구 참여 설명문 → 동의서(연령, 참여, 개인정보, 부분 비공개, 인용, 서명) 순서로 받는다. 연구자·연락처·IRB 번호는 어드민 설정을 쓴다. */
 export function Consent({ store, config }: { store: Store; config: PublicConfig }) {
   const { L, lang } = useLang();
-  const [adult, setAdult] = useState(false);
-  const [agree, setAgree] = useState(false);
+  const [step, setStep] = useState(0);
+  const [c, setC] = useState({ adult: false, read: false, privacy: false, deception: false, quotes: false });
+  const [name, setName] = useState('');
+  const set = (k: keyof typeof c) => (e: { target: { checked: boolean } }) => setC({ ...c, [k]: e.target.checked });
   if (!config.studyOpen)
     return <Card><h1>{L('This study is not open yet', '아직 모집 중이 아닙니다')}</h1><p>{L('Please check back later or contact the researcher who sent you this link.', '나중에 다시 확인하시거나, 이 링크를 보낸 연구자에게 문의해 주세요.')}</p></Card>;
   const minutes = Math.round((config.rounds * (config.preSec + config.postSec)) / 60 + 8 + config.rounds * 3);
+  const ready = c.adult && c.read && c.privacy && c.deception && name.trim().length >= 2;
+  const today = new Date().toLocaleDateString(lang === 'ko' ? 'ko-KR' : 'en-GB');
+
+  if (step === 0) return (
+    <Card>
+      <p className="eyebrow">{L('Research participation information (1 / 2)', '연구 참여 설명문 (1 / 2)')}</p>
+      <h1>{L('Online discussion study', '온라인 토론 연구')}</h1>
+      <p className="lead">{L('You are invited to a research study about how people discuss scientific claims in an online chat. Please read this page carefully. Taking part is your choice.', '온라인 채팅으로 과학적 주장을 토론하는 방식에 관한 연구에 초대합니다. 아래 내용을 잘 읽어 보세요. 참여 여부는 본인이 결정합니다.')}</p>
+
+      <h2>{L('Who is running this study', '연구 담당')}</h2>
+      <p>
+        {L('Research team: KAIST Research Methods course, Yoonjung Lee and Anna’s team', '연구팀: KAIST 연구방법론 수업, 이윤정·Anna 팀')}<br />
+        {config.researcher && <>{L('Researcher', '연구자')}: {config.researcher}<br /></>}
+        {config.contact && <>{L('Contact', '연락처')}: {config.contact}<br /></>}
+        {config.irb && <>{L('Ethics review (IRB) approval no.', '연구윤리심의(IRB) 승인번호')}: {config.irb}</>}
+      </p>
+
+      <h2>{L('Purpose and procedure', '연구 목적과 진행')}</h2>
+      <Bullets items={[
+        L('The study looks at how people reason about scientific claims in a text discussion.', '이 연구는 텍스트 토론에서 사람들이 과학적 주장을 어떻게 판단하는지 알아봅니다.'),
+        L(`You will judge ${config.rounds} scientific claim${config.rounds > 1 ? 's' : ''} (true or false, and how sure you are), discuss each one by typing in a chat, judge again, and answer short questions.`, `과학적 주장 ${config.rounds}개에 대해 참/거짓과 확신 정도를 답하고, 채팅으로 글을 입력해 토론한 뒤 다시 판단하고 짧은 질문에 답합니다.`),
+        L(<>It takes about <b>{minutes} minutes</b>. Please use a computer and finish in one sitting.</>, <>약 <b>{minutes}분</b>이 걸립니다. 컴퓨터로 한 번에 끝까지 진행해 주세요.</>),
+        L('The chat includes an AI moderator.', '채팅에는 AI 중재자가 있습니다.'),
+      ]} />
+
+      <h2>{L('Some information is explained afterwards', '일부 내용은 끝난 뒤에 설명합니다')}</h2>
+      <p>{L('To keep the study valid, some details, such as who or what you are talking to and what the moderator’s role is, cannot be fully explained in advance. Everything is explained when you finish. After that explanation you can choose to have your data deleted.', '연구의 타당성을 위해, 대화 상대가 누구인지, 중재자의 역할이 무엇인지 같은 일부 내용은 미리 모두 알려 드리지 못합니다. 모두 끝난 뒤 전부 설명해 드리며, 그 설명을 들은 뒤 데이터 삭제를 선택할 수 있습니다.')}</p>
+
+      <h2>{L('Risks, benefits and compensation', '위험, 이익, 보상')}</h2>
+      <p>{L('The risk is no more than in everyday online conversation (some people find disagreement or time pressure mildly uncomfortable). There is no direct benefit to you.', '위험은 일상의 온라인 대화 수준을 넘지 않습니다(의견이 다르거나 시간이 정해져 있어 조금 불편할 수 있습니다). 참가자에게 직접적인 이익은 없습니다.')} {config.compensation && <>{L('Compensation', '보상')}: {config.compensation}</>}</p>
+
+      <h2>{L('Voluntary participation', '자발적 참여')}</h2>
+      <p>{L('Taking part is voluntary. You may refuse, or stop at any time with “Leave study”, with no penalty. After the explanation at the end you can choose whether your data is deleted. Because no participant code is shown, deletion is only possible on that screen.', '참여는 자발적입니다. 거부하거나 “연구 나가기”로 언제든 그만둘 수 있고 불이익은 없습니다. 끝난 뒤 설명 화면에서 데이터를 삭제할지 선택할 수 있습니다. 참가자 코드를 보여 드리지 않으므로, 삭제는 그 화면에서만 가능합니다.')}</p>
+
+      <h2>{L('Personal information we collect', '수집하는 개인정보')}</h2>
+      <table className="consent-table">
+        <tbody>
+          <tr><th>{L('Items', '수집 항목')}</th><td>{L('Name (for the signature and research records; removed from analysis files), age, gender, education, field of study, experience with AI, comfort with the study language; your answers, confidence ratings and the messages you type in the chat; response times and typing behaviour (counts and timing only, not text you deleted); device and browser information (screen size, language, time zone). IP addresses are not collected.', '이름(서명·연구 기록용이며 분석 파일에서는 제외), 나이, 성별, 학력, 전공, AI 사용 경험, 연구 언어 편안함, 응답·확신도, 채팅에 입력한 메시지, 응답에 걸린 시간과 입력 행동(횟수·시간만 기록하고 지운 글의 내용은 저장하지 않음), 기기·브라우저 정보(화면 크기, 언어, 시간대). IP 주소는 수집하지 않습니다.')}</td></tr>
+          <tr><th>{L('Purpose', '이용 목적')}</th><td>{L('Research analysis and reporting only.', '연구 분석과 연구 결과 보고에만 사용합니다.')}</td></tr>
+          <tr><th>{L('Retention', '보유 기간')}</th><td>{config.retention || L('Until the research ends, then deleted.', '연구가 끝날 때까지 보관한 뒤 파기합니다.')}</td></tr>
+          <tr><th>{L('Storage and sharing', '저장과 제공')}</th><td>{L('Stored on Google Firebase servers in Seoul. Not shared with third parties and not sent to any outside AI service. Results are reported only in aggregate or anonymously.', 'Google Firebase 서울 서버에 저장됩니다. 제3자에게 제공하지 않으며 외부 AI 서비스로 전송하지 않습니다. 결과는 통계나 익명으로만 보고합니다.')}</td></tr>
+          <tr><th>{L('Right to refuse', '동의 거부')}</th><td>{L('You may refuse to consent. You then cannot take part, and nothing else happens to you.', '동의를 거부할 수 있으며, 이 경우 참여할 수 없을 뿐 다른 불이익은 없습니다.')}</td></tr>
+        </tbody>
+      </table>
+      <p className="muted">{L('Do not write names or contact details in the chat. No audio or video is recorded.', '채팅에 이름이나 연락처를 쓰지 마세요. 음성이나 영상은 녹음·녹화하지 않습니다.')}</p>
+
+      <div className="start-row"><Button onClick={() => { setStep(1); window.scrollTo(0, 0); }}>{L('I have read this. Continue', '읽었습니다. 계속')} <Icon name="arrow" /></Button></div>
+    </Card>
+  );
+
   return (
     <Card>
-      <p className="eyebrow">{L('Research study', '연구 참여')}</p>
-      <h1>{L('Online discussion study', '온라인 토론 연구')}</h1>
-      <p className="lead">{L('You are invited to a research study about how people discuss scientific claims in an online chat with another participant and an AI moderator.', '다른 참가자 및 AI 중재자와 온라인 채팅으로 과학적 주장을 토론하는 방식에 관한 연구에 초대합니다.')}</p>
-      <h2>{L('What you will do', '진행 내용')}</h2>
-      <Bullets items={[
-        L('Say whether a scientific claim is true or false, and how sure you are.', '과학적 주장이 참인지 거짓인지, 얼마나 확신하는지 답합니다.'),
-        L(<>Discuss the claim <b>by typing in a chat</b> with another participant. An AI moderator is also in the chat.</>, <>다른 참가자와 <b>채팅으로 글을 입력해</b> 그 주장을 토론합니다. 채팅에는 AI 중재자도 있습니다.</>),
-        L('Answer short questions about your experience.', '경험에 관한 짧은 질문에 답합니다.'),
-      ]} />
-      <h2>{L('Good to know', '알아두세요')}</h2>
-      <ul>
-        <li>{L(<>It takes about <b>{minutes} minutes</b>. Please use a computer and finish in one sitting.</>, <>약 <b>{minutes}분</b>이 걸립니다. 컴퓨터로 한 번에 끝까지 진행해 주세요.</>)}</li>
-        <li>{L('Your answers and the messages you type are saved as text and used for research. No audio or video is recorded.', '답변과 입력한 메시지는 텍스트로 저장되어 연구에 사용됩니다. 음성이나 영상은 녹음·녹화하지 않습니다.')}</li>
-        <li>{L('Keep names and contact details out of the chat.', '채팅에 이름이나 연락처를 쓰지 마세요.')}</li>
-        <li>{L('Some details of the study are explained at the end, once you have finished.', '연구의 일부 내용은 모두 끝난 뒤에 설명해 드립니다.')}</li>
-        <li>{L('Taking part is voluntary. You may leave at any time using “Leave study”, and you may ask for your data to be deleted at the end.', '참여는 자발적입니다. 언제든 “연구 나가기”로 그만둘 수 있고, 끝난 뒤 데이터 삭제를 요청할 수 있습니다.')}</li>
-        <li>{L('The study involves no more than minimal risk.', '이 연구의 위험은 최소 수준을 넘지 않습니다.')}</li>
-      </ul>
-      {(config.researcher || config.contact || config.irb) && (
-        <p className="muted">
-          {config.researcher && <>{L('Researcher', '연구자')}: {config.researcher}<br /></>}
-          {config.contact && <>{L('Contact', '연락처')}: {config.contact}<br /></>}
-          {config.irb && <>{L('Ethics approval', '연구윤리 승인')}: {config.irb}</>}
-        </p>
-      )}
-      <label className="agree"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>{L('I am 19 years of age or older.', '저는 만 19세 이상입니다.')}</span></label>
-      <label className="agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{L('I have read the information above and agree to take part.', '위 내용을 읽었고 참여에 동의합니다.')}</span></label>
+      <p className="eyebrow">{L('Consent form (2 / 2)', '동의서 (2 / 2)')}</p>
+      <h1>{L('Consent and pledge', '동의서와 서약')}</h1>
+      <label className="agree"><input type="checkbox" checked={c.adult} onChange={set('adult')} /><span>{L('(Required) I am 19 years of age or older.', '(필수) 저는 만 19세 이상입니다.')}</span></label>
+      <label className="agree"><input type="checkbox" checked={c.read} onChange={set('read')} /><span>{L('(Required) I have read the information on the previous page, had the chance to ask questions, and I agree to take part of my own free will.', '(필수) 이전 페이지의 설명문을 읽었고 질문할 기회가 있었으며, 자발적으로 연구에 참여하는 것에 동의합니다.')}</span></label>
+      <label className="agree"><input type="checkbox" checked={c.privacy} onChange={set('privacy')} /><span>{L('(Required) I agree to the collection and use of my personal information as described (items, purpose, retention, storage).', '(필수) 위에 안내된 개인정보(수집 항목, 이용 목적, 보유 기간, 저장)의 수집·이용에 동의합니다.')}</span></label>
+      <label className="agree"><input type="checkbox" checked={c.deception} onChange={set('deception')} /><span>{L('(Required) I understand that some details of the study are explained only after I finish, and that I can then choose to delete my data.', '(필수) 연구의 일부 내용이 끝난 뒤에 설명되며, 그때 데이터 삭제를 선택할 수 있다는 점을 이해합니다.')}</span></label>
+      <label className="agree"><input type="checkbox" checked={c.quotes} onChange={set('quotes')} /><span>{L('(Optional) Anonymized parts of my chat may be quoted in reports or presentations.', '(선택) 익명 처리된 채팅 내용 일부를 보고서나 발표에서 인용하는 것에 동의합니다.')}</span></label>
+
+      <h2>{L('Pledge and signature', '서약과 서명')}</h2>
+      <p>{L('I will answer the questions in this study honestly and alone, without outside help, and I will not share the content of this study with others while it is running.', '저는 이 연구의 질문에 외부의 도움 없이 혼자 성실하게 답하고, 연구가 진행되는 동안 연구 내용을 다른 사람에게 알리지 않겠습니다.')}</p>
+      <label className="field">{L('Type your full name as your signature', '서명으로 성명을 입력하세요')}
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+      </label>
+      <p className="muted">{L('Date', '날짜')}: {today}</p>
+
       <div className="start-row">
-        <Button disabled={!adult || !agree} onClick={() => store.join(config, lang)}>{L('Start the study', '연구 시작')} <Icon name="arrow" /></Button>
-        <span className="muted">{adult && agree ? '' : L('Tick both boxes to start.', '시작하려면 두 항목에 모두 체크하세요.')}</span>
+        <button type="button" className="secondary" onClick={() => { setStep(0); window.scrollTo(0, 0); }}>{L('Back', '이전')}</button>
+        <Button disabled={!ready} onClick={() => store.join(config, lang, { version: CONSENT_VERSION, ...c, signedName: name.trim() })}>{L('Agree and start', '동의하고 시작')} <Icon name="arrow" /></Button>
+        <span className="muted">{ready ? '' : L('Tick the required boxes and sign to start.', '필수 항목에 체크하고 서명하면 시작할 수 있습니다.')}</span>
       </div>
     </Card>
   );
@@ -95,7 +139,7 @@ export function JudgmentForm({ claim, kind, onSubmit }: { claim: string; kind: '
       <h1 className="claim">{claim}</h1>
       <Choices label={L('If you had to choose, is this claim true or false?', '반드시 하나를 선택해야 한다면, 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
       <ConfidencePicker value={confidence} onChange={setConfidence} />
-      <p className="muted">{initial ? L('Even at 50% you must pick True or False. You will discuss this claim next.', '확신도가 50%여도 참 또는 거짓 중 하나를 꼭 골라야 해요. 다음에 이 주장을 토론합니다.') : L('You may keep your first answer or change it. Even at 50% you must pick True or False.', '처음 답을 유지해도, 바꿔도 괜찮아요. 확신도가 50%여도 참 또는 거짓 중 하나를 꼭 골라야 해요.')}</p>
+      {!initial && <p className="muted">{L('You may keep your first answer or change it.', '처음 답을 유지해도, 바꿔도 괜찮아요.')}</p>}
       <Button disabled={!value || confidence === undefined} onClick={() => onSubmit(value!, confidence!)}>{L('Continue', '계속')}</Button>
     </>
   );
@@ -165,15 +209,16 @@ const GENDERS: [string, string, string][] = [['man', 'Male', '남'], ['woman', '
 const EDUCATION: [string, string, string][] = [['highschool', 'High school or less', '고등학교 이하'], ['college', 'Some college / associate', '대학 재학·전문학사'], ['bachelor', "Bachelor's degree", '학사'], ['graduate', 'Graduate degree', '석사 이상'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 /** AI 사용 빈도 (의견을 정리할 때 / 토론할 때) */
-const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely', '드물게'], ['sometimes', 'Sometimes', '가끔'], ['often', 'Often', '자주'], ['very_often', 'Very often', '매우 자주']];
+const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
 const AGES = Array.from({ length: 81 }, (_, i) => 19 + i); // 19–99
 
 /** 목록에서 하나를 고르는 질문 (드롭다운) */
-function ListQuestion({ label, value, onChange, options, placeholder }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; placeholder: string }) {
+function ListQuestion({ label, hint, value, onChange, options, placeholder }: { label: string; hint?: string; value: string; onChange: (v: string) => void; options: [string, string][]; placeholder: string }) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
+      {hint && <p className="muted" style={{ margin: '0 0 6px' }}>{hint}</p>}
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{placeholder}</option>
         {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
@@ -206,15 +251,17 @@ export function DemographicsForm({ store }: { store: Store }) {
       <h1>{L('A few questions about you', '먼저 간단한 질문')}</h1>
       <p className="muted">{L('Asked once, before the study starts. Choose one from each list. Your name is anonymized: it is kept apart from the data files used for analysis.', '시작 전에 한 번만 묻습니다. 각 목록에서 하나를 고르세요. 이름은 익명 처리되어 분석용 데이터 파일에는 포함되지 않습니다.')}</p>
       <div className="field">
-        <label htmlFor="demo-name">name (will be anonymized)</label>
+        <label htmlFor="demo-name">{L('Name (will be anonymized)', '이름 (익명 처리됩니다)')}</label>
         <input id="demo-name" value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />
       </div>
-      <ListQuestion label={L('Age', '나이')} value={age} onChange={setAge} placeholder={pick} options={AGES.map((n) => [String(n), String(n)] as [string, string])} />
+      <ListQuestion label={L('Age', '나이 (만 나이)')} value={age} onChange={setAge} placeholder={pick} options={AGES.map((n) => [String(n), String(n)] as [string, string])} />
       <ListQuestion label={L('Gender', '성별')} value={gender} onChange={setGender} placeholder={pick} options={opts(GENDERS)} />
       <ListQuestion label={L('Highest education', '최종 학력')} value={education} onChange={setEducation} placeholder={pick} options={opts(EDUCATION)} />
       <ListQuestion label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} placeholder={pick} options={opts(FIELDS)} />
-      <ListQuestion label="ai usage for opinion reasoning" value={aiOpinion} onChange={setAiOpinion} placeholder={pick} options={opts(AI_FREQ)} />
-      <ListQuestion label="ai usage for discussion" value={aiDiscussion} onChange={setAiDiscussion} placeholder={pick} options={opts(AI_FREQ)} />
+      <ListQuestion label={L('How often do you use an AI chatbot (such as ChatGPT) to work out or check your own opinion on a topic?', '어떤 주제에 대한 내 의견을 정리하거나 확인할 때, ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')}
+        hint={L('For example: asking AI whether your view is right, or asking it to help explain your reasons.', '예: 내 생각이 맞는지 AI에게 물어보거나, 내 의견의 이유를 정리하는 데 도움을 받는 경우')} value={aiOpinion} onChange={setAiOpinion} placeholder={pick} options={opts(AI_FREQ)} />
+      <ListQuestion label={L('How often do you use an AI chatbot to prepare for or take part in a discussion or debate?', '토론이나 논쟁을 준비하거나 참여할 때, AI 챗봇을 얼마나 자주 사용하나요?')}
+        hint={L('For example: asking AI for arguments and counterarguments, or asking what to say in an argument.', '예: AI에게 근거와 반론을 물어보거나, 논쟁에서 무슨 말을 할지 도움을 받는 경우')} value={aiDiscussion} onChange={setAiDiscussion} placeholder={pick} options={opts(AI_FREQ)} />
       <Scale label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort}
         low={L('Not at all comfortable', '전혀 편하지 않다')} high={L('Very comfortable', '매우 편하다')} />
       <Button disabled={!complete}
@@ -368,6 +415,9 @@ export function Done({ store, p }: { store: Store; p: Participant }) {
         ))}
       </ul>
       <p className="muted">{L('You may close this window.', '이 창을 닫으셔도 됩니다.')}</p>
+      <div className="row">
+        <button type="button" className="secondary" onClick={() => { location.href = `${location.pathname}?new=1`; }}>{L('Take part again', '다시 참여하기')}</button>
+      </div>
     </Card>
   );
 }

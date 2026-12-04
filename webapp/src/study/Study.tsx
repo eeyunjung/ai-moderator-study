@@ -3,6 +3,7 @@ import { onSnapshot } from 'firebase/firestore';
 import { stanceOf } from './stance';
 import { createStore, type Participant, type PublicConfig } from './data';
 import { Discussion } from './Discussion';
+import { clock } from './clock';
 import * as S from './screens';
 import { Button, Card } from './ui';
 import { LangToggle, useLang } from '../lang';
@@ -20,7 +21,10 @@ export default function Study() {
     let stop = () => {};
     let cancelled = false;
     (async () => {
-      await store.signIn();
+      // ?new=1 로 열면 이 기기의 이전 참가와 분리해 새 참가자로 시작한다 (같은 사람이 여러 번 참여하는 경우).
+      const fresh = new URLSearchParams(location.search).has('new');
+      await store.signIn(fresh);
+      if (fresh) history.replaceState(null, '', location.pathname);
       const cfg = await store.publicConfig();
       if (cancelled) return;
       setConfig(cfg);
@@ -35,6 +39,17 @@ export default function Study() {
   const trial = p?.trials?.[`t${p.round}`];
   const screen = p ? `${p.status}-${p.round}-${trial?.step ?? 'new'}` : 'consent';
   useEffect(() => { window.scrollTo(0, 0); setLeaving(false); }, [screen]);
+  // 화면이 바뀔 때 이전 화면에 머문 시간을 기록한다. 로딩 중 화면은 건너뛴다.
+  useEffect(() => {
+    if (p === undefined || !config) return;
+    const prev = clock.enter(screen);
+    if (prev && p) void store.logScreen(prev);
+  }, [screen, p === undefined || !config]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const flush = () => { const s = clock.snapshot(); if (s && p) void store.logScreen(s); };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, [p, store]);
 
   let body;
   if (error) body = <Card><h1>{L('Something went wrong', '문제가 생겼습니다')}</h1><p>{L('Please check your connection and reload the page.', '연결을 확인하고 페이지를 새로고침해 주세요.')}</p></Card>;

@@ -5,13 +5,17 @@ import {
   serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { connect } from '../firebase';
+import { clock, type ScreenSnap } from './clock';
 import { expectedOrder, scoreTrial, type TrialScores, type Assignment, type Claim, type Condition, type DataPhase, type Lang, type Msg, type Phase, type Side } from '../logic';
 import measures from '../../content/measures.json';
 import study from '../../content/study.json';
 
 export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
 export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
-export interface Judgment { answer: Side; confidence: number; at: number }
+export interface Judgment { answer: Side; confidence: number; at: number;
+  /** 화면이 뜬 뒤 제출까지 걸린 시간(ms) */ rtMs?: number;
+  /** 화면이 뜬 뒤 첫 조작까지 걸린 시간(ms) */ firstTouchMs?: number;
+  /** 조작 횟수 */ touches?: number }
 /** name은 연구 기록용으로만 저장하고 내보내는 데이터 파일(CSV)에는 넣지 않는다(익명 처리). */
 export interface Demographics { name: string; age: number; gender: string; education: string; field: string; aiOpinionReasoning: string; aiDiscussion: string; languageComfort: number }
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; /** 이전 버전 기록에만 있음 */ manipulationCheck?: string }
@@ -23,12 +27,13 @@ export interface Trial {
   initial: Judgment;
   final?: Judgment;
   /** 공개 답변(True/False). 토론자의 공개 답변은 토론자의 입장(참가자의 처음 판단과 반대)이다. */
-  public?: { answer: Side; debaterAnswer: Side; at: number };
+  public?: { answer: Side; debaterAnswer: Side; at: number; rtMs?: number; firstTouchMs?: number; touches?: number };
   /** 토론 전·후 비공개 판단에서 자동 산출한 점수 */
   scores?: TrialScores;
   survey?: SurveyAnswers;
   /** 시간이 끝났을 때 쓰다 만 글 (잃지 않도록 보관) */
   unsentDraft?: string;
+  /** 이 라운드의 화면별 측정값은 participant.screenLog 에 있다 */
   moderatorForced?: boolean;
   discussionOpenedAt?: number;
   moderatorAt?: number;
@@ -54,14 +59,48 @@ export interface Participant {
   demographics?: Demographics;
   comment?: string;
   exitedEarly?: boolean;
+  /** 접속 환경 (처음 접속 때 한 번) */
+  device?: Record<string, unknown>;
+  /** 동의 기록 (버전, 항목별 동의, 서명 이름) */ consent?: { version: string; adult: boolean; read: boolean; privacy: boolean; deception: boolean; quotes: boolean; signedName: string; lang: Lang };
+  /** 같은 브라우저의 반복 참여를 묶는 임의 번호와 회차 */ personKey?: string; sessionNo?: number;
+  /** 동의 화면에 머문 시간(ms) */ consentDwellMs?: number | null;
+  /** 화면별 머문 시간 기록 */
+  screenLog?: Record<string, ScreenSnap>;
   dataChoice?: 'keep' | 'withdraw';
 }
 export interface PublicConfig {
   studyOpen: boolean; phase: DataPhase; assignment: Assignment; rounds: number; preSec: number; postSec: number;
-  claimIds: string[]; contentVersion: string; researcher?: string; contact?: string; irb?: string;
+  claimIds: string[]; contentVersion: string; researcher?: string; contact?: string; irb?: string; retention?: string; compensation?: string;
 }
 
 export type Store = ReturnType<typeof createStore>;
+
+/** 선택까지 걸린 시간 */
+const judgTiming = () => {
+  const out: { rtMs?: number; firstTouchMs?: number; touches?: number } = {};
+  const e = clock.elapsed();
+  if (e !== undefined) out.rtMs = e;
+  const f = clock.firstTouchMs();
+  if (f !== undefined) out.firstTouchMs = f;
+  out.touches = clock.snapshot()?.touches ?? 0;
+  return out;
+};
+/** 같은 사람이 여러 번 참여할 때 분석에서 묶을 수 있도록 이 브라우저에만 저장한 임의 번호와 회차 (이름·계정과 무관) */
+function returning() {
+  try {
+    const key = localStorage.getItem('personKey') ?? crypto.randomUUID();
+    const n = Number(localStorage.getItem('sessionCount') ?? '0') + 1;
+    localStorage.setItem('personKey', key);
+    localStorage.setItem('sessionCount', String(n));
+    return { personKey: key.slice(0, 8), sessionNo: n };
+  } catch { return {}; }
+}
+/** 접속 환경: 개인을 식별하지 않는 값만 (IP 주소는 수집하지 않는다) */
+const deviceInfo = () => ({
+  userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, languages: [...navigator.languages],
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, tzOffsetMin: new Date().getTimezoneOffset(),
+  screen: `${screen.width}x${screen.height}`, viewport: `${innerWidth}x${innerHeight}`, pixelRatio: devicePixelRatio, touch: navigator.maxTouchPoints > 0,
+});
 
 export function createStore() {
   const { auth, db } = connect('main');
@@ -92,8 +131,10 @@ export function createStore() {
   return {
     db,
     me,
-    async signIn() {
+    /** fresh=true 이면 지금 기기의 이전 참가 기록과 연결을 끊고 새 참가자로 시작한다. */
+    async signIn(fresh = false) {
       await auth.authStateReady();
+      if (fresh && auth.currentUser) await auth.signOut();
       if (!auth.currentUser) await signInAnonymously(auth);
     },
     publicConfig: () => read<PublicConfig>('config', 'public'),
@@ -102,7 +143,7 @@ export function createStore() {
     closing: async (c: Condition) => (await read<{ closing: string; closingKo?: string }>('moderator', c)),
 
     /** 동의 후 참가자 기록을 만든다. 데이터 구분(pilot/main)은 어드민 설정을 따르고 참가자에게는 보이지 않는다. */
-    async join(config: PublicConfig, lang: Lang) {
+    async join(config: PublicConfig, lang: Lang, consent?: { version: string; adult: boolean; read: boolean; privacy: boolean; deception: boolean; quotes: boolean; signedName: string }) {
       if (!config.studyOpen) throw new Error('The study is not open.');
       await setDoc(me(), {
         phase: config.phase,
@@ -116,9 +157,20 @@ export function createStore() {
         trials: {},
         createdAt: serverTimestamp(),
         consentedAt: serverTimestamp(),
+        ...(consent ? { consent: { ...consent, lang } } : {}),
+        device: deviceInfo(),
+        ...returning(),
+        consentDwellMs: clock.elapsed() ?? null,
       });
     },
 
+    /** 화면별 머문 시간 기록 (실패해도 연구 진행에는 영향 없다) */
+    logScreen(snap: ScreenSnap) {
+      const k = `${snap.key.replace(/[^A-Za-z0-9_-]/g, '_')}_${snap.shownAt}`;
+      // Firestore는 undefined 값을 거부하므로 값이 있는 항목만 저장하고, 실패해도 화면은 멈추지 않게 한다.
+      const clean = Object.fromEntries(Object.entries(snap).filter(([, v]) => v !== undefined));
+      try { return updateDoc(me(), { [`screenLog.${k}`]: clean, updatedAt: serverTimestamp() }).catch(() => {}); } catch { return Promise.resolve(); }
+    },
     update: (patch: Record<string, unknown>) => updateDoc(me(), { ...patch, updatedAt: serverTimestamp() }),
 
     /** 조건·주장 배정. 어드민 설정에 따라 정해지며 새로고침해도 같다. */
@@ -154,7 +206,7 @@ export function createStore() {
       await this.update({
         [`trials.t${round}`]: {
           claimId: p.claimIds![round], condition: p.conditionOrder![round], step: 'discuss', startedAt: Date.now(),
-          initial: { answer, confidence, at: Date.now() },
+          initial: { answer, confidence, at: Date.now(), ...judgTiming() },
         },
       });
     },
@@ -206,7 +258,7 @@ export function createStore() {
     submitFinal(p: Participant, answer: Side, confidence: number) {
       const round = p.round;
       const initial = p.trials[`t${round}`].initial;
-      const final = { answer, confidence, at: Date.now() };
+      const final = { answer, confidence, at: Date.now(), ...judgTiming() };
       return this.update({
         [`trials.t${round}.final`]: final,
         [`trials.t${round}.scores`]: scoreTrial(initial, final),

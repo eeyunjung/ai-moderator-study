@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { onSnapshot, query, where } from 'firebase/firestore';
 import {
   between, debaterShouldReply, discussionEnd, isTyping, JOIN_MS, MATCHING_MS, MODERATOR_CUE_MS, MODERATOR_PATIENCE_MS, minutesLeft,
-  moderatorMessage, moderatorReady, opposite, phaseNow, replyDelay, sideWord, type Claim, type Msg, type Side,
+  moderatorReady, opposite, phaseNow, replyDelay, sideWord, type Claim, type Msg, type Side,
 } from '../logic';
 import { debaterReply } from '../debater';
+import { moderatorRecap } from '../moderator';
+import { aiDebater, aiModerator } from '../llm';
 import type { Participant, Store, Trial } from './data';
 import { Button, Card } from './ui';
 import { useLang } from '../lang';
@@ -24,6 +26,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   const [draft, setDraft] = useState('');
   const [lastKeyAt, setLastKeyAt] = useState(0);
   const [sending, setSending] = useState(false);
+  const typed = useRef({ firstKeyAt: 0, keys: 0, deletes: 0, pastes: 0 });
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState('');
   const [typing, setTyping] = useState<'debater' | 'moderator' | null>(null);
@@ -73,19 +76,28 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   // 토론자(가상 참가자): 참가자가 보낸 메시지에만, 참가자가 새 글을 쓰고 있지 않을 때만 답한다.
   useEffect(() => {
     if (!msgs || !replyDue || moderatorDue) return;
-    const reply = debaterReply(claim.id, debaterSide, lang, msgs);
+    const rules = debaterReply(claim.id, debaterSide, lang, msgs);
     const prior = msgs[msgs.length - 1]?.text ?? '';
     let wait: ReturnType<typeof setTimeout> | undefined;
-    const start = setTimeout(() => {
+    let cancelled = false;
+    const start = setTimeout(async () => {
       setTyping('debater');
+      const began = Date.now();
+      // 실제 AI 모델로 먼저 시도하고, 실패·지연하면 규칙 기반 응답으로 대신한다.
+      const ai = await aiDebater(claim.id, claim.text, debaterSide, lang, msgs);
+      if (cancelled) return;
+      const first = !msgs.some((m) => m.sender === 'debater');
+      const reply = ai ? { text: ai, act: first ? 'open' : 'llm' } : rules;
+      const src: 'llm' | 'rules' = ai ? 'llm' : 'rules';
+      const left = Math.max(1200, replyDelay(prior, reply.text) - 1500) - (Date.now() - began);
       wait = setTimeout(() => {
-        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, clientAt: Date.now(), phase: phaseNow(msgs), lang })
+        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, clientAt: Date.now(), phase: phaseNow(msgs), lang })
           .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')))
           .finally(() => setTyping(null));
-      }, Math.max(1200, replyDelay(prior, reply.text) - 1500));
+      }, Math.max(0, left));
     }, 1500);
     // 참가자가 쓰기 시작하면(replyDue가 꺼지면) 보내지 않고 취소한다.
-    return () => { clearTimeout(start); clearTimeout(wait); setTyping(null); };
+    return () => { cancelled = true; clearTimeout(start); clearTimeout(wait); setTyping(null); };
   }, [msgs?.length, replyDue, moderatorDue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // AI 중재자: 시간(preSec)과 대화 턴(참가자 minTurns번 이상, 토론자가 답함)이 모두 채워지고 참가자가 쓰는 중이 아닐 때 한 번.
@@ -93,17 +105,23 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     if (!msgs || !moderatorDue) return;
     setTyping('moderator');
     const forced = elapsed >= p.preSec! * 1000 + MODERATOR_PATIENCE_MS && msgs.filter((m) => m.sender === 'participant').length < minTurns;
-    const t = setTimeout(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const ai = await aiModerator(claim.id, claim.text, stance, lang, msgs);
+      if (cancelled) return;
       const at = Date.now();
       recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
-      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text: moderatorMessage(claim, stance, closing, lang), clientAt: at, phase: 'intervention', lang })
+      // AI가 쓴 요약 본문 뒤에, 조건별 마지막 문장을 그대로 붙인다. AI가 실패하면 규칙 기반 요약을 쓴다.
+      const recap = moderatorRecap(stance, closing, lang, msgs);
+      const text = ai ? [lang === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far', ai, closing].join('\n\n') : recap.text;
+      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text, src: ai ? 'llm' : 'rules', ...(ai ? {} : { refs: recap.refs }), clientAt: at, phase: 'intervention', lang })
         .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
         .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })
         .finally(() => setTyping(null));
     }, MODERATOR_CUE_MS);
     // 준비하는 동안 참가자가 쓰기 시작하면(moderatorDue가 꺼지면) 취소하고 나중에 다시 판단한다.
-    return () => { clearTimeout(t); setTyping(null); };
+    return () => { cancelled = true; clearTimeout(t); setTyping(null); };
   }, [msgs?.length, moderatorDue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 개입이 나갔는데 시각 기록이 빠졌다면(새로고침 등) 메시지의 시각으로 복구한다.
@@ -128,7 +146,12 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     sendInFlight.current = true;
     setSending(true);
     try {
-      await store.send({ trial: round, seq: msgs.length, sender: 'participant', text, clientAt: Date.now(), phase: phaseNow(msgs), lang });
+      const t0 = typed.current;
+      const now = Date.now();
+      const prevAt = msgs.length ? msgs[msgs.length - 1].clientAt : openedAt;
+      await store.send({ trial: round, seq: msgs.length, sender: 'participant', text, clientAt: now, phase: phaseNow(msgs), lang,
+        typing: { composeMs: t0.firstKeyAt ? now - t0.firstKeyAt : 0, keys: t0.keys, deletes: t0.deletes, pastes: t0.pastes, ...(t0.firstKeyAt && prevAt ? { latencyMs: t0.firstKeyAt - prevAt } : {}) } });
+      typed.current = { firstKeyAt: 0, keys: 0, deletes: 0, pastes: 0 };
       setDraft('');
     } catch { setSending(false); setError(L('Your message could not be sent. Please try again.', '메시지를 보내지 못했습니다. 다시 시도해 주세요.')); }
     finally { sendInFlight.current = false; }
@@ -181,8 +204,9 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
           value={draft} disabled={!canType} aria-label={L('Your message', '내 메시지')}
           placeholder={timeUp ? L('The discussion has ended.', '토론이 끝났습니다.') : moderated ? L('Keep discussing with the other debater…', '다른 토론자와 토론을 이어가세요…') : L('Your opinion, and why you think so…', '내 의견과 그렇게 생각하는 이유…')}
           maxLength={1500}
-          onChange={(e) => { setDraft(e.target.value); setLastKeyAt(Date.now()); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
+          onChange={(e) => { setDraft(e.target.value); setLastKeyAt(Date.now()); if (!typed.current.firstKeyAt) typed.current.firstKeyAt = Date.now(); }}
+          onPaste={() => { typed.current.pastes++; }}
+          onKeyDown={(e) => { if (e.key === 'Backspace' || e.key === 'Delete') typed.current.deletes++; else if (e.key.length === 1) typed.current.keys++; if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
         />
         <button type="button" disabled={!canType || sending || !draft.trim()} onClick={() => void send()}>{L('Send', '보내기')}</button>
       </div>

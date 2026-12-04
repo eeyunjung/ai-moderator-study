@@ -31,8 +31,8 @@
       "ko": "그걸 어디서 봤는지 기억나요? 제가 아는 것과 비교해 보고 싶어요."
     },
     "leadQuestion": {
-      "en": "Good question. ",
-      "ko": "좋은 질문이에요. "
+      "en": "To answer that: ",
+      "ko": "질문에 답하면, "
     },
     "leadReason": {
       "en": [
@@ -51,8 +51,8 @@
       "ko": "\"{k}\"에 대해서 말하자면, "
     },
     "leadThanks": {
-      "en": "Thanks for saying that. I'm still keeping my answer, though. ",
-      "ko": "그렇게 말해 줘서 고마워요. 그래도 저는 제 답을 유지할게요. "
+      "en": "Okay, I'll grant that point. I still keep my answer, though. ",
+      "ko": "그 부분은 그렇다고 할게요. 그래도 제 답은 유지할게요. "
     },
     "sourceWords": [
       "source",
@@ -76,7 +76,127 @@
       "들었",
       "배웠",
       "교과서"
-    ]
+    ],
+    "leadConcede": {
+      "en": [
+        "Thanks for saying that. I see you're open to that point. What I still see differently is this: ",
+        "Okay, I take that as you giving that point some weight. For me, this part is still open: "
+      ],
+      "ko": [
+        "말해 줘서 고마워요. 그 부분은 일리가 있다고 보시는군요. 저는 아직 이 점이 다르다고 봐요. ",
+        "네, 그 점은 어느 정도 받아들이시는 거네요. 제게는 이 부분이 아직 남아 있어요. "
+      ]
+    },
+    "shiftAck": {
+      "en": [
+        "Okay, so you now lean {s}, and that's where I am too. Which point changed your mind?",
+        "So you've moved to {s}. We agree for now. What made you change your answer?"
+      ],
+      "ko": [
+        "그럼 이제 {s} 쪽으로 보시는 거네요. 저도 같은 생각이에요. 어떤 점 때문에 바뀌었어요?",
+        "{s} 쪽으로 바뀌셨군요. 지금은 의견이 같네요. 어떤 이유로 바꿨는지 궁금해요."
+      ]
+    },
+    "afterShift": {
+      "en": [
+        "Is there any part of it you're still unsure about?",
+        "Is there anything that still doesn't fit with {s}?"
+      ],
+      "ko": [
+        "아직 확신이 안 서는 부분이 있어요?",
+        "{s}이라고 보기에 아직 걸리는 점이 있어요?"
+      ]
+    },
+    "clarify": {
+      "en": "I'm not sure I understand your exact position. Do you still think it's {s}, or are you leaning the other way?",
+      "ko": "정확히 어떤 입장인지 잘 모르겠어요. 아직 {s}이라고 생각해요, 아니면 반대쪽으로 기울었어요?"
+    },
+    "joke": {
+      "en": [
+        "Ha, fair enough. Back to the claim, though: ",
+        "Ha. Anyway, here's my reasoning: "
+      ],
+      "ko": [
+        "ㅎㅎ 그렇죠. 그래도 주장으로 돌아가면, ",
+        "네. 아무튼 제 이유를 말하면, "
+      ]
+    },
+    "noMore": {
+      "en": "I don't have a new source or fact beyond what I've said, so I can't prove it more here. Which exact point do you think we disagree on?",
+      "ko": "제가 말한 것 말고는 새로 보여 드릴 자료나 사실이 없어서 여기서 더 증명하기는 어려워요. 우리 의견이 갈리는 부분이 정확히 어디라고 생각해요?"
+    },
+    "leadQuote": {
+      "en": "You said \"{q}\". Here is how I see that: ",
+      "ko": "\"{q}\"라고 하셨는데요, 저는 이렇게 봐요. "
+    },
+    "noSource": {
+      "en": "I don't have a specific source to point to in this chat, and I don't want to make one up. I can only explain my reasoning. Which part would you like me to explain?",
+      "ko": "이 대화에서 제가 가리킬 수 있는 구체적인 출처는 없고, 지어내고 싶지도 않아요. 제 생각의 이유만 설명할 수 있어요. 어느 부분을 설명해 드릴까요?"
+    },
+    "noAnswer": {
+      "en": [
+        "I don't have a solid answer to that one. What are you getting at?",
+        "I can't answer that from what I know. Could you tell me what you have in mind?"
+      ],
+      "ko": [
+        "그건 제가 확실하게 답할 수 있는 부분이 아니에요. 어떤 점이 궁금한 거예요?",
+        "제가 아는 것만으로는 답하기 어려워요. 어떤 생각으로 물어본 건지 말해 줄래요?"
+      ]
+    },
+    "dontKnow": {
+      "en": [
+        "That's okay, not knowing is fine. One thing you could consider: ",
+        "No problem. Here is one point to think about: "
+      ],
+      "ko": [
+        "괜찮아요, 모를 수도 있죠. 한 가지 생각해 볼 점은 이거예요. ",
+        "좋아요. 이런 점을 생각해 볼 수 있어요. "
+      ]
+    },
+    "repeatAck": {
+      "en": [
+        "You mentioned that earlier (\"{q}\"), so let me add a different point: ",
+        "That's the same point as before (\"{q}\"). Here is something different: "
+      ],
+      "ko": [
+        "앞에서도 말씀하신 내용이네요(\"{q}\"). 다른 점을 하나 말해 볼게요. ",
+        "\"{q}\"는 앞에서 하신 말씀과 같은 내용이에요. 다른 이야기를 해 볼게요. "
+      ]
+    },
+    "repeatNarrow": {
+      "en": "We've both said these points already. Which single point do you think we disagree on most?",
+      "ko": "서로 이 이야기는 이미 했어요. 가장 크게 의견이 갈리는 점 하나만 꼽는다면 뭘까요?"
+    },
+    "unclear": {
+      "en": [
+        "I'm not sure I follow. Could you say a bit more?",
+        "Sorry, I didn't quite get that. What do you mean?",
+        "Could you explain that a little more?"
+      ],
+      "ko": [
+        "무슨 뜻인지 잘 모르겠어요. 조금만 더 말해 줄래요?",
+        "미안해요, 잘 이해가 안 됐어요. 어떤 뜻이에요?",
+        "조금만 더 설명해 줄 수 있어요?"
+      ]
+    },
+    "leadAsk": {
+      "en": "On your question about \"{k}\": ",
+      "ko": "\"{k}\"에 대한 질문이니 답할게요. "
+    },
+    "leadAskAgain": {
+      "en": "On \"{k}\" again, as I said: ",
+      "ko": "\"{k}\" 얘기는 앞에서 한 것처럼 "
+    },
+    "noAnswerKw": {
+      "en": [
+        "I don't have a solid answer about \"{k}\". What are you getting at?",
+        "I can't say much about \"{k}\" from what I know. What do you have in mind?"
+      ],
+      "ko": [
+        "\"{k}\"에 대해서는 제가 확실하게 답할 수 있는 게 없어요. 어떤 점이 궁금한 거예요?",
+        "\"{k}\"는 제가 아는 것만으로는 말하기 어려워요. 어떤 생각으로 물어본 거예요?"
+      ]
+    }
   },
   "claims": {
     "F03": {

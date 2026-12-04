@@ -6,6 +6,7 @@ import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
 import type { PublicConfig } from '../study/data';
 import { Button, Card } from '../study/ui';
 import study from '../../content/study.json';
+import { conversationStats, screenStats } from './analytics';
 import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
 const { auth, db } = connect('admin');
@@ -94,7 +95,7 @@ function Dashboard() {
   const saveConfig = async () => {
     const patch = {
       studyOpen: draft.studyOpen, assignment: draft.assignment, rounds, preSec: draft.preSec, postSec: draft.postSec, phase: draft.phase,
-      researcher: draft.researcher ?? '', contact: draft.contact ?? '', irb: draft.irb ?? '',
+      researcher: draft.researcher ?? '', contact: draft.contact ?? '', irb: draft.irb ?? '', retention: draft.retention ?? '', compensation: draft.compensation ?? '',
     };
     await setDoc(doc(db, 'config', 'public'), patch, { merge: true });
     setConfig({ ...config, ...patch });
@@ -152,18 +153,19 @@ function Dashboard() {
               if (!draft.studyOpen && draft.phase === 'main' && !confirm('본 실험 데이터로 모집을 엽니다. IRB 승인과 자료 검토가 끝났는지 확인하세요.')) return;
               set({ studyOpen: !draft.studyOpen });
             }}>{draft.studyOpen ? '모집 닫기(저장 필요)' : '모집 열기(저장 필요)'}</Button>
-            <Button disabled={!dirty && !saved && JSON.stringify([draft.researcher, draft.contact, draft.irb]) === JSON.stringify([config.researcher, config.contact, config.irb])} onClick={saveConfig}>설정 저장</Button>
+            <Button disabled={!dirty && !saved && JSON.stringify([draft.researcher, draft.contact, draft.irb, draft.retention, draft.compensation]) === JSON.stringify([config.researcher, config.contact, config.irb, config.retention, config.compensation])} onClick={saveConfig}>설정 저장</Button>
           </div>
           {saved && <p>{saved}</p>}
         </Card>
 
         <Card wide>
           <h2>동의서·디브리핑에 표시할 정보</h2>
-          {(['researcher', 'contact', 'irb'] as const).map((k) => (
-            <label className="field" key={k}>{{ researcher: '연구자 / 소속', contact: '연락처', irb: 'IRB 승인번호' }[k]}
+          {(['researcher', 'contact', 'irb', 'retention', 'compensation'] as const).map((k) => (
+            <label className="field" key={k}>{{ researcher: '연구자 / 소속', contact: '연락처', irb: 'IRB 승인번호', retention: '개인정보 보유 기간 (예: 연구 종료 후 3년)', compensation: '참여 보상 (없으면 비워 둠)' }[k]}
               <input value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} />
             </label>
           ))}
+          {(['researcher', 'contact', 'irb', 'retention'] as const).some((k) => !config[k]) && <p className="error">동의서 필수 항목 중 비어 있는 것이 있습니다: {(['researcher', 'contact', 'irb', 'retention'] as const).filter((k) => !config[k]).map((k) => ({ researcher: '연구자', contact: '연락처', irb: 'IRB 승인번호', retention: '보유 기간' }[k])).join(', ')}. 모집 전에 입력해 주세요.</p>}
           <p className="muted">위 “설정 저장”을 누르면 함께 저장됩니다.</p>
         </Card>
 
@@ -212,6 +214,7 @@ function Dashboard() {
               {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
                 <div key={k}>
                   <p><b>라운드 {Number(k.slice(1)) + 1}</b> · {t.condition} · 주장 {t.claimId} ({key[t.claimId]?.truth ? 'TRUE' : 'FALSE'}) · 초기 응답 {t.initial.answer}</p>
+                  <Detail p={viewed} k={k} t={t} msgs={(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k)} />
                   <div className="chat transcript">
                     {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
                       <div key={m.seq} className={`msg ${m.sender}`}>
@@ -281,5 +284,30 @@ function Comparison({ rows }: { rows: Row[] }) {
       </table>
       <p className="muted">참가자 내 설계(세 조건을 모두 경험)에서만 비교 가능한 참가자가 생깁니다. 표시 값이 –이면 아직 해당 쌍을 모두 마친 참가자가 없는 것입니다.</p>
     </Card>
+  );
+}
+
+/** 한 라운드의 시간·대화·주제어 상세 */
+function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]; msgs: StoredMsg[] }) {
+  const round = Number(k.slice(1));
+  const c = conversationStats(t.claimId, msgs, { openedAt: t.discussionOpenedAt, moderatorAt: t.moderatorAt, endAt: t.discussEndAt });
+  const sec = (ms?: number) => (ms === undefined ? '–' : `${(ms / 1000).toFixed(1)}초`);
+  const dwell = (st: string) => { const x = screenStats(p, `rounds-${round}-${st}`); return x.dwell_s === '' ? '–' : `${x.dwell_s}초${x.hidden_s ? ` (탭 이탈 ${x.hidden_s}초)` : ''}`; };
+  const rows: [string, string][] = [
+    ['토론 전 선택: 첫 조작까지 / 제출까지', `${sec(t.initial.firstTouchMs)} / ${sec(t.initial.rtMs)}`],
+    ['토론 후 선택: 첫 조작까지 / 제출까지', `${sec(t.final?.firstTouchMs)} / ${sec(t.final?.rtMs)}`],
+    ['공개 답변: 제출까지', sec(t.public?.rtMs)],
+    ['화면별 머문 시간', `토론 전 ${dwell('new')} · 대화 ${dwell('discuss')} · 토론 후 ${dwell('final')} · 공개 ${dwell('public')} · 공개 확인 ${dwell('reveal')} · 설문 ${dwell('survey')}`],
+    ['대화 길이', `${c.conv_duration_s || '–'}초 (개입 전 ${c.conv_pre_s || '–'} / 후 ${c.conv_post_s || '–'}) · 메시지 ${c.conv_msgs_total}개(참가자 ${c.conv_msgs_participant}, 토론자 ${c.conv_msgs_debater}) · 단어 참가자 ${c.conv_words_participant} / 토론자 ${c.conv_words_debater}`],
+    ['입력 행동', `첫 메시지까지 ${c.first_participant_msg_s || '–'}초 · 쓰는 데 평균 ${c.participant_compose_s_mean || '–'}초 · 읽고 쓰기 시작까지 평균 ${c.participant_latency_s_mean || '–'}초 · 키 ${c.participant_keys} / 지움 ${c.participant_deletes} / 붙여넣기 ${c.participant_pastes}`],
+    ['토론자 답 지연(평균)', `${c.debater_reply_delay_s_mean || '–'}초 · 방식 AI ${c.ai_msgs_llm} / 규칙 ${c.ai_msgs_rules}`],
+    ['주제어 묶음 (참가자 / 토론자)', `${c.keyword_groups_participant || '–'} / ${c.keyword_groups_debater || '–'}`],
+    ['자주 나온 단어 (참가자)', c.top_words_participant || '–'],
+    ['자주 나온 단어 (토론자)', c.top_words_debater || '–'],
+  ];
+  return (
+    <table className="muted" style={{ fontSize: 13 }}>
+      <tbody>{rows.map(([a, b]) => <tr key={a}><th style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>{a}</th><td>{b}</td></tr>)}</tbody>
+    </table>
   );
 }

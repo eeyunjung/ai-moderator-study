@@ -69,7 +69,8 @@ describe('비공개 판단 + 확신도 입력 (슬라이더)', () => {
     mount();
     expect(screen.getByText('If you had to choose, is this claim true or false?')).toBeTruthy();
     expect(document.body.textContent).toContain('What is the probability that your answer is correct?');
-    expect(document.body.textContent).toContain('50% = you think both answers are equally likely');
-    expect(document.body.textContent).toContain('100% = you are completely sure');
+    expect(document.body.textContent).toContain('100%: you are completely sure your answer is correct');
+    expect(document.body.textContent).toContain('0%: you are completely guessing');
+    expect(document.body.textContent).not.toContain('Even at 50%');
   });
 });

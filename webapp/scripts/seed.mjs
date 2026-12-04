@@ -57,7 +57,7 @@ const pub = await getDoc(doc(db, 'config', 'public'));
 const d = study.defaults;
 await setDoc(doc(db, 'config', 'public'), {
   ...(pub.data()?.protocolVersion === study.version ? {} : {
-    studyOpen: false, researcher: pub.data()?.researcher ?? '', contact: pub.data()?.contact ?? '', irb: pub.data()?.irb ?? '',
+    studyOpen: false, researcher: pub.data()?.researcher ?? '', contact: pub.data()?.contact ?? '', irb: pub.data()?.irb ?? '', retention: pub.data()?.retention ?? '', compensation: pub.data()?.compensation ?? '',
     assignment: d.assignment, rounds: d.rounds, preSec: d.preSec, postSec: d.postSec, phase: d.phase,
   }),
   protocolVersion: study.version,

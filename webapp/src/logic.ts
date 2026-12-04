@@ -19,6 +19,9 @@ export interface Msg {
   trial: number; seq: number; sender: Sender; text: string; clientAt: number;
   /** 보낼 때의 단계 */ phase?: Phase;
   /** 보낼 때의 화면 언어 */ lang?: Lang;
+  /** 참가자 메시지를 쓰는 동안의 입력 기록 (내용은 저장하지 않고 횟수와 시간만) */ typing?: { composeMs: number; keys: number; deletes: number; pastes: number; latencyMs?: number };
+  /** 중재자 요약이 인용한 메시지의 seq (추적용) */ refs?: number[];
+  /** 발화를 만든 방식: AI 모델(llm) 또는 규칙(rules) */ src?: 'llm' | 'rules';
   /** 토론자 발화의 종류 (open, arg:n, rebut:그룹, ask:n, probe:n, hold:n, source) */ act?: string;
 }
 

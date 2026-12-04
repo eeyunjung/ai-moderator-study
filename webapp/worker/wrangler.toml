@@ -1,0 +1,11 @@
+name = "ai-moderator-study-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# 참가자 사이트 주소(콤마로 구분). 이 주소가 아닌 곳의 호출은 거부한다.
+ALLOWED_ORIGINS = "https://REPLACE-WITH-YOUR-SITE.web.app"
+# OpenAI 모델 이름: `curl https://api.openai.com/v1/models -H "Authorization: Bearer $KEY"` 로 내 키가 쓸 수 있는 이름을 확인한 뒤 적는다.
+MODEL = "gpt-6.2-sol"
+# 추론형 모델이면 "low" 로 두면 응답이 빠르다. 모델이 지원하지 않으면 이 줄을 지운다.
+# REASONING_EFFORT = "low"
