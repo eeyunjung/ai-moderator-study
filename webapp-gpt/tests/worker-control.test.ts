@@ -77,6 +77,18 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
   });
 });
 
+describe('프롬프트 보강: 질문 키워드 응답·자연스러운 한국어', () => {
+  it('토론자 프롬프트에 질문 키워드 규칙이 있고, 한국어 지시는 모든 역할에 있다', async () => {
+    const s = install(baseWorld()); await call(DEB);
+    const sys = s.openaiCalls()[0].body.messages[0].content as string;
+    expect(sys).toContain('pick up the key words of that question'); expect(sys).toContain('natural, conversational Korean');
+    vi.unstubAllGlobals(); resetForTests();
+    const m = install(moderatable('neutral')); await call(MOD);
+    const msys = m.openaiCalls()[0].body.messages[0].content as string;
+    expect(msys).toContain('natural, conversational Korean'); expect(msys).not.toContain('pick up the key words');
+  });
+});
+
 describe('서버 권위: 클라이언트가 보낸 값은 쓰지 않는다', () => {
   it('클라이언트가 조건·모델·프롬프트·주장·입장·토큰 한도를 보내도 서버 기록값이 쓰인다', async () => {
     const s = install(baseWorld());

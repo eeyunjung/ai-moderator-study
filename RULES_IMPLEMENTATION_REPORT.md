@@ -66,9 +66,9 @@
 
 | 검증 | 명령 | 결과 |
 |---|---|---|
-| 전체 단위·통합 | `npx vitest run` (webapp-gpt) | **195 통과 / 2 의도적 건너뜀(평가 실행기, 문서 생성) / 실패 0** |
+| 전체 단위·통합 | `npx vitest run` (webapp-gpt) | **196 통과 / 2 의도적 건너뜀(평가 실행기, 문서 생성) / 실패 0** |
 | 타입·빌드 | `npm run build` | 통과 |
-| 릴리스 최신성 | `node scripts/release-manifest.mjs --check` | `904589f3b6260394` 일치 |
+| 릴리스 최신성 | `node scripts/release-manifest.mjs --check` | `6a9179e89b0d760a` 일치 |
 | Worker 번들 | `npx wrangler deploy --dry-run` | 번들 성공(배포 안 함) |
 | 반복 평가 파이프라인 | `node scripts/eval-repeat.mjs --mock --reps 2 --limit 40` | 정상 동작(가짜 모델: 품질 검증 아님) |
 | 보안 규칙(실제 Firebase) | 별도 **테스트 프로젝트** `ai-mod-gpt-test-a7ef32`에 규칙 배포 후 `check-security.mjs` | pilot: 전부 통과(llmLog/displayLog 추가만 가능·id 불일치 거절·releaseId 불변). main: 승인되지 않은 릴리스 거절, 승인+readiness면 허용, readiness 꺼짐이면 거절 |
