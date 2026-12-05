@@ -9,7 +9,7 @@ import study from '../../content/study.json';
 import release from '../release.json';
 import { Readiness } from './ReadinessPanel';
 import { progressOf } from './progress';
-import { Tx, TranslateProvider } from './translate';
+import { TranslateToggle } from './translate';
 import { conversationStats, screenStats } from './analytics';
 import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
@@ -128,7 +128,7 @@ function Dashboard() {
 
   return (
     <>
-      <header><span>연구자 화면</span><span /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
+      <header><span>연구자 화면</span><TranslateToggle /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
       <main>
 
 
@@ -195,7 +195,6 @@ function Dashboard() {
                   </tbody></table>
                 ) : <p className="muted">아직 입력하지 않았습니다.</p>}
               </details>
-              <TranslateProvider>
               {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
                 <div key={k}>
                   <p><b>{Number(k.slice(1)) + 1}라운드</b> · 중재자 <CondChip c={t.condition} /> · 주장 {t.claimId}({key[t.claimId]?.truth ? '참' : '거짓'})</p>
@@ -203,14 +202,13 @@ function Dashboard() {
                   <div className="chat transcript">
                     {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
                       <div key={m.seq} className={`msg ${m.sender}`}>
-                        <span className="who">{{ participant: '참가자', debater: '가상 토론자', moderator: 'AI 중재자' }[m.sender]} · {m.phase ?? ''}</span><p><Tx text={m.text} /></p>
+                        <span className="who">{{ participant: '참가자', debater: '가상 토론자', moderator: 'AI 중재자' }[m.sender]} · {m.phase ?? ''}</span><p>{m.text}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               ))}
-              {viewed.comment && <p><b>자유 응답:</b> <Tx text={viewed.comment} /></p>}
-              </TranslateProvider>
+              {viewed.comment && <p><b>자유 응답:</b> {viewed.comment}</p>}
             </div>
           )}
         </Card>
@@ -352,8 +350,8 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
     ['입력 행동', `첫 메시지까지 ${c.first_participant_msg_s || '–'}초 · 쓰는 데 평균 ${c.participant_compose_s_mean || '–'}초 · 읽고 쓰기 시작까지 평균 ${c.participant_latency_s_mean || '–'}초 · 키 ${c.participant_keys} / 지움 ${c.participant_deletes} / 붙여넣기 ${c.participant_pastes}`],
     ['토론자 답 지연(평균)', `${c.debater_reply_delay_s_mean || '–'}초 · 방식 AI ${c.ai_msgs_llm} / 규칙 ${c.ai_msgs_rules}`],
     ['주제어 묶음 (참가자 / 토론자)', `${c.keyword_groups_participant || '–'} / ${c.keyword_groups_debater || '–'}`],
-    ['자주 나온 단어 (참가자)', <Tx text={String(c.top_words_participant || '–')} />],
-    ['자주 나온 단어 (토론자)', <Tx text={String(c.top_words_debater || '–')} />],
+    ['자주 나온 단어 (참가자)', String(c.top_words_participant || '–')],
+    ['자주 나온 단어 (토론자)', String(c.top_words_debater || '–')],
   ];
   return (
     <table className="muted" style={{ fontSize: 13 }}>

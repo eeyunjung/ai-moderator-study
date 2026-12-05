@@ -214,3 +214,7 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .addr a { margin-left: 6px; }
 .export-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .export-row button { padding: 6px 12px; font-size: 13px; min-height: 0; width: auto; border-radius: 10px; }
+
+.tx-toggle { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
+.tx-toggle small { color: var(--muted); }
+.tx-toggle input { width: auto; }
