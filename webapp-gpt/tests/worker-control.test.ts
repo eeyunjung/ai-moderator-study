@@ -288,3 +288,19 @@ describe('릴리스 동결: 본 실험은 승인된 release에서만', () => {
   });
 });
 void UID;
+
+describe('261205rule: role isolation & prompt hygiene', () => {
+  it('no unresolved {{token}} reaches either role, and roles do not share role text', async () => {
+    // @ts-ignore
+    const { buildRequest } = await import('../worker/request.js');
+    const claim = (await import('../content/claims.json')).default as any;
+    const c = (claim.claims ?? claim)[0];
+    const msgs = [{ seq: 1, sender: 'participant', text: '번개는 왜 그래요?' }, { seq: 2, sender: 'debater', text: '피뢰침이 있어요.' }];
+    for (const role of ['debater', 'moderator'] as const) {
+      const r = buildRequest({ role, claim: c, initial: 'true', msgs, lang: 'ko', model: 'gpt-6.2-sol' });
+      expect(r.system).not.toMatch(/\{\{|\}\}/);
+      if (role === 'debater') { expect(r.system).not.toMatch(/moderator_role|participant_lean|opponent_lean|neutral AI moderator/); expect(r.system).toContain('How to handle questions'); }
+      else { expect(r.system).not.toContain('How to handle questions'); expect(r.system).not.toContain('fixed position'); }
+    }
+  });
+});
