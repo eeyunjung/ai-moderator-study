@@ -287,3 +287,8 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .admin .chip.none { background: #f2f4f6; color: #8b95a1; }
 .dbar b.side-true { background: #3182f6; }
 .dbar b.side-false { background: #f04452; }
+
+/* 내보내기 버튼: 짙은 쿨톤 회색 */
+.admin .export-row button, .admin .export-row button.secondary { background: #4e5968; color: #fff; }
+.admin .export-row button:hover:not(:disabled), .admin .export-row button.secondary:hover:not(:disabled) { background: #333d4b; }
+.admin .export-row button:disabled { background: #b0b8c1; color: #fff; }
