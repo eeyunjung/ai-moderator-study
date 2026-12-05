@@ -278,3 +278,12 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .dbar b.right { background: #1fa971; }
 .dbar b.wrong { background: #f04452; }
 .chip { white-space: nowrap; }
+
+/* 칩 색: 참=파랑, 거짓=빨강(진한 색+흰 글씨). 중재자 조건은 차분한 회색 톤 */
+.chip.ans { color: #fff; font-weight: 700; }
+.chip.ans.is-true { background: #3182f6; }
+.chip.ans.is-false { background: #f04452; }
+.admin .chip.cond-neutral, .admin .chip.cond-pp, .admin .chip.cond-pd { background: #eef0f3; color: #4e5968; font-weight: 600; }
+.admin .chip.none { background: #f2f4f6; color: #8b95a1; }
+.dbar b.side-true { background: #3182f6; }
+.dbar b.side-false { background: #f04452; }

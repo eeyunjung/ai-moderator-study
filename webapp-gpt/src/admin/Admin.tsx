@@ -158,7 +158,7 @@ function Dashboard() {
           <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
           <div className="legend">
             <span><b>읽는 법</b> 토론 전 답·확신도 <i>→</i> 토론 후 답·확신도 · 막대는 가운데에서 오른쪽이 <b>참</b>, 왼쪽이 <b>거짓</b>, 길수록 확신이 큼</span>
-            <span><span className="chip right">정답</span> <span className="chip wrong">오답</span></span>
+            <span><span className="chip ans is-true">참</span> <span className="chip ans is-false">거짓</span></span>
             <span><b>AI 중재자</b> <span className="chip cond-neutral">중립</span> <span className="chip cond-pp">참가자 편</span> <span className="chip cond-pd">토론자 편</span> = 라운드마다 중재자가 한 말</span>
           </div>
           <p className="muted">참가자가 보내는 즉시 갱신됩니다. 중간에 나가도 그때까지의 기록은 남습니다(철회를 직접 선택한 경우만 삭제).</p>
@@ -371,12 +371,11 @@ type Trial = Row['trials'][string];
 type Judg = { answer?: string; confidence?: number } | undefined;
 /** 참=+확신도, 거짓=−확신도 (−100 … +100) */
 const signed = (j: Judg) => (j?.answer ? (j.answer === 'true' ? 1 : -1) * (j.confidence ?? 0) : undefined);
-/** 가운데(0)에서 오른쪽=참, 왼쪽=거짓으로 뻗는 막대. 초록=정답, 빨강=오답 */
-function Bar({ j, truth }: { j: Judg; truth?: boolean }) {
+/** 가운데(0)에서 오른쪽=참(파랑), 왼쪽=거짓(빨강)으로 뻗는 막대 */
+function Bar({ j }: { j: Judg; truth?: boolean }) {
   const v = signed(j);
   if (v === undefined) return <div className="dbar"><i className="mid" /></div>;
-  const ok = truth === undefined ? '' : (j!.answer === 'true') === truth ? 'right' : 'wrong';
-  return <div className="dbar"><i className="mid" /><b className={ok} style={{ left: v >= 0 ? '50%' : `${50 + v / 2}%`, width: `${Math.abs(v) / 2}%` }} /></div>;
+  return <div className="dbar"><i className="mid" /><b className={v >= 0 ? 'side-true' : 'side-false'} style={{ left: v >= 0 ? '50%' : `${50 + v / 2}%`, width: `${Math.abs(v) / 2}%` }} /></div>;
 }
 /** 한 라운드 한 칸: 주장·중재자, 토론 전 → 토론 후(화살표), 변화 문구, 막대 두 줄 */
 function RoundCell({ t, key_ }: { t: Trial | undefined; key_: Key }) {
@@ -384,9 +383,9 @@ function RoundCell({ t, key_ }: { t: Trial | undefined; key_: Key }) {
   const truth = key_[t.claimId]?.truth;
   const chip = (j: Judg, waiting: string) => {
     if (!j?.answer) return <span className="chip none">{waiting}</span>;
-    const ok = truth === undefined ? undefined : (j.answer === 'true') === truth;
-    return <span className={`chip ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
+    return <span className={`chip ans ${j.answer === 'true' ? 'is-true' : 'is-false'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
   };
+
   const a = signed(t.initial); const f = signed(t.final);
   const flipped = a !== undefined && f !== undefined && Math.sign(a) !== Math.sign(f);
   const d = a !== undefined && f !== undefined ? f - a : undefined;
@@ -396,7 +395,7 @@ function RoundCell({ t, key_ }: { t: Trial | undefined; key_: Key }) {
       <div className="rc-top"><CondChip c={t.condition} /><small className="muted">{t.claimId} · 정답 {truth === undefined ? '–' : truth ? '참' : '거짓'}</small></div>
       <div className="rc-flow">{chip(t.initial, '–')}<span className={`arrow ${flipped ? 'flip' : ''}`}>→</span>{chip(t.final, '진행 중')}</div>
       {note && <small className={flipped ? 'flipnote' : 'muted'}>{note}</small>}
-      <div className="bars"><small className="muted">전</small><Bar j={t.initial} truth={truth} /><small className="muted">후</small><Bar j={t.final} truth={truth} /></div>
+      <div className="bars"><small className="muted">전</small><Bar j={t.initial} /><small className="muted">후</small><Bar j={t.final} /></div>
     </div>
   );
 }
