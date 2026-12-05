@@ -81,7 +81,9 @@ export function TranslateToggle() {
   };
   return (
     <span data-no-translate className="tx-toggle">
-      <label><input type="checkbox" checked={on} onChange={(e) => void toggle(e.target.checked)} /> EN 번역</label>
+      <button type="button" role="switch" aria-checked={on} className={`switch ${on ? 'on' : ''}`} onClick={() => void toggle(!on)}>
+        <i className="knob" /><span>Translate all in English</span>
+      </button>
       {status && <small>{status}</small>}
     </span>
   );

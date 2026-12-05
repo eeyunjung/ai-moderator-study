@@ -127,7 +127,7 @@ function Dashboard() {
   const set = (patch: Partial<PublicConfig>) => { setSaved(''); setDraft({ ...draft, ...patch }); };
 
   return (
-    <>
+    <div className="admin">
       <header><span>연구자 화면</span><TranslateToggle /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
       <main>
 
@@ -157,7 +157,7 @@ function Dashboard() {
         <Card wide>
           <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
           <div className="legend">
-            <span><b>표 읽는 법</b> 라운드마다 [AI 중재자 · 주장] / 토론 전 답·확신도 / 토론 후 답·확신도</span>
+            <span><b>읽는 법</b> 토론 전 답·확신도 <i>→</i> 토론 후 답·확신도 · 막대는 가운데에서 오른쪽이 <b>참</b>, 왼쪽이 <b>거짓</b>, 길수록 확신이 큼</span>
             <span><span className="chip right">정답</span> <span className="chip wrong">오답</span></span>
             <span><b>AI 중재자</b> <span className="chip cond-neutral">중립</span> <span className="chip cond-pp">참가자 편</span> <span className="chip cond-pd">토론자 편</span> = 라운드마다 중재자가 한 말</span>
           </div>
@@ -165,19 +165,12 @@ function Dashboard() {
           <div className="table-wrap">
           <table className="data fixed">
             <colgroup>
-              <col style={{ width: 150 }} /><col style={{ width: 130 }} />
-              {[0, 1, 2].map((r) => (<><col key={`a${r}`} style={{ width: 96 }} /><col key={`b${r}`} style={{ width: 84 }} /><col key={`c${r}`} style={{ width: 84 }} /></>))}
-              <col style={{ width: 60 }} /><col style={{ width: 80 }} /><col style={{ width: 70 }} />
+              <col style={{ width: '13%' }} /><col style={{ width: '10%' }} />
+              <col style={{ width: '23%' }} /><col style={{ width: '23%' }} /><col style={{ width: '23%' }} />
+              <col style={{ width: '8%' }} />
             </colgroup>
             <thead>
-              <tr>
-                <th rowSpan={2}>이름</th><th rowSpan={2}>상태</th>
-                {[1, 2, 3].map((r) => <th key={r} colSpan={3} className="grp">{r}라운드</th>)}
-                <th rowSpan={2}>대화</th><th rowSpan={2}>마지막 활동</th><th rowSpan={2} />
-              </tr>
-              <tr className="sub">
-                {[1, 2, 3].map((r) => (<><th key={`m${r}`} className="grp-l">AI 중재자 · 주장</th><th key={`i${r}`}>토론 전</th><th key={`f${r}`}>토론 후</th></>))}
-              </tr>
+              <tr><th>참가자</th><th>상태</th><th>1라운드</th><th>2라운드</th><th>3라운드</th><th>활동</th></tr>
             </thead>
             <tbody>
               {scoped.map((p) => {
@@ -186,10 +179,8 @@ function Dashboard() {
                   <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
                     <td><b>{p.demographics?.name || '(이름 없음)'}</b><br /><small className="muted">{p.code} · {p.phase}</small></td>
                     <td>{g.state}<br /><small className="muted">{g.where}</small></td>
-                    {[0, 1, 2].map((r) => <RoundCells key={r} t={p.trials?.[`t${r}`]} key_={key} />)}
-                    <td>{msgs[p.id]?.length ?? 0}개</td>
-                    <td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td>
-                    <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
+                    {[0, 1, 2].map((r) => <td key={r} className="rcell"><RoundCell t={p.trials?.[`t${r}`]} key_={key} /></td>)}
+                    <td><small className="muted">대화 {msgs[p.id]?.length ?? 0}개<br />{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</small><br /><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
                   </tr>
                 );
               })}
@@ -303,7 +294,7 @@ function Dashboard() {
           <p className="muted">위 “설정 저장”을 누르면 함께 저장됩니다.</p>
         </Fold>
       </main>
-    </>
+    </div>
   );
 }
 
@@ -377,21 +368,36 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
 
 const ans = (a?: string) => (a === 'true' ? '참' : a === 'false' ? '거짓' : '–');
 type Trial = Row['trials'][string];
-/** 한 라운드 = 항상 같은 폭의 세 칸(중재자·주장 / 토론 전 / 토론 후). 값이 없으면 빈 칸으로 두어 열이 움직이지 않는다. 초록=정답, 빨강=오답 */
-function RoundCells({ t, key_ }: { t: Trial | undefined; key_: Key }) {
-  if (!t) return <><td className="grp-l"><span className="muted">–</span></td><td><span className="chip fx none">–</span></td><td><span className="chip fx none">–</span></td></>;
+type Judg = { answer?: string; confidence?: number } | undefined;
+/** 참=+확신도, 거짓=−확신도 (−100 … +100) */
+const signed = (j: Judg) => (j?.answer ? (j.answer === 'true' ? 1 : -1) * (j.confidence ?? 0) : undefined);
+/** 가운데(0)에서 오른쪽=참, 왼쪽=거짓으로 뻗는 막대. 초록=정답, 빨강=오답 */
+function Bar({ j, truth }: { j: Judg; truth?: boolean }) {
+  const v = signed(j);
+  if (v === undefined) return <div className="dbar"><i className="mid" /></div>;
+  const ok = truth === undefined ? '' : (j!.answer === 'true') === truth ? 'right' : 'wrong';
+  return <div className="dbar"><i className="mid" /><b className={ok} style={{ left: v >= 0 ? '50%' : `${50 + v / 2}%`, width: `${Math.abs(v) / 2}%` }} /></div>;
+}
+/** 한 라운드 한 칸: 주장·중재자, 토론 전 → 토론 후(화살표), 변화 문구, 막대 두 줄 */
+function RoundCell({ t, key_ }: { t: Trial | undefined; key_: Key }) {
+  if (!t) return <span className="muted">–</span>;
   const truth = key_[t.claimId]?.truth;
-  const chip = (j: { answer?: string; confidence?: number } | undefined, waiting: string) => {
-    if (!j?.answer) return <span className="chip fx none">{waiting}</span>;
+  const chip = (j: Judg, waiting: string) => {
+    if (!j?.answer) return <span className="chip none">{waiting}</span>;
     const ok = truth === undefined ? undefined : (j.answer === 'true') === truth;
-    return <span className={`chip fx ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
+    return <span className={`chip ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
   };
+  const a = signed(t.initial); const f = signed(t.final);
+  const flipped = a !== undefined && f !== undefined && Math.sign(a) !== Math.sign(f);
+  const d = a !== undefined && f !== undefined ? f - a : undefined;
+  const note = d === undefined ? '' : flipped ? '입장이 바뀜' : d === 0 ? '변화 없음' : `${d > 0 ? '참' : '거짓'} 쪽으로 ${Math.abs(d)}%p`;
   return (
-    <>
-      <td className="grp-l"><CondChip c={t.condition} /><br /><small className="muted">{t.claimId}</small></td>
-      <td>{chip(t.initial, '–')}</td>
-      <td>{chip(t.final, '진행 중')}</td>
-    </>
+    <div className="rc">
+      <div className="rc-top"><CondChip c={t.condition} /><small className="muted">{t.claimId} · 정답 {truth === undefined ? '–' : truth ? '참' : '거짓'}</small></div>
+      <div className="rc-flow">{chip(t.initial, '–')}<span className={`arrow ${flipped ? 'flip' : ''}`}>→</span>{chip(t.final, '진행 중')}</div>
+      {note && <small className={flipped ? 'flipnote' : 'muted'}>{note}</small>}
+      <div className="bars"><small className="muted">전</small><Bar j={t.initial} truth={truth} /><small className="muted">후</small><Bar j={t.final} truth={truth} /></div>
+    </div>
   );
 }
 

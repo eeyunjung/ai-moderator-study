@@ -13,8 +13,8 @@ export function progressOf(p: Row, list: StoredMsg[] | undefined, now: number) {
   const t = p.trials?.[`t${p.round}`];
   const where = p.status === 'rounds' ? `라운드 ${p.round + 1} · ${t ? STEP_KO[t.step] ?? t.step : '처음 판단'}` : p.status;
   const idle = now - lastActive(p, list);
-  const state = p.status === 'withdrawn' ? '철회' : p.exitedEarly ? '중도 나감 (기록 보존)' : ['done', 'debrief'].includes(p.status) ? '끝남'
-    : idle < 3 * 60_000 ? '🟢 진행 중' : idle < 10 * 60_000 ? '🟡 잠시 멈춤' : '⚪ 중단 추정 (기록 보존)';
+  const state = p.status === 'withdrawn' ? '철회' : p.exitedEarly ? '중도 나감' : ['done', 'debrief'].includes(p.status) ? '끝남'
+    : idle < 3 * 60_000 ? '🟢 진행 중' : idle < 10 * 60_000 ? '🟡 잠시 멈춤' : '⚪ 중단 추정';
   return { where, state, idleMin: Math.round(idle / 60_000) };
 }
 
