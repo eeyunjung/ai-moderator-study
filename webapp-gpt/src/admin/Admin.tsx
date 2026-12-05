@@ -130,31 +130,75 @@ function Dashboard() {
     <>
       <header><span>연구자 화면</span><span /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
       <main>
+
+
+
+
+
+
+
+
+        <Card wide>
+          <h2>내보내기</h2>
+          <div className="addr">
+            <span>참가자 주소 <a href={url} target="_blank" rel="noreferrer">{url}</a></span>
+            <span>연구자 주소 <a href={`${url}/admin`}>{url}/admin</a></span>
+          </div>
+          <p className="muted">아래 “진행 현황”의 보기 선택(전체/pilot/main)을 따릅니다. 철회한 데이터는 빠집니다. 전체 백업은 모든 기록을 그대로 담습니다.</p>
+          <div className="export-row">
+            <Button onClick={() => downloadCsv(`trials_${filter}`, trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
+            <Button onClick={() => downloadCsv(`messages_${filter}`, messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
+            <Button onClick={() => downloadCsv(`participants_${filter}`, participantRows(usable))}>참가자·인구통계 (CSV)</Button>
+            <Button secondary onClick={() => downloadCsv(`condition_comparison_${filter}`, comparisonRows(usable))}>조건 비교 (CSV)</Button>
+            <Button secondary onClick={() => save('backup_all.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
+          </div>
+        </Card>
+
         <Card wide>
           <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
-          <p className="muted">참가자가 보내는 즉시 갱신됩니다. 참가자가 중간에 나가거나 창을 닫아도 그때까지의 응답과 대화는 그대로 남습니다(데이터 철회를 직접 선택한 경우만 삭제). “대화 보기”로 진행 중인 대화도 바로 볼 수 있습니다.</p>
-          <table>
-            <thead><tr><th>코드</th><th>구분</th><th>지금 상태</th><th>진행 위치</th><th>토론 전 → 후 (답·확률)</th><th>조건 순서</th><th>대화 수</th><th>마지막 활동</th><th /></tr></thead>
+          <div className="legend">
+            <span><b>칩 읽는 법</b> 토론 전 답·확신도 <i>→</i> 토론 후 답·확신도</span>
+            <span><span className="chip right">정답</span> <span className="chip wrong">오답</span></span>
+            <span><b>AI 중재자</b> <span className="chip cond-neutral">중립</span> <span className="chip cond-pp">참가자 편</span> <span className="chip cond-pd">토론자 편</span> = 라운드마다 중재자가 한 말</span>
+          </div>
+          <p className="muted">참가자가 보내는 즉시 갱신됩니다. 중간에 나가도 그때까지의 기록은 남습니다(철회를 직접 선택한 경우만 삭제).</p>
+          <div className="table-wrap">
+          <table className="data">
+            <thead><tr><th>이름</th><th>상태</th><th>라운드별 답 변화</th><th>대화</th><th>마지막 활동</th><th /></tr></thead>
             <tbody>
-              {scoped.map((p) => (
-                <tr key={p.id}>
-                  {(() => { const g = progressOf(p, msgs[p.id], now); return (<>
-                    <td>{p.code}</td><td>{p.phase}</td><td>{g.state}</td><td>{g.where}</td>
+              {scoped.map((p) => {
+                const g = progressOf(p, msgs[p.id], now);
+                return (
+                  <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
+                    <td><b>{p.demographics?.name || '(이름 없음)'}</b><br /><small className="muted">{p.code} · {p.phase}</small></td>
+                    <td>{g.state}<br /><small className="muted">{g.where}</small></td>
                     <td><Chips p={p} key_={key} /></td>
-                    <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
-                    <td>{msgs[p.id]?.length ?? 0}</td><td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td></>); })()}
-                  <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '대화 보기'}</button></td>
-                </tr>
-              ))}
+                    <td>{msgs[p.id]?.length ?? 0}개</td>
+                    <td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td>
+                    <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
+          </div>
           {viewed && (
             <div className="admin-transcript">
-              <h3>{viewed.code}</h3>
+              <h3>{viewed.demographics?.name || '(이름 없음)'} <small className="muted">· {viewed.code}</small></h3>
+              <details className="fold">
+                <summary>인구통계 정보 보기</summary>
+                {viewed.demographics ? (
+                  <table className="kv"><tbody>
+                    {([['이름', 'name'], ['나이', 'age'], ['성별', 'gender'], ['학력', 'education'], ['전공', 'field'], ['AI로 의견·추론을 도움받은 경험', 'aiOpinionReasoning'], ['AI와 토론해 본 경험', 'aiDiscussion'], ['연구 언어(한국어) 편안함', 'languageComfort']] as const).map(([label, k]) => (
+                      <tr key={k}><th>{label}</th><td>{String(viewed.demographics![k] ?? '–')}</td></tr>
+                    ))}
+                  </tbody></table>
+                ) : <p className="muted">아직 입력하지 않았습니다.</p>}
+              </details>
               <TranslateProvider>
               {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
                 <div key={k}>
-                  <p><b>라운드 {Number(k.slice(1)) + 1}</b> · {t.condition} · 주장 {t.claimId} ({key[t.claimId]?.truth ? 'TRUE' : 'FALSE'}) · 초기 응답 {t.initial.answer}</p>
+                  <p><b>{Number(k.slice(1)) + 1}라운드</b> · 중재자 <CondChip c={t.condition} /> · 주장 {t.claimId}({key[t.claimId]?.truth ? '참' : '거짓'})</p>
                   <Detail p={viewed} k={k} t={t} msgs={(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k)} />
                   <div className="chat transcript">
                     {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
@@ -172,14 +216,31 @@ function Dashboard() {
         </Card>
 
         <Card wide>
-          <h2>주소는 두 개입니다</h2>
-          <p>참가자: <a href={url} target="_blank" rel="noreferrer">{url}</a> (모든 참가자에게 같은 주소)</p>
-          <p>연구자: <a href={`${url}/admin`}>{url}/admin</a> (이 화면)</p>
-          <p className="muted">조건은 링크가 아니라 아래 설정으로 정합니다. 파일럿도 참가자 주소로 직접 해 보면 되고, 데이터 구분이 pilot이면 본 데이터와 섞이지 않습니다.</p>
+          <h2>진행 현황</h2>
+          <p><b>지금 모집 중인 데이터 구분: {config.phase}</b> ({config.studyOpen ? '모집 열림' : '모집 닫힘'}) — 새 참가자는 이 구분으로 저장됩니다.</p>
+          <p className="muted">저장된 기록: pilot {current.filter((p) => p.phase === 'pilot').length}명 · main {current.filter((p) => p.phase === 'main').length}명. 두 구분은 같은 DB에 따로 표시되어 저장되며, 구분을 바꿔도 이미 쌓인 기록은 지워지지 않습니다. 아래 “보기”와 내보내기 파일 이름(trials_pilot, trials_main 등)으로 구분해서 받으세요.</p>
+          <label className="field">보기
+            <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
+              <option value="all">전체 (pilot + main)</option><option value="pilot">pilot만</option><option value="main">main만</option>
+            </select>
+          </label>
+          <label className="agree" style={{ margin: '8px 0' }}><input type="checkbox" checked={noJump} onChange={(e) => setNoJump(e.target.checked)} /><span>파일럿 이동 메뉴로 단계를 건너뛴 기록 제외 ({current.filter((p) => p.pilotJumped).length}명)</span></label>
+          <p>참가 {scoped.length}명 · 배정 {scoped.filter((p) => p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
+          <table>
+            <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>토론 후 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
+            <tbody>
+              {balance(usable, key).map((b) => (
+                <tr key={b.condition}><td><CondChip c={b.condition} /></td><td>{b.participants}</td><td>{b.rounds}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.accuracy_final}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {legacy.length > 0 && <p className="muted">이전 프로토콜 버전(예: 7점 확신도)의 기록 {legacy.length}건은 위 집계와 내보내기에서 제외됩니다. 전체 백업(JSON)에는 포함됩니다.</p>}
+          <div className="row"><Button secondary onClick={() => load()}>새로고침</Button></div>
         </Card>
 
-        <Card wide>
-          <h2>실험 설정</h2>
+        <Comparison rows={usable} />
+
+        <Fold title="실험 설정" hint="모집 열기/닫기, 배정 방식, 토론 시간, 데이터 구분">
           <p>모집 상태: <b>{config.studyOpen ? '🟢 열림' : '⚪ 닫힘'}</b></p>
           <label className="field">조건 배정 방식
             <select value={draft.assignment} onChange={(e) => set({ assignment: e.target.value as Assignment })}>
@@ -216,12 +277,11 @@ function Dashboard() {
             <Button disabled={!dirty && !saved && JSON.stringify([draft.researcher, draft.contact, draft.irb, draft.retention, draft.compensation]) === JSON.stringify([config.researcher, config.contact, config.irb, config.retention, config.compensation])} onClick={saveConfig}>설정 저장</Button>
           </div>
           {saved && <p>{saved}</p>}
-        </Card>
+        </Fold>
 
         <Readiness db={db} config={config} onChange={(patch) => { setConfig({ ...config, ...patch }); setDraft((d) => (d ? { ...d, ...patch } : d)); }} />
 
-        <Card wide>
-          <h2>동의서·디브리핑에 표시할 정보</h2>
+        <Fold title="동의서·디브리핑에 표시할 정보" hint="연구자, 연락처, IRB 번호, 보유 기간, 보상">
           {(['researcher', 'contact', 'irb', 'retention', 'compensation'] as const).map((k) => (
             <label className="field" key={k}>{{ researcher: '연구자 / 소속', contact: '연락처', irb: 'IRB 승인번호', retention: '개인정보 보유 기간 (예: 연구 종료 후 3년)', compensation: '참여 보상 (없으면 비워 둠)' }[k]}
               <input value={draft[k] ?? ''} onChange={(e) => set({ [k]: e.target.value })} />
@@ -229,45 +289,7 @@ function Dashboard() {
           ))}
           {(['researcher', 'contact', 'irb', 'retention'] as const).some((k) => !config[k]) && <p className="error">동의서 필수 항목 중 비어 있는 것이 있습니다: {(['researcher', 'contact', 'irb', 'retention'] as const).filter((k) => !config[k]).map((k) => ({ researcher: '연구자', contact: '연락처', irb: 'IRB 승인번호', retention: '보유 기간' }[k])).join(', ')}. 모집 전에 입력해 주세요.</p>}
           <p className="muted">위 “설정 저장”을 누르면 함께 저장됩니다.</p>
-        </Card>
-
-        <Card wide>
-          <h2>진행 현황</h2>
-          <p><b>지금 모집 중인 데이터 구분: {config.phase}</b> ({config.studyOpen ? '모집 열림' : '모집 닫힘'}) — 새 참가자는 이 구분으로 저장됩니다.</p>
-          <p className="muted">저장된 기록: pilot {current.filter((p) => p.phase === 'pilot').length}명 · main {current.filter((p) => p.phase === 'main').length}명. 두 구분은 같은 DB에 따로 표시되어 저장되며, 구분을 바꿔도 이미 쌓인 기록은 지워지지 않습니다. 아래 “보기”와 내보내기 파일 이름(trials_pilot, trials_main 등)으로 구분해서 받으세요.</p>
-          <label className="field">보기
-            <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
-              <option value="all">전체 (pilot + main)</option><option value="pilot">pilot만</option><option value="main">main만</option>
-            </select>
-          </label>
-          <label className="agree" style={{ margin: '8px 0' }}><input type="checkbox" checked={noJump} onChange={(e) => setNoJump(e.target.checked)} /><span>파일럿 이동 메뉴로 단계를 건너뛴 기록 제외 ({current.filter((p) => p.pilotJumped).length}명)</span></label>
-          <p>참가 {scoped.length}명 · 배정 {scoped.filter((p) => p.conditionOrder).length}명 · 완료 {scoped.filter((p) => p.status === 'done' && !p.exitedEarly).length}명 · 중도 이탈 {scoped.filter((p) => p.exitedEarly).length}명 · 철회 {scoped.filter((p) => p.status === 'withdrawn').length}명</p>
-          <table>
-            <thead><tr><th>조건</th><th>참가자</th><th>토론 수</th><th>완료</th><th>초기 정답률</th><th>토론 후 정답률</th><th>참 주장</th><th>거짓 주장</th></tr></thead>
-            <tbody>
-              {balance(usable, key).map((b) => (
-                <tr key={b.condition}><td>{b.condition}</td><td>{b.participants}</td><td>{b.rounds}</td><td>{b.completed}</td><td>{b.accuracy}</td><td>{b.accuracy_final}</td><td>{b.trueClaims}</td><td>{b.falseClaims}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          {legacy.length > 0 && <p className="muted">이전 프로토콜 버전(예: 7점 확신도)의 기록 {legacy.length}건은 위 집계와 내보내기에서 제외됩니다. 전체 백업(JSON)에는 포함됩니다.</p>}
-          <div className="row"><Button secondary onClick={() => load()}>새로고침</Button></div>
-        </Card>
-
-        <Comparison rows={usable} />
-
-
-        <Card wide>
-          <h2>내보내기</h2>
-          <p className="muted">위의 “보기” 선택(전체/pilot/main)을 따릅니다. 철회한 데이터는 제외됩니다. 전체 백업은 모든 기록을 그대로 담습니다.</p>
-          <div className="row">
-            <Button onClick={() => downloadCsv(`trials_${filter}`, trialRows(usable, key, msgs))}>라운드별 (CSV)</Button>
-            <Button onClick={() => downloadCsv(`messages_${filter}`, messageRows(usable, msgs))}>대화 로그 (CSV)</Button>
-            <Button onClick={() => downloadCsv(`participants_${filter}`, participantRows(usable))}>참가자·인구통계 (CSV)</Button>
-            <Button secondary onClick={() => downloadCsv(`condition_comparison_${filter}`, comparisonRows(usable))}>조건 비교 요약 (CSV)</Button>
-            <Button secondary onClick={() => save('backup_all.json', JSON.stringify({ exportedAt: new Date().toISOString(), config, participants: people, messages: msgs }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
-          </div>
-        </Card>
+        </Fold>
       </main>
     </>
   );
@@ -342,12 +364,12 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
 
 
 const ans = (a?: string) => (a === 'true' ? '참' : a === 'false' ? '거짓' : '–');
-/** 라운드별 토론 전 → 토론 후 답과 확신도. 초록=정답, 빨강=오답. */
+/** 라운드마다 한 줄: 몇 번째 / 주장 / 중재자 조건 / 토론 전 답·확신도 → 토론 후 답·확신도 (초록=정답, 빨강=오답) */
 function Chips({ p, key_ }: { p: Row; key_: Key }) {
   const items = Object.entries(p.trials ?? {}).sort();
-  if (!items.length) return <span className="muted">–</span>;
-  const chip = (j: { answer?: string; confidence?: number } | undefined, truth: boolean | undefined) => {
-    if (!j?.answer) return <span className="chip none">–</span>;
+  if (!items.length) return <span className="muted">아직 시작 전</span>;
+  const chip = (j: { answer?: string; confidence?: number } | undefined, truth: boolean | undefined, waiting: string) => {
+    if (!j?.answer) return <span className="chip none">{waiting}</span>;
     const ok = truth === undefined ? undefined : (j.answer === 'true') === truth;
     return <span className={`chip ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
   };
@@ -355,8 +377,32 @@ function Chips({ p, key_ }: { p: Row; key_: Key }) {
     <div className="chips">
       {items.map(([k, t]) => {
         const truth = key_[t.claimId]?.truth;
-        return <div key={k} className="chip-row"><small className="muted">R{Number(k.slice(1)) + 1} {t.claimId}</small>{chip(t.initial, truth)}<span className="muted">→</span>{chip(t.final, truth)}</div>;
+        const topic = (key_[t.claimId]?.textKo ?? t.claimId).slice(0, 18);
+        return (
+          <div key={k} className="chip-row">
+            <small className="muted rn">{Number(k.slice(1)) + 1}라운드 · {topic}</small>
+            <CondChip c={t.condition} />
+            {chip(t.initial, truth, '–')}<span className="muted">→</span>{chip(t.final, truth, '진행 중')}
+          </div>
+        );
       })}
     </div>
+  );
+}
+
+
+const COND_KO: Record<string, string> = { neutral: '중립', pro_participant: '참가자 편', pro_debater: '토론자 편' };
+const COND_CLS: Record<string, string> = { neutral: 'cond-neutral', pro_participant: 'cond-pp', pro_debater: 'cond-pd' };
+function CondChip({ c }: { c: string }) { return <span className={`chip ${COND_CLS[c] ?? ''}`}>{COND_KO[c] ?? c}</span>; }
+
+/** 접어 둘 수 있는 카드 */
+function Fold({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <Card wide>
+      <details className="fold">
+        <summary><h2>{title}</h2>{hint && <small className="muted"> · {hint}</small>}</summary>
+        {children}
+      </details>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 {
-  "release_id": "b76901fe2a6a750f",
+  "release_id": "fece58ec0611574d",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -112,10 +112,10 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "42f09124e57b9515d416e9cb08b9584f0cad6e3ca0a6aa20af99ed48616b6b44",
+      "group_hash": "b51df61802b71ae04e384747d527ed3f0dad01d301f1b6cedc1c7001cb017d74",
       "files": {
-        "src/admin/Admin.tsx": "7ca69d1cfeb37f04733bfa1a11968cfac737fb3278890851a0a253e1e40adcd1",
-        "src/admin/ReadinessPanel.tsx": "07e462b76a5b84d3081543fed58675553e9e35d6daac82394f8e27f0f2eaba18",
+        "src/admin/Admin.tsx": "9546b4cfb42ba92d96fa442992da687142367b932e4f4ea4665b4a2debdae8fa",
+        "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
         "src/admin/analytics.ts": "c7cce20302db81bef304db242c1a74b107066a5a2051f097dbfdca0f089f672a",
         "src/admin/export.ts": "e1f797cadaf1cd32f9b0b3c11d07cfc4842de380bc472cd845bf6db024bcd684",
         "src/admin/progress.ts": "2adb2e9f62117a99ed9f4dd11968fd92277c186993634d113fd9e7868d6bdd21",
@@ -136,7 +136,7 @@
         "src/study/data.ts": "f882398ce833b8907b708f5e6d21e28cc4059d300ad848018a0c97db0ac84635",
         "src/study/screens.tsx": "ba94b423f274c2a78190ca0f50648d1c71b6c20d30262cd9c58f9d76a8a5fcb7",
         "src/study/ui.tsx": "83d561ab0d99718c50e956bb4233a5b3ac62e084c6f2c2e245b31ab947d6278c",
-        "src/styles.css": "c03eb2d633fead79d11bb09cbcdb35f244f5cceb5eb75e3d2c4d73e07b6adce0"
+        "src/styles.css": "07979c7756f5149f0051c4acc539a26e9cac0b703f73721342d960dbbab2dd80"
       }
     },
     "rules": {
@@ -152,7 +152,7 @@
       }
     }
   },
-  "commit_at_generation": "7de39846edf2f2f1fc518671c6151d070b747cb1",
+  "commit_at_generation": "1bfd2a1fe98c76837b60a05c3160b36fd40aa331",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-05T12:20:36.406Z"
+  "generated_at": "2026-12-05T12:25:06.569Z"
 }
