@@ -44,7 +44,8 @@ export function Readiness({ db, config, onChange }: { db: Firestore; config: Pub
 
   return (
     <Card wide>
-      <h2>본 실험 준비 점검 (readiness)</h2>
+      <details>
+      <summary style={{ cursor: 'pointer' }}><h2 style={{ display: 'inline' }}>본 실험 준비 점검 (readiness)</h2> <small className="muted">· 눌러서 펼치기 · 본 실험 허용: {config.readinessOk ? '켜짐' : '꺼짐'}</small></summary>
       <p>현재 릴리스: <b>{release.release_id}</b> · 모델(요청): <b>{release.requested_model_id}</b> ({release.snapshot_or_alias}) · 승인된 릴리스: <b>{config.approvedReleaseId ?? '없음'}</b> · 본 실험 허용: <b>{config.readinessOk ? '예' : '아니오'}</b></p>
       <p className="muted">본 실험(main)은 모든 항목이 통과되고 릴리스가 동결·승인된 빌드에서만 새 참가자를 받습니다 (보안 규칙과 서버가 함께 강제). 파일럿은 제한이 없습니다.</p>
       <table>
@@ -68,6 +69,7 @@ export function Readiness({ db, config, onChange }: { db: Firestore; config: Pub
         <Button secondary onClick={() => void load()}>다시 점검</Button>
       </div>
       {msg && <p>{msg}</p>}
+      </details>
     </Card>
   );
 }

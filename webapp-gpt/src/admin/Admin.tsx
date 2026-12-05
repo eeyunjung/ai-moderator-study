@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, setDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, connect } from '../firebase';
@@ -9,6 +9,7 @@ import study from '../../content/study.json';
 import release from '../release.json';
 import { Readiness } from './ReadinessPanel';
 import { progressOf } from './progress';
+import { Tx, TranslateProvider } from './translate';
 import { conversationStats, screenStats } from './analytics';
 import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
@@ -130,6 +131,47 @@ function Dashboard() {
       <header><span>연구자 화면</span><span /><button type="button" className="link" onClick={() => void auth.signOut()}>로그아웃</button></header>
       <main>
         <Card wide>
+          <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
+          <p className="muted">참가자가 보내는 즉시 갱신됩니다. 참가자가 중간에 나가거나 창을 닫아도 그때까지의 응답과 대화는 그대로 남습니다(데이터 철회를 직접 선택한 경우만 삭제). “대화 보기”로 진행 중인 대화도 바로 볼 수 있습니다.</p>
+          <table>
+            <thead><tr><th>코드</th><th>구분</th><th>지금 상태</th><th>진행 위치</th><th>토론 전 → 후 (답·확률)</th><th>조건 순서</th><th>대화 수</th><th>마지막 활동</th><th /></tr></thead>
+            <tbody>
+              {scoped.map((p) => (
+                <tr key={p.id}>
+                  {(() => { const g = progressOf(p, msgs[p.id], now); return (<>
+                    <td>{p.code}</td><td>{p.phase}</td><td>{g.state}</td><td>{g.where}</td>
+                    <td><Chips p={p} key_={key} /></td>
+                    <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
+                    <td>{msgs[p.id]?.length ?? 0}</td><td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td></>); })()}
+                  <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '대화 보기'}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {viewed && (
+            <div className="admin-transcript">
+              <h3>{viewed.code}</h3>
+              <TranslateProvider>
+              {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
+                <div key={k}>
+                  <p><b>라운드 {Number(k.slice(1)) + 1}</b> · {t.condition} · 주장 {t.claimId} ({key[t.claimId]?.truth ? 'TRUE' : 'FALSE'}) · 초기 응답 {t.initial.answer}</p>
+                  <Detail p={viewed} k={k} t={t} msgs={(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k)} />
+                  <div className="chat transcript">
+                    {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
+                      <div key={m.seq} className={`msg ${m.sender}`}>
+                        <span className="who">{{ participant: '참가자', debater: '가상 토론자', moderator: 'AI 중재자' }[m.sender]} · {m.phase ?? ''}</span><p><Tx text={m.text} /></p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {viewed.comment && <p><b>자유 응답:</b> <Tx text={viewed.comment} /></p>}
+              </TranslateProvider>
+            </div>
+          )}
+        </Card>
+
+        <Card wide>
           <h2>주소는 두 개입니다</h2>
           <p>참가자: <a href={url} target="_blank" rel="noreferrer">{url}</a> (모든 참가자에게 같은 주소)</p>
           <p>연구자: <a href={`${url}/admin`}>{url}/admin</a> (이 화면)</p>
@@ -214,43 +256,6 @@ function Dashboard() {
 
         <Comparison rows={usable} />
 
-        <Card wide>
-          <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
-          <p className="muted">참가자가 보내는 즉시 갱신됩니다. 참가자가 중간에 나가거나 창을 닫아도 그때까지의 응답과 대화는 그대로 남습니다(데이터 철회를 직접 선택한 경우만 삭제). “대화 보기”로 진행 중인 대화도 바로 볼 수 있습니다.</p>
-          <table>
-            <thead><tr><th>코드</th><th>구분</th><th>지금 상태</th><th>진행 위치</th><th>조건 순서</th><th>대화 수</th><th>마지막 활동</th><th /></tr></thead>
-            <tbody>
-              {scoped.map((p) => (
-                <tr key={p.id}>
-                  {(() => { const g = progressOf(p, msgs[p.id], now); return (<>
-                    <td>{p.code}</td><td>{p.phase}</td><td>{g.state}</td><td>{g.where}</td>
-                    <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
-                    <td>{msgs[p.id]?.length ?? 0}</td><td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td></>); })()}
-                  <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '대화 보기'}</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {viewed && (
-            <div className="admin-transcript">
-              <h3>{viewed.code}</h3>
-              {Object.entries(viewed.trials ?? {}).sort().map(([k, t]) => (
-                <div key={k}>
-                  <p><b>라운드 {Number(k.slice(1)) + 1}</b> · {t.condition} · 주장 {t.claimId} ({key[t.claimId]?.truth ? 'TRUE' : 'FALSE'}) · 초기 응답 {t.initial.answer}</p>
-                  <Detail p={viewed} k={k} t={t} msgs={(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k)} />
-                  <div className="chat transcript">
-                    {(msgs[viewed.id] ?? []).filter((m) => `t${m.trial}` === k).map((m) => (
-                      <div key={m.seq} className={`msg ${m.sender}`}>
-                        <span className="who">{{ participant: '참가자', debater: '가상 토론자', moderator: 'AI 중재자' }[m.sender]} · {m.phase ?? ''}</span><p>{m.text}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              {viewed.comment && <p><b>자유 응답:</b> {viewed.comment}</p>}
-            </div>
-          )}
-        </Card>
 
         <Card wide>
           <h2>내보내기</h2>
@@ -316,7 +321,7 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
   const c = conversationStats(t.claimId, msgs, { openedAt: t.discussionOpenedAt, moderatorAt: t.moderatorAt, endAt: t.discussEndAt });
   const sec = (ms?: number) => (ms === undefined ? '–' : `${(ms / 1000).toFixed(1)}초`);
   const dwell = (st: string) => { const x = screenStats(p, `rounds-${round}-${st}`); return x.dwell_s === '' ? '–' : `${x.dwell_s}초${x.hidden_s ? ` (탭 이탈 ${x.hidden_s}초)` : ''}`; };
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ['토론 전 선택: 첫 조작까지 / 제출까지', `${sec(t.initial.firstTouchMs)} / ${sec(t.initial.rtMs)}`],
     ['토론 후 선택: 첫 조작까지 / 제출까지', `${sec(t.final?.firstTouchMs)} / ${sec(t.final?.rtMs)}`],
     ['공개 답변: 제출까지', sec(t.public?.rtMs)],
@@ -325,12 +330,33 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
     ['입력 행동', `첫 메시지까지 ${c.first_participant_msg_s || '–'}초 · 쓰는 데 평균 ${c.participant_compose_s_mean || '–'}초 · 읽고 쓰기 시작까지 평균 ${c.participant_latency_s_mean || '–'}초 · 키 ${c.participant_keys} / 지움 ${c.participant_deletes} / 붙여넣기 ${c.participant_pastes}`],
     ['토론자 답 지연(평균)', `${c.debater_reply_delay_s_mean || '–'}초 · 방식 AI ${c.ai_msgs_llm} / 규칙 ${c.ai_msgs_rules}`],
     ['주제어 묶음 (참가자 / 토론자)', `${c.keyword_groups_participant || '–'} / ${c.keyword_groups_debater || '–'}`],
-    ['자주 나온 단어 (참가자)', c.top_words_participant || '–'],
-    ['자주 나온 단어 (토론자)', c.top_words_debater || '–'],
+    ['자주 나온 단어 (참가자)', <Tx text={String(c.top_words_participant || '–')} />],
+    ['자주 나온 단어 (토론자)', <Tx text={String(c.top_words_debater || '–')} />],
   ];
   return (
     <table className="muted" style={{ fontSize: 13 }}>
       <tbody>{rows.map(([a, b]) => <tr key={a}><th style={{ textAlign: 'left', whiteSpace: 'nowrap' }}>{a}</th><td>{b}</td></tr>)}</tbody>
     </table>
+  );
+}
+
+
+const ans = (a?: string) => (a === 'true' ? '참' : a === 'false' ? '거짓' : '–');
+/** 라운드별 토론 전 → 토론 후 답과 확신도. 초록=정답, 빨강=오답. */
+function Chips({ p, key_ }: { p: Row; key_: Key }) {
+  const items = Object.entries(p.trials ?? {}).sort();
+  if (!items.length) return <span className="muted">–</span>;
+  const chip = (j: { answer?: string; confidence?: number } | undefined, truth: boolean | undefined) => {
+    if (!j?.answer) return <span className="chip none">–</span>;
+    const ok = truth === undefined ? undefined : (j.answer === 'true') === truth;
+    return <span className={`chip ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
+  };
+  return (
+    <div className="chips">
+      {items.map(([k, t]) => {
+        const truth = key_[t.claimId]?.truth;
+        return <div key={k} className="chip-row"><small className="muted">R{Number(k.slice(1)) + 1} {t.claimId}</small>{chip(t.initial, truth)}<span className="muted">→</span>{chip(t.final, truth)}</div>;
+      })}
+    </div>
   );
 }
