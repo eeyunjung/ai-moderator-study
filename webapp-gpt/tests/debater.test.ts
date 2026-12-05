@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allLines, analyze, debaterReply } from '../src/debater';
+import { allLines, analyze, debaterReply } from '../src/ai/debater';
 import dialogue from '../content/dialogue.json';
 import type { Lang, Msg, Side } from '../src/logic';
 

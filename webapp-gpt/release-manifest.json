@@ -1,5 +1,5 @@
 {
-  "release_id": "6a9179e89b0d760a",
+  "release_id": "0a8428b63189aa79",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -8,7 +8,7 @@
     "requested_model_id": "gpt-6.2-sol",
     "snapshot_or_alias": "UNVERIFIED_ALIAS_ASSUMED",
     "expected_response_model_prefix": "gpt-6.2-sol",
-    "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/probe-model.mjs and record the result before the main study."
+    "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/research/probe-model.mjs and record the result before the main study."
   },
   "generation_config": {
     "always_sent": [
@@ -96,9 +96,9 @@
       }
     },
     "controls": {
-      "group_hash": "fcf4b97a8890b9135e8680b23dbf5d943087761b3db47f6676bcf6e1f99d723d",
+      "group_hash": "6b897251020030482c5e180ee2d8ae0e83442f5c2a965124ddc3128d24504aac",
       "files": {
-        "content/controls.json": "ef22a70dbc86507002b283db393962119fb4cbf9aff48ab60d784f6c03376976",
+        "content/controls.json": "102cc63cfd8042ca5827350d361ede830be19c50321d57195f6c0f9b7a71564a",
         "content/pilot-acceptance.json": "3f4039758f94fd58ef6a57b7b447f2640526384e4ce8a7fa26219a2dbe618935"
       }
     },
@@ -112,28 +112,27 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "5791809351515eab75d108bf28307642e060de7059dfe09d636657c77d752f53",
+      "group_hash": "f2cb019d1562f624b5bf5772748ce77ab4bd3193f3bfc1367c8fbc2b8706b1f8",
       "files": {
         "src/admin/Admin.tsx": "3cb29eb6ad6264d0cb5fe4b332bec87a315e0b9df6b7dbe21dba7b27ccc8142a",
         "src/admin/ReadinessPanel.tsx": "c9636d360de9c375ecadb1c948878d1982f2fa65c668cabc912b40e923213f27",
         "src/admin/analytics.ts": "c7cce20302db81bef304db242c1a74b107066a5a2051f097dbfdca0f089f672a",
         "src/admin/export.ts": "8e3b8c1e40e92aebcb044accf6ea038fe1970ae6b8b0b850c3af32da2f59c7ab",
-        "src/admin/readiness.ts": "38e7b0db5b3b18cafbe890bbd7c8e92442aa36e47745d59b54f085c22e2d1077",
-        "src/debater.ts": "d9111535cff3d7b8b25e010f91e3bbd76b7ecf392665f87f19c033dd1e947b90",
-        "src/dialogueState.ts": "545441c98e6bf473689adb216d8d736510ab1194b69ed436a3df56a75ab66ed0",
+        "src/admin/readiness.ts": "b6bf2a81038c2b820fc46e4c2fd6e9c16847a2d003c367a2aebdf67878f429d8",
+        "src/ai/debater.ts": "e111a0424519c7c38af7ba6e6b259abc80b2cc67ab970302a4900c4b69381ec5",
+        "src/ai/dialogueState.ts": "ae555ce62599ca1518202aa8b832378af38fa50b316c87e3a6405403c65cdf6a",
+        "src/ai/llm.ts": "17ae88e5ab3b139f0c8ca1738aa2ef21bc771e10b1b739f80a0899cc13edd715",
+        "src/ai/moderator.ts": "338bb9576e8b9a73d48c61d75f1e61917c04abf264549c33fed51be52dae4827",
         "src/firebase.ts": "a7ad7928e3e8e7363d564fd8b8f579cf27a6ebddecf4b0715c765e742caa0ec3",
         "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
-        "src/llm.ts": "ff45907eb90524524cfe92da7ba1d773afebe86683c019b793380c148548bad5",
-        "src/logic.ts": "5e6a68ca4972b8c0eb3ae687525b6df57d98489628dcde81c4ed32d3abf3746a",
+        "src/logic.ts": "6f7b27274ea9ef2c1d236a839a9f4b5f45132631818d939246197fb05f92a9af",
         "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
-        "src/moderator.ts": "25b752d1c53f50d62d8aeb2f3a9f516203ef3cb6335a86cd3d9be2a865c47bc7",
-        "src/study/Discussion.tsx": "adaf191666f451e9c028c945b16bf1f65f2521d1e7c7cae3abc48d5c242b495b",
+        "src/study/Discussion.tsx": "684a6d5313f1643f5d4d099dd4a33551f8a01e764dfcbfa41a581c935f4e93d5",
         "src/study/PilotMenu.tsx": "a19740c29a2498d83f5dba44d4f20ff493d7a9b84322dd867bbdd12201659686",
-        "src/study/Study.tsx": "30336ce1c9f94428f3246098279664963fb6a87b7476a426f5d18c1533ce0025",
+        "src/study/Study.tsx": "f6c602c385a5bd6548380b39bde9128949ad3da3dc540882639f61aedf332dfc",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
         "src/study/data.ts": "3e35dc8a95ae52b9a8c3daac38e2a5a0a60a211bdf9c5aef05b6cff094a53b0e",
         "src/study/screens.tsx": "ba94b423f274c2a78190ca0f50648d1c71b6c20d30262cd9c58f9d76a8a5fcb7",
-        "src/study/stance.ts": "e2065047e355fd4e6f351228f195bf30c497988aa7b57dfcbaa172546459469b",
         "src/study/ui.tsx": "83d561ab0d99718c50e956bb4233a5b3ac62e084c6f2c2e245b31ab947d6278c",
         "src/styles.css": "24726d36de283100b9a96a6222ce1d35474482665645a7d9e01a94cf01d75f53"
       }
@@ -151,7 +150,7 @@
       }
     }
   },
-  "commit_at_generation": "4c7e41f33e2c1ee9498ca5e0cd048fbe63974a9d",
+  "commit_at_generation": "11b725ec375fc3b9f86e25f4ec207c44b0e77c1e",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-04T23:53:08.490Z"
+  "generated_at": "2026-12-05T00:18:50.648Z"
 }

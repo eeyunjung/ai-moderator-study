@@ -5,12 +5,12 @@ import acceptance from '../../content/pilot-acceptance.json';
 export type Confirmation = 'protocolValues' | 'modelVerified' | 'irbApproved' | 'pilotApproved' | 'evidenceReviewed' | 'securityTested' | 'providerSettingsChecked' | 'blindEvaluationDone';
 export const CONFIRMATIONS: { key: Confirmation; label: string; hint: string }[] = [
   { key: 'protocolValues', label: '프로토콜 미확정 항목을 모두 정했다', hint: '표본 크기, 설계(집단 간/내), 라운드 수, 언어, 개입 전 토론 시간, 주장 목록, 최종 지표, 코딩 틀, 사후 설문 문항 (gptprotocol.md §8)' },
-  { key: 'modelVerified', label: 'GPT-6.2 Sol의 실제 API 모델 ID와 지원 파라미터를 확인했다', hint: 'node scripts/probe-model.mjs 결과(docs/model-capabilities.json)를 검토하고 content/controls.json의 snapshot_or_alias를 확정' },
+  { key: 'modelVerified', label: 'GPT-6.2 Sol의 실제 API 모델 ID와 지원 파라미터를 확인했다', hint: 'node scripts/research/probe-model.mjs 결과(docs/model-capabilities.json)를 검토하고 content/controls.json의 snapshot_or_alias를 확정' },
   { key: 'irbApproved', label: 'IRB가 이 구성(AI 상대 토론자의 정체 숨김, 외부 LLM 전송, 디브리핑, 철회)을 승인했다', hint: '승인되지 않은 동의서·기만 절차는 활성화하지 않는다' },
   { key: 'evidenceReviewed', label: '주장별 근거집(worker/evidence.js)을 검토했다', hint: '근거 문장의 사실 정확성과, 지정된 편을 지지하면서도 허위를 만들지 않는지 확인' },
-  { key: 'securityTested', label: '보안·로그 점검을 통과했다', hint: 'node scripts/check-security.mjs, npm test, 필수 로그 누락 보고서(node scripts/export-research.mjs --report)' },
+  { key: 'securityTested', label: '보안·로그 점검을 통과했다', hint: 'node scripts/ops/check-security.mjs, npm test, 필수 로그 누락 보고서(node scripts/research/export-research.mjs --report)' },
   { key: 'providerSettingsChecked', label: 'OpenAI 계정의 데이터 보존·학습 사용 설정과 월 사용 한도를 직접 확인했다', hint: '이 시스템은 제공자 설정을 읽을 수 없다' },
-  { key: 'blindEvaluationDone', label: '블라인드 사람 평가(코더 2명)를 마치고 처치 충실도가 승인 기준을 넘었다', hint: 'node scripts/score-coding.mjs 결과' },
+  { key: 'blindEvaluationDone', label: '블라인드 사람 평가(코더 2명)를 마치고 처치 충실도가 승인 기준을 넘었다', hint: 'node scripts/research/score-coding.mjs 결과' },
   { key: 'pilotApproved', label: '파일럿 결과를 검토하고 본 실험 진행을 승인했다', hint: 'content/pilot-acceptance.json의 기준을 연구자가 확정(approved=true)해야 함' },
 ];
 

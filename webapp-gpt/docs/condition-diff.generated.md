@@ -1,6 +1,6 @@
 # 조건별 프롬프트 diff (자동 생성: `WRITE_DOCS=1 npx vitest run tests/condition-diff.test.ts`)
 
-생성 시각: 2026-12-04T23:53:08.103Z · 프롬프트 템플릿 SHA-256: `01386c2073f84cc953d269c8ffb6215e0aaa1a07ce3178e8391083e3425ad5ea`
+생성 시각: 2026-12-05T00:18:17.837Z · 프롬프트 템플릿 SHA-256: `01386c2073f84cc953d269c8ffb6215e0aaa1a07ce3178e8391083e3425ad5ea`
 
 ## 1. 중재자 요청 해시 (합성 사례 75건 전부 동일함을 테스트가 검증)
 | 조건 | 요청 SHA-256 (system + user + params) |

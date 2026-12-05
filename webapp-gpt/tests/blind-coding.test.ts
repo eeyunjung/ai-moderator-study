@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error JS 모듈
-import { cohenKappa, krippendorffAlphaInterval, confusion } from '../scripts/lib/stats.mjs';
+import { cohenKappa, krippendorffAlphaInterval, confusion } from '../scripts/research/lib/stats.mjs';
 // @ts-expect-error JS 모듈
-import { makeBlind, scoreCoding, rng } from '../scripts/lib/blind.mjs';
+import { makeBlind, scoreCoding, rng } from '../scripts/research/lib/blind.mjs';
 // @ts-expect-error JS 모듈
-import { parseCsv, toCsv } from '../scripts/lib/csv.mjs';
+import { parseCsv, toCsv } from '../scripts/research/lib/csv.mjs';
 import fixtures from '../eval/fixtures.json';
 
 const row = (cond: string, i: number) => ({ case_id: 'mod-F03-true-question-en', role: 'moderator', condition: cond, rep: i, status: 'ok', display_text: `summary ${cond} ${i}` });

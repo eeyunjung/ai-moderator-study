@@ -1,5 +1,5 @@
 // @ts-nocheck 평가 실행기는 Node 전용 스크립트라서 타입 검사에서 제외한다
-// 반복 평가 실행기. 평소 `npm test`에서는 건너뛴다. scripts/eval-repeat.mjs가 환경변수를 정해 호출한다.
+// 반복 평가 실행기. 평소 `npm test`에서는 건너뛴다. scripts/research/eval-repeat.mjs가 환경변수를 정해 호출한다.
 // 목(mock) 모드는 로컬의 가짜 모델을 쓰므로 비용이 없고, 실제 GPT-6.2 Sol 품질 검증이 아니다(파이프라인 점검용).
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { generate } from '../worker/index.js';
 // @ts-expect-error JS 모듈
 import { buildRequest } from '../worker/request.js';
 // @ts-expect-error JS 모듈
-import { dist } from '../scripts/lib/stats.mjs';
+import { dist } from '../scripts/research/lib/stats.mjs';
 import claims from '../content/claims.json';
 import controls from '../content/controls.json';
 import fixtures from '../eval/fixtures.json';

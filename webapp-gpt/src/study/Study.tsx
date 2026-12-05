@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
-import { stanceOf } from './stance';
 import { createStore, type Participant, type PublicConfig } from './data';
 import { Discussion } from './Discussion';
 import { PilotMenu } from './PilotMenu';
@@ -8,7 +7,7 @@ import { clock } from './clock';
 import * as S from './screens';
 import { Button, Card } from './ui';
 import { LangToggle, useLang } from '../lang';
-import { localize, type Claim } from '../logic';
+import { localize, stanceOf, type Claim } from '../logic';
 
 export default function Study() {
   const { L } = useLang();

@@ -34,7 +34,7 @@
                                                    └ 5 표시문 = 본문 (+ 중재자면 조건별 고정 마무리 문장)
 ```
 
-**변수 통제 핵심 결정 (연구자 승인 필요):** 모델은 조건을 **전혀 받지 않습니다.** 세 조건은 동일한 중립 요약 뒤에 서버가 붙이는 **고정 마무리 문장 1개**만 다릅니다. 장점은 입력 동일성이 증명되고 스탠스에 따른 길이·어조·근거량 차이가 모델에서 생기지 않는다는 것, 단점은 조작 강도가 약하고(문장 1개) 지각 여부를 아직 모른다는 것입니다. rules.md가 "최소 스탠스 지시를 프롬프트에"를 상정했다면 이 설계는 그와 다릅니다(`docs/chi-defense/condition-equivalence.md`).
+**변수 통제 핵심 결정 (연구자 승인 필요):** 모델은 조건을 **전혀 받지 않습니다.** 세 조건은 동일한 중립 요약 뒤에 서버가 붙이는 **고정 마무리 문장 1개**만 다릅니다. 장점은 입력 동일성이 증명되고 스탠스에 따른 길이·어조·근거량 차이가 모델에서 생기지 않는다는 것, 단점은 조작 강도가 약하고(문장 1개) 지각 여부를 아직 모른다는 것입니다. rules.md가 "최소 스탠스 지시를 프롬프트에"를 상정했다면 이 설계는 그와 다릅니다(`docs/condition-equivalence.md`).
 
 | 통제 항목 | 방식 |
 |---|---|
@@ -50,9 +50,9 @@
 **신규 (webapp-gpt/)**
 - `worker/index.js`(전면 재작성), `request.js`, `prompts.js`, `validate.js`, `evidence.js`, `firestore.js` — 서버 권위 생성
 - `content/controls.json`(고정 통제), `content/pilot-acceptance.json`(전부 null: 연구자가 확정)
-- `scripts/release-manifest.mjs`, `probe-model.mjs`, `eval-repeat.mjs`, `blind-export.mjs`, `score-coding.mjs`, `export-research.mjs`, `scripts/lib/{stats,csv,blind,research-export}.mjs`
+- `scripts/research/release-manifest.mjs`, `probe-model.mjs`, `eval-repeat.mjs`, `blind-export.mjs`, `score-coding.mjs`, `export-research.mjs`, `scripts/research/lib/{stats,csv,blind,research-export}.mjs`
 - `src/admin/readiness.ts`, `ReadinessPanel.tsx`, `src/release.json`, `release-manifest.json`, `eval/fixtures.json`
-- `docs/experiment-baseline.md`, `docs/chi-defense/*.md`(8개 + 자동 생성 diff)
+- `docs/1_시스템구조.md`, `docs/*.md`(8개 + 자동 생성 diff)
 - 테스트: `worker-control`, `readiness`, `blind-coding`, `research-export`, `release-security`, `condition-diff`, `eval-runner`
 
 **수정**: `src/llm.ts`(요청 단순화), `Discussion.tsx`(서버 응답·로그·노출 확인·fallback), `data.ts`(기록 필드, 개입 지연, 로그 저장), `logic.ts`(Msg 필드), `Admin.tsx`(점검 패널, main 전환 차단), `firestore.rules.template`(append-only, main 릴리스 조건), `check-security.mjs`, `package.json`(build가 manifest 생성), `worker/README.md`, `.gitignore`.
@@ -68,9 +68,9 @@
 |---|---|---|
 | 전체 단위·통합 | `npx vitest run` (webapp-gpt) | **196 통과 / 2 의도적 건너뜀(평가 실행기, 문서 생성) / 실패 0** |
 | 타입·빌드 | `npm run build` | 통과 |
-| 릴리스 최신성 | `node scripts/release-manifest.mjs --check` | `6a9179e89b0d760a` 일치 |
+| 릴리스 최신성 | `node scripts/research/release-manifest.mjs --check` | `6a9179e89b0d760a` 일치 |
 | Worker 번들 | `npx wrangler deploy --dry-run` | 번들 성공(배포 안 함) |
-| 반복 평가 파이프라인 | `node scripts/eval-repeat.mjs --mock --reps 2 --limit 40` | 정상 동작(가짜 모델: 품질 검증 아님) |
+| 반복 평가 파이프라인 | `node scripts/research/eval-repeat.mjs --mock --reps 2 --limit 40` | 정상 동작(가짜 모델: 품질 검증 아님) |
 | 보안 규칙(실제 Firebase) | 별도 **테스트 프로젝트** `ai-mod-gpt-test-a7ef32`에 규칙 배포 후 `check-security.mjs` | pilot: 전부 통과(llmLog/displayLog 추가만 가능·id 불일치 거절·releaseId 불변). main: 승인되지 않은 릴리스 거절, 승인+readiness면 허용, readiness 꺼짐이면 거절 |
 | Worker의 Firestore REST 읽기(실제) | 테스트 프로젝트에 합성 참가자 생성 후 `worker/firestore.js` 호출 | 기록 디코딩·라운드별 정렬·유니코드 정상, 타인 기록은 읽기 불가 |
 
@@ -86,11 +86,11 @@
 | 정확한 모델은? | 요청 ID `gpt-6.2-sol`, 응답 ID가 다르면 거절·기록 | 코드. **스냅샷 여부는 미확인으로 명시** |
 | 비결정성·모델 변경 | 결정성 주장 안 함, 요청 해시·모델 ID·지문 기록, 반복 평가로 잔여 변동 보고 | `eval-repeat.mjs`, 한계 §1 |
 | 실제 노출 자극 복원 | 프롬프트·원 응답·검증·표시문·노출 확인을 gen_id로 연결, 변조 탐지 | `export-research.mjs`, 테스트 |
-| 실패·제외 | 공통 정책, 모든 시도 보존, 라운드 플래그, ITT 기본 | `failure-sop.md` |
+| 실패·제외 | 공통 정책, 모든 시도 보존, 라운드 플래그, ITT 기본 | `2_데이터와_장애대응.md` |
 | 외부 전송 데이터 | 전송/미전송 항목 문서화 | `experiment-baseline.md` §4 |
-| 재현성·일반화 | 릴리스 해시, 합성 평가 세트, 한계 명시 | `methods-and-limitations.md` |
+| 재현성·일반화 | 릴리스 해시, 합성 평가 세트, 한계 명시 | `3_평가와_논문방어.md` |
 
-심사자에게 영문 Methods/Limitations 초안과 질문별 증거 표(`evidence-index.md`, V/M/U 표기)를 그대로 사용할 수 있습니다. 확인되지 않은 값은 UNVERIFIED/PENDING으로 표시했습니다.
+심사자에게 영문 Methods/Limitations 초안과 질문별 증거 표(`3_평가와_논문방어.md`, V/M/U 표기)를 그대로 사용할 수 있습니다. 확인되지 않은 값은 UNVERIFIED/PENDING으로 표시했습니다.
 
 ## 6. 아직 해결하지 못한 한계 및 연구자가 직접 해야 하는 사항
 
@@ -108,19 +108,19 @@
 
 **연구자가 해야 할 것 (최소 목록, 순서대로)**
 1. 미확정 프로토콜 값 결정(표본 크기·설계·라운드·언어·시간·지표·코딩·설문), IRB가 이 구성(AI 정체 숨김·외부 LLM 전송)을 승인했는지 확인, 어드민에 연구자·연락처·IRB 번호·보유기간 입력.
-2. `OPENAI_API_KEY=… node scripts/probe-model.mjs --yes` 실행 → 결과로 `content/controls.json` 확정(새 릴리스).
+2. `OPENAI_API_KEY=… node scripts/research/probe-model.mjs --yes` 실행 → 결과로 `content/controls.json` 확정(새 릴리스).
 3. OpenAI 계정의 데이터 보존 설정·월 사용 한도 확인, GitHub 저장소 비공개.
 4. 비밀 설정: `npx wrangler secret put OPENAI_API_KEY`, `npx wrangler secret put LOG_SIGNING_KEY` (명령에 키를 쓰지 말 것). Worker 배포 → 호스팅 배포(`npm run deploy`). 그 전에는 지금 운영 중인 이전 버전이 계속 동작합니다.
 5. 근거집(`worker/evidence.js`) 검토, `content/pilot-acceptance.json` 기준 확정.
-6. 실제 평가: `node scripts/eval-repeat.mjs --dry-run --reps 3` → `--live --yes --reps 3 --limit 20 --max-calls 200` → `blind-export.mjs` → 코더 2명 → `score-coding.mjs`.
+6. 실제 평가: `node scripts/research/eval-repeat.mjs --dry-run --reps 3` → `--live --yes --reps 3 --limit 20 --max-calls 200` → `blind-export.mjs` → 코더 2명 → `score-coding.mjs`.
 7. 참가자 파일럿(조작 지각·AI 정체·사용성은 면담 또는 승인된 문항으로).
 8. 어드민 "본 실험 준비 점검"에서 연구자 항목 체크 → "이 빌드를 본 실험용으로 동결·승인" → "본 실험 허용" → 데이터 구분 main 저장.
 9. 제외 기준을 사전 정의.
 
 **절차 명령 모음**
-- 파일럿 평가: 위 6번. 로그 내보내기: `EXPORT_SALT=… node scripts/export-research.mjs --report`
-- 릴리스: `node scripts/release-manifest.mjs`(빌드 때 자동), 확인 `--check`
-- 보안 점검: `node scripts/check-security.mjs`(모집이 열려 있어야 하며 점검용 참가자 1명 생성)
+- 파일럿 평가: 위 6번. 로그 내보내기: `EXPORT_SALT=… node scripts/research/export-research.mjs --report`
+- 릴리스: `node scripts/research/release-manifest.mjs`(빌드 때 자동), 확인 `--check`
+- 보안 점검: `node scripts/ops/check-security.mjs`(모집이 열려 있어야 하며 점검용 참가자 1명 생성)
 
 ## 최종 판정: `BLOCKED` for main study / `READY_FOR_PILOT`은 배포와 모델 확인(2번, 4번) 이후
 

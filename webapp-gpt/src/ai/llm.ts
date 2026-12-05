@@ -1,7 +1,7 @@
 // 실제 AI 모델 호출 (중계 서버 경유). 클라이언트는 {role, round, lastSeq}만 보낸다.
 // 조건·주장·입장·대화 기록·프롬프트·모델·토큰 한도는 서버가 참가자 본인의 기록에서 직접 정한다.
 // 주소가 없거나 서버가 실패(검증 통과 못함·시간 초과 등)하면 ok=false를 돌려주고, 호출한 쪽이 승인된 규칙 기반 응답으로 대신한다.
-import { connect } from './firebase';
+import { connect } from '../firebase';
 
 const URL = import.meta.env.VITE_AI_PROXY_URL as string | undefined;
 export const aiEnabled = !!URL;

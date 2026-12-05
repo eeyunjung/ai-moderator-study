@@ -4,7 +4,7 @@ import {
   replyDelay, textStats, toCsv, MODERATOR_PATIENCE_MS, TYPING_IDLE_MS, CONFIDENCE_LEVELS, isConfidence, pTrue, scoreTrial, type Claim, type Msg,
 } from '../src/logic';
 // @ts-expect-error JS 모듈
-import { blockList, buildSlots } from '../scripts/blocks.mjs';
+import { blockList, buildSlots } from '../scripts/ops/blocks.mjs';
 import moderator from '../content/moderator.json';
 
 const side = { opening: 'o', followUps: ['a', 'b', 'c'], summary: 's' };

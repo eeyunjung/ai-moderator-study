@@ -1,6 +1,6 @@
 // 릴리스 manifest 생성기: 모델·프롬프트·근거집·코드·UI·파라미터·배정/오류 정책의 해시를 한 곳에 기록한다.
-//   node scripts/release-manifest.mjs          release-manifest.json 갱신
-//   node scripts/release-manifest.mjs --check  현재 파일과 manifest가 같은지 검사 (다르면 종료코드 1)
+//   node scripts/research/release-manifest.mjs          release-manifest.json 갱신
+//   node scripts/research/release-manifest.mjs --check  현재 파일과 manifest가 같은지 검사 (다르면 종료코드 1)
 // release_id는 파일 내용만으로 정해진다(커밋 해시·시각 제외). 내용이 한 글자라도 바뀌면 달라진다.
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from '
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const walk = (d) => readdirSync(join(root, d)).flatMap((n) => {
   const p = join(d, n);
@@ -50,7 +50,7 @@ const manifest = {
 const out = join(root, 'release-manifest.json');
 if (process.argv.includes('--check')) {
   const cur = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {};
-  if (cur.release_id !== release_id) { console.error(`STALE: manifest ${cur.release_id} != current ${release_id}. Run: node scripts/release-manifest.mjs`); process.exit(1); }
+  if (cur.release_id !== release_id) { console.error(`STALE: manifest ${cur.release_id} != current ${release_id}. Run: node scripts/research/release-manifest.mjs`); process.exit(1); }
   console.log(`release ${release_id} is current`);
 } else {
   writeFileSync(out, JSON.stringify({ ...manifest, generated_at: new Date().toISOString() }, null, 2) + '\n');

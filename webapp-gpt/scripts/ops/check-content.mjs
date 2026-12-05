@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { buildSlots, CONDITIONS } from './blocks.mjs';
 
-const json = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url)));
+const json = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url)));
 const claims = json('content/claims.json');
 const study = json('content/study.json');
 const reviewed = json('content/reviewed-claims.json');

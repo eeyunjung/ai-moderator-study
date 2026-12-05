@@ -1,7 +1,7 @@
 // 관리자 계정으로 콘텐츠와 배정 목록을 Firestore에 올린다.
-//   node scripts/seed.mjs                콘텐츠 갱신 (설정과 배정 목록은 없을 때만 생성)
-//   node scripts/seed.mjs --reset-slots  배정 목록을 새로 만든다 (파일럿 → 본 실험 전환용)
-//   node scripts/seed.mjs --account-only 관리자 계정과 규칙 파일만 준비
+//   node scripts/ops/seed.mjs                콘텐츠 갱신 (설정과 배정 목록은 없을 때만 생성)
+//   node scripts/ops/seed.mjs --reset-slots  배정 목록을 새로 만든다 (파일럿 → 본 실험 전환용)
+//   node scripts/ops/seed.mjs --account-only 관리자 계정과 규칙 파일만 준비
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { initializeApp } from 'firebase/app';
@@ -9,7 +9,7 @@ import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } f
 import { getFirestore, doc, getDoc, writeBatch, setDoc } from 'firebase/firestore';
 import { buildSlots } from './blocks.mjs';
 
-const path = (p) => new URL(`../${p}`, import.meta.url);
+const path = (p) => new URL(`../../${p}`, import.meta.url);
 const read = (p) => readFileSync(path(p), 'utf8');
 const config = JSON.parse(read('firebase-config.json'));
 const reviewed = JSON.parse(read('content/reviewed-claims.json'));

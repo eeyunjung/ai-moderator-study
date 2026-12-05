@@ -1,6 +1,6 @@
 // 대화 상태 추적: 참가자 발화에서 입장·인정·불확실성을 읽는다. 토론자와 중재자가 같은 판독을 쓴다.
 // 원칙: 명시적으로 말한 것만 기록한다. 모호하면 바뀌었다고 단정하지 않고 "불확실"로 표시한다.
-import type { Msg, Side } from './logic';
+import type { Msg, Side } from '../logic';
 
 const other = (s: Side): Side => (s === 'true' ? 'false' : 'true');
 

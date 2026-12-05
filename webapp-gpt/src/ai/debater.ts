@@ -1,7 +1,7 @@
 // 가상 토론자의 응답 엔진 (서버·유료 AI 없이 브라우저에서 동작하는 규칙 기반 대화 정책)
 // 정책은 docs/debater-policy.md 에 시스템 프롬프트 형태로도 적어 두었다. 이 파일이 그 정책의 실행본이다.
-import dialogue from '../content/dialogue.json';
-import type { Lang, Msg, Side } from './logic';
+import dialogue from '../../content/dialogue.json';
+import type { Lang, Msg, Side } from '../logic';
 import { contentWords, isRepeat, sameWord, signals, trackState, type Word } from './dialogueState';
 const opposite = (x: Side): Side => (x === 'true' ? 'false' : 'true');
 

@@ -1,6 +1,6 @@
 {
  "version": "eval-fixtures-v1",
- "note": "All inputs are synthetic. No real participant text. Use scripts/eval-repeat.mjs.",
+ "note": "All inputs are synthetic. No real participant text. Use scripts/research/eval-repeat.mjs.",
  "cases": [
   {
    "id": "deb-F03-true-reason_evidence-en",

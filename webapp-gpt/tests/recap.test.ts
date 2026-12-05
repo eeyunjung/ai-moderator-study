@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { debaterReply } from '../src/debater';
-import { excerpt, moderatorRecap } from '../src/moderator';
+import { debaterReply } from '../src/ai/debater';
+import { excerpt, moderatorRecap } from '../src/ai/moderator';
 import type { Lang, Msg, Side } from '../src/logic';
 
 function chat(claim: string, initial: Side, lang: Lang, says: string[]): Msg[] {

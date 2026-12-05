@@ -7,9 +7,9 @@ import {
   between, debaterShouldReply, discussionEnd, isTyping, JOIN_MS, MATCHING_MS, MODERATOR_CUE_MS, MODERATOR_PATIENCE_MS, minutesLeft,
   moderatorReady, opposite, phaseNow, replyDelay, sideWord, type Claim, type Msg, type Side,
 } from '../logic';
-import { debaterReply } from '../debater';
-import { moderatorRecap } from '../moderator';
-import { generate } from '../llm';
+import { debaterReply } from '../ai/debater';
+import { moderatorRecap } from '../ai/moderator';
+import { generate } from '../ai/llm';
 import type { Participant, Store, Trial } from './data';
 import { Button, Card } from './ui';
 import { useLang } from '../lang';

@@ -1,5 +1,5 @@
 // 실제 API가 모델 ID와 각 파라미터를 지원하는지 확인한다 (유료 호출 약 10회, 매우 작음).
-//   OPENAI_API_KEY=... node scripts/probe-model.mjs --yes [--model gpt-6.2-sol]
+//   OPENAI_API_KEY=... node scripts/research/probe-model.mjs --yes [--model gpt-6.2-sol]
 // 결과는 docs/model-capabilities.json 에 저장된다. 키는 파일에 쓰지 않는다. 이 결과를 검토한 뒤에만 content/controls.json의
 // not_sent 항목을 바꾸고(릴리스가 바뀐다), 어드민 readiness의 "모델 확인" 항목을 표시한다.
 import { writeFileSync } from 'node:fs';
@@ -28,5 +28,5 @@ out.snapshot_note = out.base_call.response_model_id && out.base_call.response_mo
   ? `The API answered with '${out.base_call.response_model_id}', so '${model}' is an alias that resolves to that snapshot at call time.` : out.base_call.response_model_id ? 'Response model id equals the requested id (no separate snapshot id observed).' : 'No response model id was observed.';
 out.fingerprint_note = out.base_call.system_fingerprint ? 'system_fingerprint is returned: changes can be detected.' : 'system_fingerprint is NOT returned: silent model updates cannot be detected by fingerprint.';
 out.note = 'accepted=true means the API did not reject the parameter. It does not prove the parameter makes output deterministic. The study does NOT send any of them unless controls.json is changed.';
-writeFileSync(fileURLToPath(new URL('../docs/model-capabilities.json', import.meta.url)), JSON.stringify(out, null, 2));
+writeFileSync(fileURLToPath(new URL('../../docs/model-capabilities.json', import.meta.url)), JSON.stringify(out, null, 2));
 console.log(JSON.stringify(out, null, 1));

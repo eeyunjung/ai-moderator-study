@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error JS 모듈
 import worker, { resetForTests } from '../worker/index.js';
 // @ts-expect-error JS 모듈
-import { buildExport, verifySig } from '../scripts/lib/research-export.mjs';
+import { buildExport, verifySig } from '../scripts/research/lib/research-export.mjs';
 import { baseWorld, ENV, install, token } from './helpers/fakeCloud';
 
 afterEach(() => { vi.unstubAllGlobals(); resetForTests(); });

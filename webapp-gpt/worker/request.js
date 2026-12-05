@@ -1,6 +1,6 @@
 // 요청 구성(프롬프트·입력 이력·파라미터)을 서버와 평가 스크립트가 똑같이 쓰도록 분리한 순수 함수.
 import controls from '../content/controls.json';
-import { trackState } from '../src/dialogueState';
+import { trackState } from '../src/ai/dialogueState';
 import { evidenceFor } from './evidence';
 import { debaterSystem, moderatorSystem, userTurn } from './prompts';
 

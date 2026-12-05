@@ -1,11 +1,11 @@
-// 배포된 보안 규칙 점검: node scripts/check-security.mjs
+// 배포된 보안 규칙 점검: node scripts/ops/check-security.mjs
 // 모집이 열려 있어야 하며, 점검용 참가자 1명(phase는 현재 설정)이 생긴다. 어드민에서 지우거나 pilot 데이터로 두면 된다.
 import { readFileSync } from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, updateDoc, getDocs, collection, serverTimestamp, terminate } from 'firebase/firestore';
 
-const config = JSON.parse(readFileSync(new URL('../firebase-config.json', import.meta.url)));
+const config = JSON.parse(readFileSync(new URL('../../firebase-config.json', import.meta.url)));
 const app = initializeApp(config);
 const db = getFirestore(app);
 const { user } = await signInAnonymously(getAuth(app));

@@ -1,13 +1,13 @@
 {
   "version": "controls-v1",
-  "note": "Frozen experimental controls. Any change here changes the release id and must be re-approved (see docs/chi-defense/model-and-release.md).",
+  "note": "Frozen experimental controls. Any change here changes the release id and must be re-approved (see docs/1_시스템구조.md).",
   "model": {
     "provider": "openai",
     "endpoint": "https://api.openai.com/v1/chat/completions",
     "requested_model_id": "gpt-6.2-sol",
     "snapshot_or_alias": "UNVERIFIED_ALIAS_ASSUMED",
     "expected_response_model_prefix": "gpt-6.2-sol",
-    "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/probe-model.mjs and record the result before the main study."
+    "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/research/probe-model.mjs and record the result before the main study."
   },
   "generation": {
     "always_sent": ["model", "max_completion_tokens", "messages"],

@@ -1,4 +1,4 @@
-// 연구용 내보내기 (연구자 로그인 필요): node scripts/export-research.mjs [--report] [--out exports] [--phase pilot|main]
+// 연구용 내보내기 (연구자 로그인 필요): node scripts/research/export-research.mjs [--report] [--out exports] [--phase pilot|main]
 // 환경변수: EXPORT_SALT(가명화 소금, 권장), LOG_SIGNING_KEY(서명 검증용, 선택)
 // restricted/ 는 대화 원문과 요청 원문이 들어 있으므로 제한된 연구 저장소에만 보관한다. analysis/ 는 가명화본이다.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { getFirestore, getDocs, collection } from 'firebase/firestore';
 import { buildExport } from './lib/research-export.mjs';
 import { toCsv } from './lib/csv.mjs';
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const opt = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const config = JSON.parse(read('firebase-config.json'));
 const app = initializeApp(config);

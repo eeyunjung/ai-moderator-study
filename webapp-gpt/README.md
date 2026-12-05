@@ -1,3 +1,21 @@
+# 폴더 구조 (webapp-gpt)
+
+```
+worker/        GPT 호출 서버(프롬프트·검증·인증·개입 규칙): prompts.js, validate.js, index.js …
+content/       고정 설정과 문구: controls.json(모델·재시도), moderator.json·ko.json(조건별 문장), pilot-acceptance.json …
+src/
+  ai/          규칙 기반 대체 응답과 대화 상태 판독 (debater, moderator, dialogueState, llm)
+  study/       참가자 화면      admin/ 어드민 화면 (readiness 포함)
+scripts/
+  ops/         운영: admin, seed, blocks, check-content, check-security
+  research/    연구: release-manifest, probe-model, eval-repeat, blind-export, score-coding, export-research (+ lib/)
+tests/         자동 테스트           eval/ 합성 평가 대화(fixtures.json)와 결과
+docs/          1_시스템구조 · 2_데이터와_장애대응 · 3_평가와_논문방어 · 4_오프라인_토론자정책(참고) · condition-diff.generated
+```
+(Firebase 설정 파일, package.json, release-manifest.json 등은 도구가 루트에서 찾으므로 그대로 둡니다.)
+
+---
+
 # AI 중재자 실험 웹앱
 
 프로토콜(`../gptprotocol.md`)과 구현의 대응은 `../DESIGN.md`, 인수인계는 `../HANDOFF.md`를 보세요.
@@ -26,7 +44,7 @@
 
 ## 데이터 구분 (pilot / main)
 
-참가자 기록에는 접속 당시 어드민의 **데이터 구분**이 붙습니다. 참가자 화면에는 파일럿 표시나 건너뛰기 기능이 없습니다. 현재 설정은 **main**이고, 이전 파일럿 데이터는 모두 삭제했습니다. 시험 접속을 해야 한다면 어드민에서 pilot으로 바꾼 뒤 하고, 끝나면 main으로 되돌리고 CSV를 받을 때 구분해서 보세요. `node scripts/admin.mjs wipe --yes`는 참가자 데이터를 전부 지웁니다(되돌릴 수 없음).
+참가자 기록에는 접속 당시 어드민의 **데이터 구분**이 붙습니다. 참가자 화면에는 파일럿 표시나 건너뛰기 기능이 없습니다. 현재 설정은 **main**이고, 이전 파일럿 데이터는 모두 삭제했습니다. 시험 접속을 해야 한다면 어드민에서 pilot으로 바꾼 뒤 하고, 끝나면 main으로 되돌리고 CSV를 받을 때 구분해서 보세요. `node scripts/ops/admin.mjs wipe --yes`는 참가자 데이터를 전부 지웁니다(되돌릴 수 없음).
 
 ## 모집 전 확인 목록
 
@@ -55,9 +73,9 @@ npm install
 npm run dev                          # 로컬 실행 (배포된 DB를 사용함)
 npm test                             # 단위 테스트
 npm run deploy                       # 빌드 + 규칙 생성 + 규칙·호스팅 배포
-node scripts/check-security.mjs      # 보안 규칙 점검 (모집이 열려 있어야 하고 점검용 참가자 1명이 생김)
-node scripts/admin.mjs status        # 현황 (open | close | wipe --yes)
-node scripts/seed.mjs --reset-slots  # 배정표를 새로 생성
+node scripts/ops/check-security.mjs      # 보안 규칙 점검 (모집이 열려 있어야 하고 점검용 참가자 1명이 생김)
+node scripts/ops/admin.mjs status        # 현황 (open | close | wipe --yes)
+node scripts/ops/seed.mjs --reset-slots  # 배정표를 새로 생성
 ```
 
 `seed`와 `admin`에는 `ADMIN_LOGIN.txt`가 필요합니다. `firestore.rules`는 `firestore.rules.template`에서 생성됩니다.
@@ -73,6 +91,35 @@ node scripts/seed.mjs --reset-slots  # 배정표를 새로 생성
 
 ## 파일럿과 본 실험 데이터 관리 (GPT 버전)
 - 모든 참가자 기록에는 접속 당시 어드민의 **데이터 구분(pilot/main)**이 붙습니다. 같은 DB에 쌓이지만 어드민 “보기”와 CSV 파일 이름(`trials_pilot_날짜.csv`, `trials_main_…`)으로 나눠 받습니다.
-- **파일럿 데이터는 지우지 않습니다.** main으로 바꿔도 이미 쌓인 pilot 기록은 그대로 남습니다. 지우는 것은 `node scripts/admin.mjs wipe --yes`뿐이며 자동으로 실행되지 않습니다.
+- **파일럿 데이터는 지우지 않습니다.** main으로 바꿔도 이미 쌓인 pilot 기록은 그대로 남습니다. 지우는 것은 `node scripts/ops/admin.mjs wipe --yes`뿐이며 자동으로 실행되지 않습니다.
 - 파일럿 참가자는 화면 왼쪽 아래 **PILOT 이동 메뉴**로 원하는 단계로 건너뛸 수 있습니다. 건너뛰면 임의 응답이 채워지고 `pilot_jumped`가 기록됩니다. 어드민의 “이동한 기록 제외” 체크로 분석에서 뺄 수 있습니다.
-- **본 실험 전환:** (1) 어드민에서 pilot 기록을 CSV/JSON으로 백업 (2) `node scripts/seed.mjs --reset-slots`로 배정표를 새로 생성(파일럿 참가자가 쓴 칸과 섞이지 않게; 기존 기록은 지워지지 않음) (3) 데이터 구분을 main으로 저장 → 메뉴가 화면에서 사라짐 (4) 모집 열기. 이동 메뉴 코드는 `src/study/PilotMenu.tsx`, `Study.tsx`의 PilotMenu 한 줄, `data.ts`의 `pilotJump`이며 본 실험 전에 지워도 됩니다.
+- **본 실험 전환:** (1) 어드민에서 pilot 기록을 CSV/JSON으로 백업 (2) `node scripts/ops/seed.mjs --reset-slots`로 배정표를 새로 생성(파일럿 참가자가 쓴 칸과 섞이지 않게; 기존 기록은 지워지지 않음) (3) 데이터 구분을 main으로 저장 → 메뉴가 화면에서 사라짐 (4) 모집 열기. 이동 메뉴 코드는 `src/study/PilotMenu.tsx`, `Study.tsx`의 PilotMenu 한 줄, `data.ts`의 `pilotJump`이며 본 실험 전에 지워도 됩니다.
+
+---
+
+## AI proxy (Cloudflare Workers, free plan)
+
+1. `cd webapp/worker && npx wrangler login`
+2. Edit `wrangler.toml`: put the participant site origin in `ALLOWED_ORIGINS` and an OpenAI model name in `MODEL` (list the names your key can use with `curl https://api.openai.com/v1/models -H "Authorization: Bearer $KEY"`).
+3. `npx wrangler secret put OPENAI_API_KEY` (paste the OpenAI key; it is never stored in git).
+4. `npx wrangler deploy` → note the `https://...workers.dev` URL.
+5. In `webapp/`, create `.env.production` with `VITE_AI_PROXY_URL=<that URL>`, then `npm run build` and deploy hosting.
+
+If the proxy is missing, slow (>12 s) or fails, the site falls back to the rule-based replies and records `ai_source = rules`.
+Set a spending limit on the API key in the provider console before collecting data.
+
+### Access protection (server side)
+Every request must carry the participant's Firebase login token (`Authorization: Bearer …`). The Worker forwards that token to Firestore and reads the caller's own participant record; Firestore security rules verify the token and ownership. A record exists only if the person gave consent while the study was open, and the call is allowed only while its `status` is `rounds` (during a discussion). Anything else gets 401 and OpenAI is never called. Origin/CORS is only a second layer, because `curl` can fake it. Per-participant limit: 12 calls per minute. Tested in `tests/worker-auth.test.ts`.
+
+### Safe test sequence (test Worker only)
+1. `npx wrangler deploy --env test` (works without any secret; calls fail with 401/500 until a key is set)
+2. `npx wrangler secret put OPENAI_API_KEY --env test`
+3. Build the site locally with `VITE_AI_PROXY_URL=<test worker url>` and run it on `localhost:4173`; temporarily set the data phase to `pilot` and open recruitment, run test chats, then delete the test participants and close recruitment again.
+
+
+### 서버 권위 Worker (rules.md 반영판)
+- 클라이언트는 `{role, round, lastSeq}`만 보냅니다. 조건·주장·입장·기록·프롬프트·모델은 Worker가 참가자 본인의 Firestore 기록에서 읽습니다.
+- 비밀: `npx wrangler secret put OPENAI_API_KEY` (필수), `npx wrangler secret put LOG_SIGNING_KEY` (선택: 생성 기록 서명). 명령어에 키를 쓰지 마세요.
+- 배포 전 점검: `node scripts/research/release-manifest.mjs && npm test && npx wrangler deploy --dry-run --env ""`.
+- 배포 순서: Worker 먼저(`npx wrangler deploy`), 그다음 secret, 그다음 호스팅(`npm run deploy`). 운영 배포는 연구자가 직접 합니다.
+- 응답 모델 ID는 `gpt-6.2-sol`로 시작해야 합니다(아니면 거절). 스냅샷 확인: `OPENAI_API_KEY=… node scripts/research/probe-model.mjs --yes`.

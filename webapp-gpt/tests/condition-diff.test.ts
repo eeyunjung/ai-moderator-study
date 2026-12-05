@@ -1,5 +1,5 @@
 // @ts-nocheck
-// 세 조건의 실제 프롬프트 diff를 자동 생성·검사한다. WRITE_DOCS=1 이면 docs/chi-defense/condition-diff.generated.md 를 갱신한다.
+// 세 조건의 실제 프롬프트 diff를 자동 생성·검사한다. WRITE_DOCS=1 이면 docs/condition-diff.generated.md 를 갱신한다.
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -36,7 +36,7 @@ describe('조건별 프롬프트 diff', () => {
     expect(strip(moderatorEn.pro_participant)).toBe(strip(moderatorEn.pro_debater));
     expect(strip(ko.moderator.pro_participant).replace(/참가자의|다른 토론자의/, 'X')).toBe(strip(ko.moderator.pro_debater).replace(/참가자의|다른 토론자의/, 'X'));
   });
-  it.skipIf(process.env.WRITE_DOCS !== '1')('docs/chi-defense/condition-diff.generated.md 를 생성한다', () => {
+  it.skipIf(process.env.WRITE_DOCS !== '1')('docs/condition-diff.generated.md 를 생성한다', () => {
     const c = cases[0]; const r = buildRequest({ role: 'moderator', claim: claim(c.claim_id), initial: c.initial, msgs: c.msgs, lang: 'en', model: 'gpt-6.2-sol' });
     const d = buildRequest({ role: 'debater', claim: claim('F03'), initial: 'true', msgs: [{ seq: 0, sender: 'participant', text: '(synthetic participant message)' }], lang: 'en', model: 'gpt-6.2-sol' });
     const md = `# 조건별 프롬프트 diff (자동 생성: \`WRITE_DOCS=1 npx vitest run tests/condition-diff.test.ts\`)
@@ -70,6 +70,6 @@ ${d.system}
 ## 5. 템플릿 파일 구성(해시 대상)
 ${Object.keys(TEMPLATES).map((k) => `- ${k}: \`${sha(TEMPLATES[k]).slice(0, 16)}\``).join('\n')}
 `;
-    writeFileSync('docs/chi-defense/condition-diff.generated.md', md);
+    writeFileSync('docs/condition-diff.generated.md', md);
   });
 });

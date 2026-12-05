@@ -1,13 +1,13 @@
 // 관리 도구
-//   node scripts/admin.mjs status     참가자·배정 현황
-//   node scripts/admin.mjs open|close 모집 열기/닫기
-//   node scripts/admin.mjs wipe --yes 모든 참가자 데이터 삭제 + 배정 순번 초기화 (먼저 어드민에서 CSV·JSON 백업)
+//   node scripts/ops/admin.mjs status     참가자·배정 현황
+//   node scripts/ops/admin.mjs open|close 모집 열기/닫기
+//   node scripts/ops/admin.mjs wipe --yes 모든 참가자 데이터 삭제 + 배정 순번 초기화 (먼저 어드민에서 CSV·JSON 백업)
 import { readFileSync } from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, collection } from 'firebase/firestore';
 
-const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const config = JSON.parse(read('firebase-config.json'));
 const app = initializeApp(config);
 await signInWithEmailAndPassword(getAuth(app), `researcher@${config.projectId}.web.app`, read('ADMIN_LOGIN.txt').match(/password: (\S+)/)[1]);

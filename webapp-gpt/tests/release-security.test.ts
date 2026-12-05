@@ -7,8 +7,8 @@ import { join } from 'node:path';
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (['node_modules', 'dist', '.firebase', 'results'].includes(n) ? [] : statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 
 describe('릴리스와 비밀정보', () => {
-  it('release-manifest.json이 현재 파일과 일치한다 (불일치하면 `node scripts/release-manifest.mjs`)', () => {
-    expect(() => execSync('node scripts/release-manifest.mjs --check', { stdio: 'pipe' })).not.toThrow();
+  it('release-manifest.json이 현재 파일과 일치한다 (불일치하면 `node scripts/research/release-manifest.mjs`)', () => {
+    expect(() => execSync('node scripts/research/release-manifest.mjs --check', { stdio: 'pipe' })).not.toThrow();
   });
   it('저장소 파일에 API 키·서명 키·토큰 형태의 문자열이 없다', () => {
     const bad = /sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;

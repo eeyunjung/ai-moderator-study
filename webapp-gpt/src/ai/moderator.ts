@@ -3,7 +3,7 @@
 // - 입장·확신·마음의 변화를 말투에서 추측하지 않는다. 참가자가 명시적으로 말한 경우에도 그 말을 인용만 한다.
 // - 조건별 마지막 문장(closing)은 요약과 분리해 끝에 그대로 붙인다. 요약 본문은 조건과 무관하게 같다.
 import { signals } from './dialogueState';
-import type { Lang, Msg, Side } from './logic';
+import type { Lang, Msg, Side } from '../logic';
 
 const opp = (s: Side): Side => (s === 'true' ? 'false' : 'true');
 
