@@ -51,7 +51,8 @@ export function moderatorRecap(initial: Side, closing: string, lang: Lang, msgs:
   if (!debOpen && !debLast) them.push(ko ? '분명하게 말한 이유는 아직 없습니다.' : 'I did not find a clearly stated reason from the other debater.');
 
   const head = ko ? '지금까지의 대화 요약' : 'Summary of the discussion so far';
-  const text = [head, `${ko ? '참가자(나)' : 'Participant (you)'}\n${you.join('\n')}`, `${ko ? '다른 토론자' : 'Other debater'}\n${them.join('\n')}`, closing].join('\n\n');
+  const oneLine = ko ? `한 줄 요약: 참가자는 처음에 ‘${W(initial)}’, 다른 토론자는 ‘${W(opp(initial))}’이라고 보며 서로 의견이 다릅니다.` : `In one line: you first answered ${W(initial)} and the other debater answered ${W(opp(initial))}, so you disagree.`;
+  const text = [head, oneLine, `${ko ? '참가자(나)' : 'Participant (you)'}\n${you.join('\n')}`, `${ko ? '다른 토론자' : 'Other debater'}\n${them.join('\n')}`, closing].join('\n\n');
   return { text, refs: [...new Set(refs)] };
 }
 

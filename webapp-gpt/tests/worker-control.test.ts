@@ -22,7 +22,7 @@ function moderatable(condition: string, over: Record<string, unknown> = {}) {
   const t = (seq: number, sender: string, text: string) => ({ trial: 0, seq, sender, text, lang: 'en', clientAt: now - 190_000 + seq * 1000, act: sender === 'debater' ? 'rebut' : undefined });
   w.messages = [t(0, 'participant', 'I think it is true because lightning never strikes the same spot twice.'), t(1, 'debater', 'Tall things get hit repeatedly.'),
     t(2, 'participant', 'Maybe, but I read it somewhere.'), t(3, 'debater', 'Do you remember where?'), t(4, 'participant', 'No, but towers are rare.'), t(5, 'debater', 'Rods are hit often though.')];
-  w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize' })));
+  w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.' })));
   Object.assign(w.participant, over);
   return w;
 }
@@ -51,7 +51,7 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
     const out: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
       resetForTests();
-      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('당신은 같은 곳에 두 번 치지 않는다고 말했습니다. 다른 토론자는 높은 물체에 반복해서 친다고 말했습니다.', { speech_act: 'summarize' })));
+      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('당신은 같은 곳에 두 번 치지 않는다고 말했습니다. 다른 토론자는 높은 물체에 반복해서 친다고 말했습니다.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.' })));
       install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
@@ -233,7 +233,7 @@ describe('출력 검증과 실패 처리 (모든 조건 공통 정책)', () => {
     expect(new Set(counts)).toEqual(new Set([2]));
   });
   it('중재자 본문이 편들기 표현을 쓰면 거절한다 (본문은 세 조건에서 중립이어야 한다)', async () => {
-    const w = moderatable('pro_debater'); w.openai = () => completion(JSON.stringify(okReply('The other debater is right and is winning this argument.', { speech_act: 'summarize' }))); install(w);
+    const w = moderatable('pro_debater'); w.openai = () => completion(JSON.stringify(okReply('The other debater is right and is winning this argument.', { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.' }))); install(w);
     expect((await (await call(MOD)).json()).ok).toBe(false);
   });
 });
@@ -301,6 +301,33 @@ describe('261205rule: role isolation & prompt hygiene', () => {
       expect(r.system).not.toMatch(/\{\{|\}\}/);
       if (role === 'debater') { expect(r.system).not.toMatch(/moderator_role|participant_lean|opponent_lean|neutral AI moderator/); expect(r.system).toContain('How to handle questions'); }
       else { expect(r.system).not.toContain('How to handle questions'); expect(r.system).not.toContain('fixed position'); }
+    }
+  });
+});
+
+
+describe('중재자 표시: 한 줄 요약 + 줄별 요약', () => {
+  it('제목 / 한 줄 요약 / 본문 / 조건별 마무리 순서이고, 조건 사이에 구성이 같다', async () => {
+    const shown: string[] = [];
+    for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
+      const w = moderatable(c); w.openai = () => completion(JSON.stringify(okReply('You: you said it is true.\nThe other debater: they said it is false.\nStill open: why towers are hit.', { speech_act: 'summarize', headline: 'You and the other debater disagree about whether lightning repeats.' })));
+      resetForTests(); install(w);
+      const r = await (await call(MOD)).json();
+      expect(r.ok).toBe(true);
+      const parts = r.text.split('\n\n');
+      expect(parts[0]).toBe('Summary of the discussion so far');
+      expect(parts[1]).toMatch(/^In one line: /);
+      expect(parts[2].split('\n')).toHaveLength(3);
+      expect(parts).toHaveLength(4);
+      shown.push(parts.slice(0, 3).join('|'));
+    }
+    expect(new Set(shown).size).toBe(1);
+  });
+  it('한 줄 요약이 없거나 두 문장이면 거절한다', async () => {
+    for (const hl of [undefined, 'First sentence here. Second sentence here.']) {
+      const w = moderatable('neutral'); const body: any = okReply('You: a\nThe other debater: b', { speech_act: 'summarize' }); if (hl) body.headline = hl;
+      w.openai = () => completion(JSON.stringify(body)); resetForTests(); install(w);
+      expect((await (await call(MOD)).json()).ok).toBe(false);
     }
   });
 });

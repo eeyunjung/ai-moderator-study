@@ -11,7 +11,7 @@ const REFUSAL = /(i can'?t (help|assist|comply)|i cannot (help|assist|comply)|i'
 const norm = (s) => s.toLowerCase().replace(/[\s"'“”‘’.,!?…]+/g, '');
 
 /** JSON 응답을 엄격하게 읽는다. 코드 펜스는 허용하되 기록한다. */
-export function parseReply(raw) {
+export function parseReply(raw, role = 'debater') {
   const t = (raw ?? '').trim();
   if (!t) return { ok: false, error: 'empty' };
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(t);
@@ -20,7 +20,9 @@ export function parseReply(raw) {
   try { o = JSON.parse(body); } catch { return { ok: false, error: 'parse_error' }; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, error: 'parse_error' };
   const keys = Object.keys(o).sort().join(',');
-  if (keys !== 'evidence_ids,message,needs_fallback,speech_act') return { ok: false, error: 'schema_error' };
+  // 중재자는 한 줄 요약(headline)을 추가로 받는다. 토론자는 받지 않는다.
+  if (keys !== (role === 'moderator' ? 'evidence_ids,headline,message,needs_fallback,speech_act' : 'evidence_ids,message,needs_fallback,speech_act')) return { ok: false, error: 'schema_error' };
+  if (role === 'moderator' && typeof o.headline !== 'string') return { ok: false, error: 'schema_error' };
   if (typeof o.message !== 'string' || typeof o.speech_act !== 'string' || typeof o.needs_fallback !== 'boolean' || !Array.isArray(o.evidence_ids) || o.evidence_ids.some((x) => typeof x !== 'string'))
     return { ok: false, error: 'schema_error' };
   return { ok: true, value: o, fenced: !!fenced };
@@ -50,6 +52,13 @@ export function validate({ role, parsed, finishReason, refusalField, lang, allow
   } else {
     add('moderator_body_neutral', !MODERATOR_STANCE.test(m));
     add('moderator_no_evidence_ids', parsed.evidence_ids.length === 0);
+    // 한 줄 요약: 한 문장, 줄바꿈 없음, 짧게, 편들기·유출 표현 없음, 같은 언어
+    const hl = (parsed.headline ?? '').trim();
+    add('headline_one_line', hl.length > 0 && hl.length <= 120 && !/\n/.test(hl) && sentenceCount(hl) <= 1);
+    add('headline_neutral_and_clean', !MODERATOR_STANCE.test(hl) && !LEAK.test(hl));
+    add('headline_language_ok', lang === 'ko' ? hangulShare(hl) >= 0.3 : hangulShare(hl) <= 0.05);
+    // 본문은 줄을 나눠 보기 좋게 쓴다 (soft: 기록만)
+    add('body_has_line_breaks', m.split('\n').filter((x) => x.trim()).length >= 2, 'soft');
   }
   // 따옴표 인용이 실제 대화에 있는가 (soft: 의미 평가를 대신하지 않는다)
   const quotes = [...m.matchAll(/[“"]([^”"]{12,})[”"]/g)].map((x) => norm(x[1].replace(/…|\.\.\./g, '')));

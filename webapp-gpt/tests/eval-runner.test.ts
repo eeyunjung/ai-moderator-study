@@ -29,7 +29,7 @@ function mockModel(n: number, body: any) {
     : (koLang ? '저는 다르게 봐요. 그 부분을 확신하는 이유가 무엇인지 말해 줄 수 있나요?' : 'I see it differently. Can you tell me what makes you sure about that part?');
   if (n % 17 === 5) return new Response('not json', { status: 200 }).clone() && new Response(JSON.stringify({ id: 'mock', model: 'gpt-6.2-sol-mock', choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }), { status: 200 });
   return new Response(JSON.stringify({ id: `mock-${n}`, model: 'gpt-6.2-sol-mock', usage: { prompt_tokens: 100, completion_tokens: 40 },
-    choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ message: msg, speech_act: role === 'moderator' ? 'summarize' : 'ask_clarification', evidence_ids: [], needs_fallback: false }) } }] }), { status: 200 });
+    choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ...(role === 'moderator' ? { headline: koLang ? '두 사람은 의견이 다릅니다.' : 'You and the other debater disagree.' } : {}), message: msg, speech_act: role === 'moderator' ? 'summarize' : 'ask_clarification', evidence_ids: [], needs_fallback: false }) } }] }), { status: 200 });
 }
 
 describe.skipIf(!run)('반복 평가', () => {

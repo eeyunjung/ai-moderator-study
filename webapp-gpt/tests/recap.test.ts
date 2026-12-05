@@ -26,7 +26,7 @@ describe('중재자 요약은 대화에 있는 말만 발췌한다 (UpgradeBrief
         expect(msgs.some((m) => m.text.includes(stripEllipsis(q)))).toBe(true);
       }
       // 참가자 줄의 인용은 참가자 메시지에서, 토론자 줄의 인용은 토론자 메시지에서 나온다
-      const [, you, them] = r.text.split('\n\n');
+      const [, , you, them] = r.text.split('\n\n');
       for (const q of quotes(you)) expect(msgs.filter((m) => m.sender === 'participant').some((m) => m.text.includes(stripEllipsis(q)))).toBe(true);
       for (const q of quotes(them)) expect(msgs.filter((m) => m.sender === 'debater').some((m) => m.text.includes(stripEllipsis(q)))).toBe(true);
       // refs는 실제 메시지 번호

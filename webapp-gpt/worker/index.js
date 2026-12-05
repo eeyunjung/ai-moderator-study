@@ -75,7 +75,7 @@ export async function generate({ env, role, system, user, lang, allowedIds, tran
         seed: null, seed_note: 'not_sent',
       });
       const wrongModel = !String(d.model ?? '').startsWith(controls.model.expected_response_model_prefix);
-      const parsed = parseReply(a.raw_response);
+      const parsed = parseReply(a.raw_response, role);
       if (wrongModel) { a.error = 'model_mismatch'; a.status = 'rejected'; }
       else if (!parsed.ok) { a.error = a.finish_reason === 'length' ? 'truncated' : a.refusal ? 'refusal' : parsed.error; a.status = 'rejected'; }
       else {
@@ -168,7 +168,9 @@ export default {
     const ok = attempts.find((a) => a.status === 'accepted');
     const closing = L === 'ko' ? ko.moderator[condition] : moderatorEn[condition];
     const head = L === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far';
-    const display = ok ? (role === 'moderator' ? [head, ok.parsed.message.trim(), closing].join('\n\n') : ok.parsed.message.trim()) : null;
+    const oneLine = L === 'ko' ? '한 줄 요약' : 'In one line';
+    // 중재자 표시 구성: 제목 / 한 줄 요약 / 줄별 요약 / 조건별 마무리 문장 (구성은 세 조건에서 같다)
+    const display = ok ? (role === 'moderator' ? [head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim(), closing].join('\n\n') : ok.parsed.message.trim()) : null;
 
     // 연구용 기록. 비밀정보(키·토큰)는 없고, 대화 원문은 참가자 본인의 연구 저장소(Firestore) 안에만 저장된다.
     const record = {

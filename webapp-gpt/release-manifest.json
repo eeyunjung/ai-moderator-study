@@ -1,5 +1,5 @@
 {
-  "release_id": "885e7472f69f6fdd",
+  "release_id": "cabc7ae065cef95f",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -73,16 +73,16 @@
   },
   "components": {
     "prompts": {
-      "group_hash": "840be672bbf66c1336478e7f223342d69dfc39f2cf762662f468c439a228e329",
+      "group_hash": "6b209c70c8294bfe373d8181f3ed34a50401b76362e0f3da69f9ce408fdc59ba",
       "files": {
-        "worker/prompts.js": "a873913ee96596fb011be8bddd98bfce96119506e92b8d5d5b818b1f93a0b1d6",
-        "worker/validate.js": "1276d56e95ea791bcc5501ccc53af2675e859219c4e8cbc26b02c3433859693a"
+        "worker/prompts.js": "0e7d62dfa941a35bc70f2448b13e8a806a73c160c715da661f819c52f7b7f835",
+        "worker/validate.js": "8e4144245d41044a05d840212430b558fbb56800b45c73b8f50c88f258819657"
       }
     },
     "worker": {
-      "group_hash": "3ee8b0433367d41f1e059625167cf36f1dfad0a85887f5d04ecfcb06eecd3e1b",
+      "group_hash": "5a5a92fa9a8d0db64afb061a203f001884c321884057c314a9e9a1104e0bc220",
       "files": {
-        "worker/index.js": "7905a35e0d296eba120ffb0d3f49947312580ea03a3072b7c3649c5f99d09491",
+        "worker/index.js": "495b84e7a890414c9946b821532e30096f6036c0e053f4fb24d135a50e300cbd",
         "worker/firestore.js": "f681553a23a379fdf8faf589a7c52c08ccd76780d6a0419815e86053b3a38042",
         "worker/wrangler.toml": "24320f84f700a3b5730c369d43e3cbf23e030db6f2c66c6f987c7a741f9c9e08"
       }
@@ -112,7 +112,7 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "1d5311e795b6a8d33eaeb9ad81a3098f1810b98233fa9374dbf10bc03b9bbfc6",
+      "group_hash": "167669a33f5ca72d3e6e120577bb96d215d7f929bc9bc46deca0ad97ab43539d",
       "files": {
         "src/admin/Admin.tsx": "4912279ec62eb9fe3b4ac58fc4a3b7230eae3f214fd55c0e8dd1199ab7276073",
         "src/admin/ReadinessPanel.tsx": "c9636d360de9c375ecadb1c948878d1982f2fa65c668cabc912b40e923213f27",
@@ -123,7 +123,7 @@
         "src/ai/debater.ts": "e111a0424519c7c38af7ba6e6b259abc80b2cc67ab970302a4900c4b69381ec5",
         "src/ai/dialogueState.ts": "ae555ce62599ca1518202aa8b832378af38fa50b316c87e3a6405403c65cdf6a",
         "src/ai/llm.ts": "17ae88e5ab3b139f0c8ca1738aa2ef21bc771e10b1b739f80a0899cc13edd715",
-        "src/ai/moderator.ts": "338bb9576e8b9a73d48c61d75f1e61917c04abf264549c33fed51be52dae4827",
+        "src/ai/moderator.ts": "76b6cfcc4b6c041b5183d03cd176a67efa92874c639aada9c66b1cc82bf5739a",
         "src/firebase.ts": "a7ad7928e3e8e7363d564fd8b8f579cf27a6ebddecf4b0715c765e742caa0ec3",
         "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
         "src/logic.ts": "6f7b27274ea9ef2c1d236a839a9f4b5f45132631818d939246197fb05f92a9af",
@@ -151,7 +151,7 @@
       }
     }
   },
-  "commit_at_generation": "993a99ea61133764b7ff306eec6fa7ef1e479fa0",
+  "commit_at_generation": "497d5b9425e434ee5b40b6ce103a1a1c8e852cad",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-05T01:49:34.345Z"
+  "generated_at": "2026-12-05T10:38:37.607Z"
 }
