@@ -22,7 +22,7 @@ export function surveyMean(items: { id: string; reverse?: boolean }[], answers?:
 }
 
 const base = (p: Row) => ({
-  participant: p.code, phase: p.phase, language_at_start: p.lang ?? '', status: p.status, exited_early: !!p.exitedEarly, data_choice: p.dataChoice ?? '',
+  participant: p.code, phase: p.phase, language_at_start: p.lang ?? '', status: p.status, exited_early: !!p.exitedEarly, exited_at: p.exitedAt ? new Date(p.exitedAt).toISOString() : '', exit_stage: p.exitStage ? `${p.exitStage.status}/r${p.exitStage.round + 1}/${p.exitStage.step ?? ''}` : '', data_choice: p.dataChoice ?? '',
   assignment: p.assignment ?? '', rounds: p.rounds ?? '', pre_sec: p.preSec ?? '', post_sec: p.postSec ?? '',
   protocol_version: p.protocolVersion ?? '', content_version: p.contentVersion ?? '', survey_version: p.surveyVersion ?? '',
 });

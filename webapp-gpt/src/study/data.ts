@@ -62,6 +62,7 @@ export interface Participant {
   demographics?: Demographics;
   comment?: string;
   exitedEarly?: boolean;
+  /** 나가기를 누른 시각과 그때의 위치 (그때까지의 기록은 보존된다) */ exitedAt?: number; exitStage?: { status: string; round: number; step: string | null };
   /** 접속 환경 (처음 접속 때 한 번) */
   device?: Record<string, unknown>;
   /** [파일럿 전용] 이동 메뉴로 단계를 건너뛴 기록 (본 실험에서는 없어야 함) */ pilotJumped?: boolean;

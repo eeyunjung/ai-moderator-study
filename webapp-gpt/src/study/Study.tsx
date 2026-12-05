@@ -92,7 +92,7 @@ export default function Study() {
             <h2>{L('Leave the study?', '연구에서 나가시겠습니까?')}</h2>
             <p>{L('You cannot come back to this point. You will see important information and can choose whether to delete your data.', '이 지점으로 돌아올 수 없습니다. 중요한 안내를 확인하고 데이터를 삭제할지 선택할 수 있습니다.')}</p>
             <div className="row">
-              <Button onClick={() => store.update({ status: 'debrief', exitedEarly: true })}>{L('Yes, leave', '네, 나갑니다')}</Button>
+              <Button onClick={() => store.update({ status: 'debrief', exitedEarly: true, exitedAt: Date.now(), exitStage: p ? { status: p.status, round: p.round, step: p.trials?.[`t${p.round}`]?.step ?? null } : null })}>{L('Yes, leave', '네, 나갑니다')}</Button>
               <button type="button" className="secondary" onClick={() => setLeaving(false)}>{L('Keep going', '계속하기')}</button>
             </div>
           </Card>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
-import { collection, collectionGroup, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, setDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, connect } from '../firebase';
 import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
 import type { PublicConfig } from '../study/data';
@@ -8,6 +8,7 @@ import { Button, Card } from '../study/ui';
 import study from '../../content/study.json';
 import release from '../release.json';
 import { Readiness } from './ReadinessPanel';
+import { progressOf } from './progress';
 import { conversationStats, screenStats } from './analytics';
 import { balance, conditionComparison, messageRows, participantRows, trialRows, type Key, type MsgsBy, type Row, type StoredMsg } from './export';
 
@@ -63,21 +64,30 @@ function Dashboard() {
   const [saved, setSaved] = useState('');
   const [viewing, setViewing] = useState<string | null>(null);
 
+  const [liveAt, setLiveAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  // 설정과 정답표는 한 번 읽고, 참가자와 대화는 실시간으로 구독한다 (참가자가 보내는 즉시 반영, 중간에 나가도 그때까지의 기록이 남는다).
   const load = async () => {
-    const [ps, answers, pub, ms] = await Promise.all([
-      getDocs(collection(db, 'participants')), getDocs(collection(db, 'answerKey')),
-      getDoc(doc(db, 'config', 'public')), getDocs(collectionGroup(db, 'messages')),
-    ]);
-    const by: MsgsBy = {};
-    for (const d of ms.docs) (by[d.ref.parent.parent!.id] ??= []).push(d.data() as StoredMsg);
-    for (const list of Object.values(by)) list.sort((a, b) => a.trial - b.trial || a.seq - b.seq);
-    setPeople(ps.docs.map((d) => ({ ...(d.data() as Row), id: d.id })));
+    const [answers, pub] = await Promise.all([getDocs(collection(db, 'answerKey')), getDoc(doc(db, 'config', 'public'))]);
     setKey(Object.fromEntries(answers.docs.map((d) => [d.id, d.data() as Key[string]])));
-    setMsgs(by);
     setConfig(pub.data() as PublicConfig);
     setDraft(pub.data() as PublicConfig);
   };
-  useEffect(() => { load().catch(() => setError('데이터를 읽을 수 없습니다. 연구자 계정인지 확인하세요.')); }, []);
+  useEffect(() => {
+    load().catch(() => setError('데이터를 읽을 수 없습니다. 연구자 계정인지 확인하세요.'));
+    const fail = () => setError('실시간 연결에 문제가 있습니다. 페이지를 새로고침하세요.');
+    const offPeople = onSnapshot(collection(db, 'participants'), (snap) => {
+      setPeople(snap.docs.map((d) => ({ ...(d.data() as Row), id: d.id }))); setLiveAt(Date.now());
+    }, fail);
+    const offMsgs = onSnapshot(collectionGroup(db, 'messages'), (snap) => {
+      const by: MsgsBy = {};
+      for (const d of snap.docs) (by[d.ref.parent.parent!.id] ??= []).push(d.data() as StoredMsg);
+      for (const list of Object.values(by)) list.sort((a, b) => a.trial - b.trial || a.seq - b.seq);
+      setMsgs(by); setLiveAt(Date.now());
+    }, fail);
+    const tick = setInterval(() => setNow(Date.now()), 15_000);
+    return () => { offPeople(); offMsgs(); clearInterval(tick); };
+  }, []);
 
   // 이전 버전(데이터 구분이 없거나 다른 프로토콜 버전, 예: 7점 확신도) 기록은 따로 둔다.
   const { current, legacy } = useMemo(() => ({
@@ -205,17 +215,17 @@ function Dashboard() {
         <Comparison rows={usable} />
 
         <Card wide>
-          <h2>모든 데이터</h2>
-          <p className="muted">참가자별 기록입니다. “대화 보기”로 개입 전·후 대화를 확인합니다.</p>
+          <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
+          <p className="muted">참가자가 보내는 즉시 갱신됩니다. 참가자가 중간에 나가거나 창을 닫아도 그때까지의 응답과 대화는 그대로 남습니다(데이터 철회를 직접 선택한 경우만 삭제). “대화 보기”로 진행 중인 대화도 바로 볼 수 있습니다.</p>
           <table>
-            <thead><tr><th>코드</th><th>구분</th><th>상태</th><th>배정 방식</th><th>조건 순서</th><th>라운드</th><th>대화 수</th><th /></tr></thead>
+            <thead><tr><th>코드</th><th>구분</th><th>지금 상태</th><th>진행 위치</th><th>조건 순서</th><th>대화 수</th><th>마지막 활동</th><th /></tr></thead>
             <tbody>
               {scoped.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.code}</td><td>{p.phase}</td><td>{p.status}</td><td>{p.assignment ?? '–'}</td>
-                  <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
-                  <td>{p.conditionOrder ? `${Math.min(p.round + 1, p.rounds ?? 0)}/${p.rounds}` : '–'}</td>
-                  <td>{msgs[p.id]?.length ?? 0}</td>
+                  {(() => { const g = progressOf(p, msgs[p.id], now); return (<>
+                    <td>{p.code}</td><td>{p.phase}</td><td>{g.state}</td><td>{g.where}</td>
+                    <td>{p.conditionOrder?.slice(0, p.rounds).join(' → ') ?? '–'}</td>
+                    <td>{msgs[p.id]?.length ?? 0}</td><td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td></>); })()}
                   <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '대화 보기'}</button></td>
                 </tr>
               ))}
