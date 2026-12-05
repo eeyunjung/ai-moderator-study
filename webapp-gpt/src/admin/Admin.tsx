@@ -157,14 +157,28 @@ function Dashboard() {
         <Card wide>
           <h2>모든 데이터 <small className="muted">· 실시간{liveAt ? ` (마지막 수신 ${new Date(liveAt).toLocaleTimeString('ko-KR')})` : ''}</small></h2>
           <div className="legend">
-            <span><b>칩 읽는 법</b> 토론 전 답·확신도 <i>→</i> 토론 후 답·확신도</span>
+            <span><b>표 읽는 법</b> 라운드마다 [AI 중재자 · 주장] / 토론 전 답·확신도 / 토론 후 답·확신도</span>
             <span><span className="chip right">정답</span> <span className="chip wrong">오답</span></span>
             <span><b>AI 중재자</b> <span className="chip cond-neutral">중립</span> <span className="chip cond-pp">참가자 편</span> <span className="chip cond-pd">토론자 편</span> = 라운드마다 중재자가 한 말</span>
           </div>
           <p className="muted">참가자가 보내는 즉시 갱신됩니다. 중간에 나가도 그때까지의 기록은 남습니다(철회를 직접 선택한 경우만 삭제).</p>
           <div className="table-wrap">
-          <table className="data">
-            <thead><tr><th>이름</th><th>상태</th><th>라운드별 답 변화</th><th>대화</th><th>마지막 활동</th><th /></tr></thead>
+          <table className="data fixed">
+            <colgroup>
+              <col style={{ width: 150 }} /><col style={{ width: 130 }} />
+              {[0, 1, 2].map((r) => (<><col key={`a${r}`} style={{ width: 96 }} /><col key={`b${r}`} style={{ width: 84 }} /><col key={`c${r}`} style={{ width: 84 }} /></>))}
+              <col style={{ width: 60 }} /><col style={{ width: 80 }} /><col style={{ width: 70 }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowSpan={2}>이름</th><th rowSpan={2}>상태</th>
+                {[1, 2, 3].map((r) => <th key={r} colSpan={3} className="grp">{r}라운드</th>)}
+                <th rowSpan={2}>대화</th><th rowSpan={2}>마지막 활동</th><th rowSpan={2} />
+              </tr>
+              <tr className="sub">
+                {[1, 2, 3].map((r) => (<><th key={`m${r}`} className="grp-l">AI 중재자 · 주장</th><th key={`i${r}`}>토론 전</th><th key={`f${r}`}>토론 후</th></>))}
+              </tr>
+            </thead>
             <tbody>
               {scoped.map((p) => {
                 const g = progressOf(p, msgs[p.id], now);
@@ -172,7 +186,7 @@ function Dashboard() {
                   <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
                     <td><b>{p.demographics?.name || '(이름 없음)'}</b><br /><small className="muted">{p.code} · {p.phase}</small></td>
                     <td>{g.state}<br /><small className="muted">{g.where}</small></td>
-                    <td><Chips p={p} key_={key} /></td>
+                    {[0, 1, 2].map((r) => <RoundCells key={r} t={p.trials?.[`t${r}`]} key_={key} />)}
                     <td>{msgs[p.id]?.length ?? 0}개</td>
                     <td>{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</td>
                     <td><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
@@ -362,29 +376,22 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
 
 
 const ans = (a?: string) => (a === 'true' ? '참' : a === 'false' ? '거짓' : '–');
-/** 라운드마다 한 줄: 몇 번째 / 주장 / 중재자 조건 / 토론 전 답·확신도 → 토론 후 답·확신도 (초록=정답, 빨강=오답) */
-function Chips({ p, key_ }: { p: Row; key_: Key }) {
-  const items = Object.entries(p.trials ?? {}).sort();
-  if (!items.length) return <span className="muted">아직 시작 전</span>;
-  const chip = (j: { answer?: string; confidence?: number } | undefined, truth: boolean | undefined, waiting: string) => {
-    if (!j?.answer) return <span className="chip none">{waiting}</span>;
+type Trial = Row['trials'][string];
+/** 한 라운드 = 항상 같은 폭의 세 칸(중재자·주장 / 토론 전 / 토론 후). 값이 없으면 빈 칸으로 두어 열이 움직이지 않는다. 초록=정답, 빨강=오답 */
+function RoundCells({ t, key_ }: { t: Trial | undefined; key_: Key }) {
+  if (!t) return <><td className="grp-l"><span className="muted">–</span></td><td><span className="chip fx none">–</span></td><td><span className="chip fx none">–</span></td></>;
+  const truth = key_[t.claimId]?.truth;
+  const chip = (j: { answer?: string; confidence?: number } | undefined, waiting: string) => {
+    if (!j?.answer) return <span className="chip fx none">{waiting}</span>;
     const ok = truth === undefined ? undefined : (j.answer === 'true') === truth;
-    return <span className={`chip ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
+    return <span className={`chip fx ${ok === undefined ? '' : ok ? 'right' : 'wrong'}`}>{ans(j.answer)} {j.confidence ?? '?'}%</span>;
   };
   return (
-    <div className="chips">
-      {items.map(([k, t]) => {
-        const truth = key_[t.claimId]?.truth;
-        const topic = (key_[t.claimId]?.textKo ?? t.claimId).slice(0, 18);
-        return (
-          <div key={k} className="chip-row">
-            <small className="muted rn">{Number(k.slice(1)) + 1}라운드 · {topic}</small>
-            <CondChip c={t.condition} />
-            {chip(t.initial, truth, '–')}<span className="muted">→</span>{chip(t.final, truth, '진행 중')}
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <td className="grp-l"><CondChip c={t.condition} /><br /><small className="muted">{t.claimId}</small></td>
+      <td>{chip(t.initial, '–')}</td>
+      <td>{chip(t.final, '진행 중')}</td>
+    </>
   );
 }
 

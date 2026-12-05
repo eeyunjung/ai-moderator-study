@@ -218,3 +218,13 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .tx-toggle { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
 .tx-toggle small { color: var(--muted); }
 .tx-toggle input { width: auto; }
+
+table.data.fixed { table-layout: fixed; min-width: 1180px; }
+table.data.fixed th { text-align: center; padding: 8px 6px; }
+table.data.fixed thead th:first-child, table.data.fixed thead th:nth-child(2) { text-align: left; }
+table.data.fixed td { padding: 10px 6px; text-align: center; }
+table.data.fixed td:first-child, table.data.fixed td:nth-child(2) { text-align: left; }
+table.data.fixed th.grp { border-bottom: 1px solid var(--line); }
+table.data.fixed .grp-l, table.data.fixed th.grp { border-left: 2px solid #eef0f3; }
+table.data.fixed tr.sub th { font-size: 11px; padding: 4px 6px; }
+.chip.fx { display: inline-block; min-width: 68px; text-align: center; box-sizing: border-box; }
