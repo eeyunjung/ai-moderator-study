@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onSnapshot } from 'firebase/firestore';
-import { createStore, type Participant, type PublicConfig } from './data';
+import { getDocFromServer, onSnapshot } from 'firebase/firestore';
+import { createStore, saved, type Participant, type PublicConfig } from './data';
 import { Discussion } from './Discussion';
 import { PilotMenu } from './PilotMenu';
 import { clock } from './clock';
@@ -34,6 +34,13 @@ export default function Study() {
       }, () => setError(true));
     })().catch((e) => { console.error(e); setError(true); });
     return () => { cancelled = true; stop(); };
+  }, [store]);
+
+  // 실시간 연결이 느리거나 막혀도(저장은 됐는데 화면이 안 넘어가는 경우), 저장이 확정되면 서버에서 직접 다시 읽어 화면을 맞춘다.
+  useEffect(() => {
+    const refresh = () => { void getDocFromServer(store.me()).then((s) => { if (s.exists()) setP(s.data() as Participant); }).catch(() => undefined); };
+    saved.addEventListener('saved', refresh);
+    return () => saved.removeEventListener('saved', refresh);
   }, [store]);
 
   const trial = p?.trials?.[`t${p.round}`];

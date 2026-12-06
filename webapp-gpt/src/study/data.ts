@@ -127,6 +127,9 @@ const deviceInfo = () => ({
   screen: `${screen.width}x${screen.height}`, viewport: `${innerWidth}x${innerHeight}`, pixelRatio: devicePixelRatio, touch: navigator.maxTouchPoints > 0,
 });
 
+/** 저장이 서버에 확정되면 알린다: 화면이 실시간 연결 없이도 최신 상태를 다시 읽을 수 있게 한다. */
+export const saved = new EventTarget();
+
 export function createStore() {
   const { auth, db } = connect('main');
   const uid = () => auth.currentUser!.uid;
@@ -230,7 +233,7 @@ export function createStore() {
       const clean = Object.fromEntries(Object.entries(snap).filter(([, v]) => v !== undefined));
       try { return updateDoc(me(), { [`screenLog.${k}`]: clean, updatedAt: serverTimestamp() }).catch(() => {}); } catch { return Promise.resolve(); }
     },
-    update: (patch: Record<string, unknown>) => updateDoc(me(), { ...patch, updatedAt: serverTimestamp() }),
+    update: async (patch: Record<string, unknown>) => { await updateDoc(me(), { ...patch, updatedAt: serverTimestamp() }); saved.dispatchEvent(new Event('saved')); },
 
     /** 조건·주장 배정. 어드민 설정에 따라 정해지며 새로고침해도 같다. */
     async start() {
