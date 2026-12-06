@@ -11,6 +11,8 @@ const CLIENT_TIMEOUT_MS = 50_000;
 export interface Generation {
   ok: boolean;
   text: string | null;
+  /** 중재자는 두 말풍선으로 나누어 보인다: [요약, 입장 문장] */
+  parts?: string[] | null;
   act: string | null;
   genId: string | null;
   reason: string | null;

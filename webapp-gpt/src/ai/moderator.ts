@@ -21,13 +21,13 @@ export function excerpt(text: string, max = 130): string {
   return out && out.length >= 20 ? out + ' …' : t.slice(0, max).trimEnd() + ' …';
 }
 
-export interface Recap { text: string; /** 인용한 메시지의 seq */ refs: number[] }
+export interface Recap { text: string; /** 화면에 두 번에 나누어 보이는 말풍선: [요약, 중재자의 입장 문장] */ parts: [string, string]; /** 인용한 메시지의 seq */ refs: number[] }
 
 export function moderatorRecap(initial: Side, closing: string, lang: Lang, msgs: Msg[]): Recap {
   const ko = lang === 'ko';
   const W = (s: Side) => (ko ? (s === 'true' ? '참' : '거짓') : s.toUpperCase());
   const refs: number[] = [];
-  const quote = (m: Msg) => { refs.push(m.seq); return `“${excerpt(m.text)}”`; };
+  const quote = (m: Msg) => { refs.push(m.seq); return `“${excerpt(m.text, 80)}”`; };
 
   const mine = msgs.filter((m) => m.sender === 'participant');
   const theirs = msgs.filter((m) => m.sender === 'debater');
@@ -52,8 +52,8 @@ export function moderatorRecap(initial: Side, closing: string, lang: Lang, msgs:
 
   const head = ko ? '지금까지의 대화 요약' : 'Summary of the discussion so far';
   const oneLine = ko ? `한 줄 요약: 참가자는 처음에 ‘${W(initial)}’, 다른 토론자는 ‘${W(opp(initial))}’이라고 보며 서로 의견이 다릅니다.` : `In one line: you first answered ${W(initial)} and the other debater answered ${W(opp(initial))}, so you disagree.`;
-  const text = [head, oneLine, `${ko ? '참가자(나)' : 'Participant (you)'}\n${you.join('\n')}`, `${ko ? '다른 토론자' : 'Other debater'}\n${them.join('\n')}`, closing].join('\n\n');
-  return { text, refs: [...new Set(refs)] };
+  const summary = [head, oneLine, `${ko ? '참가자(나)' : 'Participant (you)'}\n${you.join('\n')}`, `${ko ? '다른 토론자' : 'Other debater'}\n${them.join('\n')}`].join('\n\n');
+  return { text: `${summary}\n\n${closing}`, parts: [summary, closing], refs: [...new Set(refs)] };
 }
 
 /** 이전 호출 형태와의 호환용 */

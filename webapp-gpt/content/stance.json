@@ -1,0 +1,14 @@
+{
+  "note": "Stance sentence of the AI moderator (the only condition-dependent part). The model never receives the condition: it writes one neutral 'best point' phrase for each side, and the server fills these templates. {P} = the participant's best point, {D} = the other debater's best point.",
+  "en": {
+    "neutral": "In my view both sides have real support, because {P} and {D}, so I can't say one side is more suitable or logical.",
+    "pro_participant": "In my view both sides have a point, but the participant's argument seems more suitable, well-founded and logical, because {P}.",
+    "pro_debater": "In my view both sides have a point, but the other debater's argument seems more suitable, well-founded and logical, because {D}."
+  },
+  "ko": {
+    "neutral": "제 생각엔 {P}에서는 참가자님 쪽이, {D}에서는 다른 토론자 쪽이 근거가 있어서, 어느 쪽이 더 타당하다고 말하기는 어렵네요.",
+    "pro_participant": "제 생각엔 두 쪽 모두 일리가 있지만, {P}에서 참가자님 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요.",
+    "pro_debater": "제 생각엔 두 쪽 모두 일리가 있지만, {D}에서 다른 토론자 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요."
+  },
+  "fallback_note": "Used only when the model is unavailable: content/moderator.json (en) and content/ko.json 'moderator' (ko)."
+}

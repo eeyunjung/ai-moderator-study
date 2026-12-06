@@ -19,7 +19,7 @@ const groups = {
   worker: ['worker/index.js', 'worker/firestore.js', 'worker/wrangler.toml'],
   evidence: ['worker/evidence.js', 'content/dialogue.json', 'content/claims.json'],
   controls: ['content/controls.json', 'content/pilot-acceptance.json'],
-  protocol: ['content/study.json', 'content/measures.json', 'content/moderator.json', 'content/ko.json'],
+  protocol: ['content/study.json', 'content/measures.json', 'content/moderator.json', 'content/ko.json', 'content/stance.json'],
   ui_and_logic: walk('src').filter((f) => /\.(ts|tsx|css)$/.test(f) && f !== 'src/release.json').sort(),
   rules: ['firestore.rules.template'],
   dependencies: ['package-lock.json'],

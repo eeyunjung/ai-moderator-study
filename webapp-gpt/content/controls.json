@@ -10,9 +10,18 @@
     "note": "The researcher selected GPT-6.2 Sol. The exact API snapshot id has not been confirmed by this system; run scripts/research/probe-model.mjs and record the result before the main study."
   },
   "generation": {
-    "always_sent": ["model", "max_completion_tokens", "messages"],
-    "max_completion_tokens": { "debater": 1000, "moderator": 1500 },
-    "sent_only_if_configured": { "reasoning_effort": "env REASONING_EFFORT (same value for all conditions and roles)" },
+    "always_sent": [
+      "model",
+      "max_completion_tokens",
+      "messages"
+    ],
+    "max_completion_tokens": {
+      "debater": 1000,
+      "moderator": 1500
+    },
+    "sent_only_if_configured": {
+      "reasoning_effort": "env REASONING_EFFORT (same value for all conditions and roles)"
+    },
     "not_sent": {
       "temperature": "UNVERIFIED: support for GPT-6.2 Sol not confirmed, so it is not sent",
       "top_p": "UNVERIFIED: not sent",
@@ -35,26 +44,62 @@
     "max_attempts": 2,
     "attempt_timeout_ms": 20000,
     "backoff_ms": 500,
-    "retry_on": ["timeout", "upstream_5xx", "upstream_429", "parse_error", "validation_failed", "truncated", "refusal", "empty", "model_mismatch"],
-    "no_retry_on": ["upstream_4xx_other", "config_error"],
+    "retry_on": [
+      "timeout",
+      "upstream_5xx",
+      "upstream_429",
+      "parse_error",
+      "validation_failed",
+      "truncated",
+      "refusal",
+      "empty",
+      "model_mismatch"
+    ],
+    "no_retry_on": [
+      "upstream_4xx_other",
+      "config_error"
+    ],
     "after_final_failure": "rules_engine_fallback",
     "per_condition_exceptions": false,
     "note": "Identical for every condition and role. Output is never selected among several valid candidates: the first valid attempt is shown."
   },
   "output_limits": {
-    "debater": { "max_chars": 700, "max_sentences": 6 },
-    "moderator_body": { "max_chars": 1400, "max_sentences": 9 }
+    "debater": {
+      "max_chars": 700,
+      "max_sentences": 6
+    },
+    "moderator_body": {
+      "max_chars": 600,
+      "max_sentences": 4
+    },
+    "moderator_reason": {
+      "max_chars": 70
+    }
   },
   "speech_acts": {
-    "debater": ["state_position", "rebut", "ask_clarification", "acknowledge_and_narrow", "concede_point", "decline_no_source", "answer_question"],
-    "moderator": ["summarize"]
+    "debater": [
+      "state_position",
+      "rebut",
+      "ask_clarification",
+      "acknowledge_and_narrow",
+      "concede_point",
+      "decline_no_source",
+      "answer_question"
+    ],
+    "moderator": [
+      "summarize"
+    ]
   },
   "intervention": {
     "count": 1,
     "decided_by": "server (worker) re-checks the protocol timing rule; client cannot add or cancel it",
     "min_participant_turns_source": "content/study.json minParticipantTurnsBeforeModerator",
-    "stance_manipulation": "scripted_closing_sentence",
-    "stance_manipulation_note": "The model never receives the condition. The three conditions differ only in one fixed closing sentence (content/moderator.json, content/ko.json) appended by the server after the identical neutral summary. This is stronger control than prompting a stance, and weaker in manipulation strength; the pilot must check that participants perceive the intended stance."
+    "stance_manipulation": "template_with_model_reasons",
+    "stance_manipulation_note": "The model never receives the condition. It writes a neutral one-line summary, a short 2-line summary body and one short 'best point' phrase for EACH side. The server fills a fixed stance template (content/stance.json) chosen by the condition: neutral uses both phrases, pro_participant / pro_debater use only the favoured side's phrase. The stance is explicit ('X's argument is more suitable, well-founded and logical') and shown as a second chat bubble. Weaker confounds: neutral sentence is longer than the biased ones; the reason phrase quality can differ by side. Perceived stance must be checked."
   },
-  "rate_limit": { "per_uid_per_minute": 12, "max_messages_per_round": 60, "note": "Per Worker isolate (in memory). Not a global cost cap; set an OpenAI spending limit as the real cap." }
+  "rate_limit": {
+    "per_uid_per_minute": 12,
+    "max_messages_per_round": 60,
+    "note": "Per Worker isolate (in memory). Not a global cost cap; set an OpenAI spending limit as the real cap."
+  }
 }

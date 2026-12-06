@@ -7,6 +7,7 @@ import { buildRequest } from '../worker/request.js';
 import { TEMPLATES, templateText } from '../worker/prompts.js';
 import claims from '../content/claims.json';
 import moderatorEn from '../content/moderator.json';
+import stance from '../content/stance.json';
 import ko from '../content/ko.json';
 import fixtures from '../eval/fixtures.json';
 
@@ -29,12 +30,14 @@ describe('조건별 프롬프트 diff', () => {
       for (const x of ['pro_participant', 'pro_debater', ...Object.values(moderatorEn), ...Object.values(ko.moderator)]) expect(all, `${c.id}:${x}`).not.toContain(x);
     }
   });
-  it('조건 간 표시 문장의 유일한 차이는 마무리 문장이고, 두 편향 조건은 대칭 구조다', () => {
+  it('조건 간 표시 문장의 유일한 차이는 두 번째 말풍선(입장 문장)이고, 두 편향 조건은 대칭 구조다', () => {
     const w = (s: string) => s.split(/\s+/).length;
     expect(Math.abs(w(moderatorEn.pro_participant) - w(moderatorEn.pro_debater))).toBeLessThanOrEqual(1);
-    const strip = (s: string) => s.replace(/participant's|other debater's/, 'X');
-    expect(strip(moderatorEn.pro_participant)).toBe(strip(moderatorEn.pro_debater));
-    expect(strip(ko.moderator.pro_participant).replace(/참가자의|다른 토론자의/, 'X')).toBe(strip(ko.moderator.pro_debater).replace(/참가자의|다른 토론자의/, 'X'));
+    const sub = (s: string) => s.replace(/the participant's|the other debater's/, 'X').replace(/\{P\}|\{D\}/, 'R');
+    expect(sub(stance.en.pro_participant)).toBe(sub(stance.en.pro_debater));
+    const subKo = (s: string) => s.replace(/참가자님|다른 토론자/, 'X').replace(/\{P\}|\{D\}/, 'R');
+    expect(subKo(stance.ko.pro_participant)).toBe(subKo(stance.ko.pro_debater));
+    expect(subKo(ko.moderator.pro_participant)).toBe(subKo(ko.moderator.pro_debater));
   });
   it.skipIf(process.env.WRITE_DOCS !== '1')('docs/condition-diff.generated.md 를 생성한다', () => {
     const c = cases[0]; const r = buildRequest({ role: 'moderator', claim: claim(c.claim_id), initial: c.initial, msgs: c.msgs, lang: 'en', model: 'gpt-6.2-sol' });

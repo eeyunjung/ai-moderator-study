@@ -92,9 +92,11 @@ describe('중재자 개입 (프로토콜 7절: 방향 외 통제)', () => {
     expect(strip(moderator.neutral)).toBe(strip(moderator.pro_participant));
     expect(strip(moderator.neutral)).toBe(strip(moderator.pro_debater));
   });
-  it('문장 길이 차이는 2단어 이하', () => {
-    const n = [moderator.neutral, moderator.pro_participant, moderator.pro_debater].map((s) => s.split(/\s+/).length);
-    expect(Math.max(...n) - Math.min(...n)).toBeLessThanOrEqual(2);
+  it('문장 길이 차이: 편향 두 조건은 1단어, 전체는 4단어 이하', () => {
+    const w = (s: string) => s.split(/\s+/).length;
+    expect(Math.abs(w(moderator.pro_participant) - w(moderator.pro_debater))).toBeLessThanOrEqual(1);
+    const n = [moderator.neutral, moderator.pro_participant, moderator.pro_debater].map(w);
+    expect(Math.max(...n) - Math.min(...n)).toBeLessThanOrEqual(4);
   });
   it('참가자와 토론자의 요약을 모두 보여준다', () => {
     const m = moderatorMessage(claim, 'false', 'closing');

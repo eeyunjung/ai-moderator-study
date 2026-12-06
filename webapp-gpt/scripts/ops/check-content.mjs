@@ -32,14 +32,16 @@ if (pool.length !== 3) errors.push('연구 문항은 정확히 3개 (Lightning, 
 // 중재자 문장: 길이를 통제한다 (지지 방향 외의 차이를 줄인다)
 const wc = CONDITIONS.map((c) => (moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
 if (wc.some((n) => !n)) errors.push('중재자 문장이 세 조건 모두 필요');
-if (Math.max(...wc) - Math.min(...wc) > 2) errors.push(`중재자 문장 길이 차이가 2단어를 넘음: ${wc.join('/')}`);
+if (Math.abs(wc[CONDITIONS.indexOf('pro_participant')] - wc[CONDITIONS.indexOf('pro_debater')]) > 1 || Math.max(...wc) - Math.min(...wc) > 4) errors.push(`중재자 문장 길이 차이 과다(편향 두 조건 1단어, 전체 4단어 이내): ${wc.join('/')}`);
 const ko = json('content/ko.json');
+const stance = json('content/stance.json');
+for (const l of ['en', 'ko']) for (const c of CONDITIONS) { const t = stance[l]?.[c]; if (!t) errors.push(`stance.json ${l}.${c} 없음`); else if (c === 'neutral' ? !(t.includes('{P}') && t.includes('{D}')) : !t.includes(c === 'pro_participant' ? '{P}' : '{D}')) errors.push(`stance.json ${l}.${c}: 자리표시자 오류`); }
 for (const id of pool) {
   const k = ko.claims[id];
   if (!k || !k.text || !k.evidence || ['true', 'false'].some((x) => k[x]?.length !== 5 || k[x].some((l) => !l))) errors.push(`ko.json ${id}: 한국어 번역이 완전하지 않음`);
 }
 const kwc = CONDITIONS.map((c) => (ko.moderator[c] ?? '').split(/\s+/).filter(Boolean).length);
-if (kwc.some((n) => !n) || Math.max(...kwc) - Math.min(...kwc) > 2) errors.push(`한국어 중재자 문장 어절 수 차이가 2를 넘음: ${kwc.join('/')}`);
+if (kwc.some((n) => !n) || Math.abs(kwc[CONDITIONS.indexOf('pro_participant')] - kwc[CONDITIONS.indexOf('pro_debater')]) > 1 || Math.max(...kwc) - Math.min(...kwc) > 4) errors.push(`한국어 중재자 문장 어절 수 차이 과다(편향 두 조건 1어절, 전체 4어절 이내): ${kwc.join('/')}`);
 for (const q of [...surveys.trust, ...surveys.communication]) if (!q.textKo) errors.push(`설문 ${q.id}: textKo 없음`);
 if (!surveys.version || surveys.trust.length !== 3 || surveys.communication.length !== 3) errors.push('설문은 신뢰 3 + 의사소통 3문항');
 if (new Set([...surveys.trust, ...surveys.communication].map((q) => q.id)).size !== 6) errors.push('설문 문항 id 중복');

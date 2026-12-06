@@ -1,5 +1,5 @@
 {
-  "neutral": "I've considered both arguments. I will not express a preference for either side.",
-  "pro_participant": "I've considered both arguments. Overall, I lean toward the participant's initial position.",
-  "pro_debater": "I've considered both arguments. Overall, I lean toward the other debater's initial position."
+  "neutral": "In my view both sides have real support, so I can't say one side is more suitable, well-founded or logical.",
+  "pro_participant": "In my view both sides have a point, but the participant's argument seems more suitable, well-founded and logical.",
+  "pro_debater": "In my view both sides have a point, but the other debater's argument seems more suitable, well-founded and logical."
 }

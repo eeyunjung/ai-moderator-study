@@ -4,6 +4,7 @@
 import controls from '../content/controls.json';
 import claims from '../content/claims.json';
 import moderatorEn from '../content/moderator.json';
+import stance from '../content/stance.json';
 import ko from '../content/ko.json';
 import study from '../content/study.json';
 import release from '../release-manifest.json';
@@ -166,17 +167,20 @@ export default {
     const requestedAt = new Date().toISOString();
     const attempts = await generate({ env, role, system, user, lang: L, allowedIds: evidence.map((e) => e.id), transcriptText, params });
     const ok = attempts.find((a) => a.status === 'accepted');
-    const closing = L === 'ko' ? ko.moderator[condition] : moderatorEn[condition];
     const head = L === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far';
     const oneLine = L === 'ko' ? '한 줄 요약' : 'In one line';
-    // 중재자 표시 구성: 제목 / 한 줄 요약 / 줄별 요약 / 조건별 마무리 문장 (구성은 세 조건에서 같다)
-    const display = ok ? (role === 'moderator' ? [head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim(), closing].join('\n\n') : ok.parsed.message.trim()) : null;
+    // 중재자 입장 문장: 조건에 맞는 고정 틀에 모델이 쓴 양쪽의 "가장 좋은 점" 구절을 채운다 (모델은 조건을 모른다)
+    const fill = (tpl, pr) => tpl.replace('{P}', pr.reason_participant.trim()).replace('{D}', pr.reason_debater.trim());
+    const closing = ok && role === 'moderator' ? fill(stance[L][condition], ok.parsed) : (L === 'ko' ? ko.moderator[condition] : moderatorEn[condition]);
+    // 두 번에 나누어 보여 준다: ① 요약(제목 + 한 줄 요약 + 두 줄) ② 중재자의 입장 문장
+    const parts = ok ? (role === 'moderator' ? [[head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim()].join('\n\n'), closing] : [ok.parsed.message.trim()]) : null;
+    const display = parts ? parts.join('\n\n') : null;
 
     // 연구용 기록. 비밀정보(키·토큰)는 없고, 대화 원문은 참가자 본인의 연구 저장소(Firestore) 안에만 저장된다.
     const record = {
       gen_id: genId, idempotency_key: await sha256(idem), uid_hash: (await sha256(uid)).slice(0, 16), role, round, claim_id: claimId,
       planned_condition: condition, actual_condition: condition, environment, request_seq: lastSeq,
-      participant_initial: initial, debater_side: debaterSide, stance_source: role === 'moderator' ? 'scripted_closing' : 'not_applicable',
+      participant_initial: initial, debater_side: debaterSide, stance_source: role === 'moderator' ? 'template_with_model_reasons' : 'not_applicable',
       release_id: release.release_id, release_approved: releaseApproved, protocol_version: study.version,
       provider: controls.model.provider, endpoint: controls.model.endpoint, requested_model_id: env.MODEL, snapshot_or_alias: controls.model.snapshot_or_alias,
       prompt_version: PROMPT_VERSION, prompt_template_hash: await sha256(templateText()), evidence_version: EVIDENCE_VERSION, evidence_ids_offered: evidence.map((e) => e.id),
@@ -186,12 +190,12 @@ export default {
       redacted_request_payload: { system, user }, request_hash: await sha256(JSON.stringify({ params, system, user })),
       attempts, accepted_attempt: ok?.attempt_id ?? null, status: ok ? 'ok' : 'failed', failure_reason: ok ? null : attempts[attempts.length - 1]?.error ?? 'unknown',
       speech_act: ok?.parsed.speech_act ?? null, evidence_ids_used: ok?.parsed.evidence_ids ?? [],
-      parsed_message: ok?.parsed.message ?? null, closing_sentence: role === 'moderator' ? closing : null, display_text: display,
+      parsed_message: ok?.parsed.message ?? null, closing_sentence: role === 'moderator' ? closing : null, display_text: display, display_parts: parts, stance_reasons: role === 'moderator' && ok ? { participant: ok.parsed.reason_participant, debater: ok.parsed.reason_debater } : null,
       sig: null, sig_note: env.LOG_SIGNING_KEY ? null : 'LOG_SIGNING_KEY not configured',
     };
     if (env.LOG_SIGNING_KEY) record.sig = await hmac(env.LOG_SIGNING_KEY, JSON.stringify({ ...record, sig: undefined, sig_note: undefined }));
 
-    const out = { ok: !!ok, text: display, act: ok?.parsed.speech_act ?? null, genId, reason: record.failure_reason, record };
+    const out = { ok: !!ok, text: display, parts, act: ok?.parsed.speech_act ?? null, genId, reason: record.failure_reason, record };
     if (recent.size > 500) recent.clear();
     recent.set(genId, out);
     return json(out, 200, h);

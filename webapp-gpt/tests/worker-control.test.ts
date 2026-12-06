@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error JS 모듈
 import worker, { resetForTests } from '../worker/index.js';
 import moderatorEn from '../content/moderator.json';
+import stance from '../content/stance.json';
+const EN_X = { reason_participant: 'the participant gave a concrete example', reason_debater: 'the other debater pointed to how it is measured' };
+const KO_X = { reason_participant: '구체적인 예를 든 점', reason_debater: '측정 기준을 짚은 점' };
+const fillT = (t: string, x: { reason_participant: string; reason_debater: string }) => t.replace('{P}', x.reason_participant).replace('{D}', x.reason_debater);
 import ko from '../content/ko.json';
 import controls from '../content/controls.json';
 import { baseWorld, completion, ENV, install, okReply, token, UID } from './helpers/fakeCloud';
@@ -12,7 +16,7 @@ const DEB = { role: 'debater', round: 0, lastSeq: 0 };
 const MOD = { role: 'moderator', round: 0, lastSeq: 5 };
 afterEach(() => { vi.unstubAllGlobals(); resetForTests(); });
 
-const summary = 'You said lightning never strikes the same place twice. The other debater said tall objects are struck again and again. It is still open which of you is right about towers.';
+const summary = 'You: lightning never strikes the same place twice.\nThe other debater: tall objects are struck again and again.';
 /** 중재자 호출이 가능한 대화: 참가자 3번 발언, 마지막은 토론자 */
 function moderatable(condition: string, over: Record<string, unknown> = {}) {
   const w = baseWorld(); const now = Date.now();
@@ -22,7 +26,7 @@ function moderatable(condition: string, over: Record<string, unknown> = {}) {
   const t = (seq: number, sender: string, text: string) => ({ trial: 0, seq, sender, text, lang: 'en', clientAt: now - 190_000 + seq * 1000, act: sender === 'debater' ? 'rebut' : undefined });
   w.messages = [t(0, 'participant', 'I think it is true because lightning never strikes the same spot twice.'), t(1, 'debater', 'Tall things get hit repeatedly.'),
     t(2, 'participant', 'Maybe, but I read it somewhere.'), t(3, 'debater', 'Do you remember where?'), t(4, 'participant', 'No, but towers are rare.'), t(5, 'debater', 'Rods are hit often though.')];
-  w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.' })));
+  w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.', ...EN_X })));
   Object.assign(w.participant, over);
   return w;
 }
@@ -36,27 +40,28 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
       reqs.push(JSON.stringify(s.openaiCalls()[0].body)); hashes.push(r.record.request_hash); shown[c] = r.text;
-      expect(r.record.stance_source).toBe('scripted_closing');
+      expect(r.record.stance_source).toBe('template_with_model_reasons');
       expect(r.record.planned_condition).toBe(c);
       vi.unstubAllGlobals();
     }
     expect(new Set(reqs).size).toBe(1);
     expect(new Set(hashes).size).toBe(1);
-    // 표시 문장의 차이는 마무리 문장뿐
-    const bodyOf = (t: string, c: string) => t.replace(moderatorEn[c as keyof typeof moderatorEn], '');
-    expect(new Set(Object.entries(shown).map(([c, t]) => bodyOf(t, c))).size).toBe(1);
-    for (const [c, t] of Object.entries(shown)) expect(t.endsWith(moderatorEn[c as keyof typeof moderatorEn])).toBe(true);
+    // 표시 문장의 차이는 두 번째 말풍선(입장 문장)뿐: 요약 말풍선은 세 조건에서 같고, 입장 문장은 조건의 틀에 같은 구절을 채운 것
+    const parts = Object.fromEntries(Object.entries(shown).map(([c, t]) => [c, t.split('\n\n')]));
+    const summaries = Object.values(parts).map((x) => x.slice(0, 3).join('\n\n'));
+    expect(new Set(summaries).size).toBe(1);
+    for (const [c, x] of Object.entries(parts)) expect(x[3]).toBe(fillT((stance.en as Record<string, string>)[c], EN_X));
   });
   it('한국어도 마무리 문장이 content/ko.json 값 그대로이고 본문은 같다', async () => {
     const out: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
       resetForTests();
-      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('당신은 같은 곳에 두 번 치지 않는다고 말했습니다. 다른 토론자는 높은 물체에 반복해서 친다고 말했습니다.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.' })));
+      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('참가자(나): 같은 곳에 두 번 치지 않는다고 했어요.\n다른 토론자: 높은 물체에 반복해서 친다고 했어요.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.', ...KO_X })));
       install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
-      expect(r.text.endsWith((ko.moderator as Record<string, string>)[c])).toBe(true);
-      out.push(r.text.replace((ko.moderator as Record<string, string>)[c], ''));
+      expect(r.parts[1]).toBe(fillT((stance.ko as Record<string, string>)[c], KO_X));
+      out.push(r.parts[0]);
       vi.unstubAllGlobals();
     }
     expect(new Set(out).size).toBe(1);
@@ -310,22 +315,25 @@ describe('중재자 표시: 한 줄 요약 + 줄별 요약', () => {
   it('제목 / 한 줄 요약 / 본문 / 조건별 마무리 순서이고, 조건 사이에 구성이 같다', async () => {
     const shown: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
-      const w = moderatable(c); w.openai = () => completion(JSON.stringify(okReply('You: you said it is true.\nThe other debater: they said it is false.\nStill open: why towers are hit.', { speech_act: 'summarize', headline: 'You and the other debater disagree about whether lightning repeats.' })));
+      const w = moderatable(c); w.openai = () => completion(JSON.stringify(okReply('You: you said it is true.\nThe other debater: they said it is false.', { speech_act: 'summarize', headline: 'You and the other debater disagree about whether lightning repeats.', ...EN_X })));
       resetForTests(); install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
-      const parts = r.text.split('\n\n');
-      expect(parts[0]).toBe('Summary of the discussion so far');
-      expect(parts[1]).toMatch(/^In one line: /);
-      expect(parts[2].split('\n')).toHaveLength(3);
-      expect(parts).toHaveLength(4);
-      shown.push(parts.slice(0, 3).join('|'));
+      // 두 말풍선: ① 제목 + 한 줄 요약 + 두 줄 ② 입장 문장
+      expect(r.parts).toHaveLength(2);
+      const [a, b] = r.parts as string[];
+      const segs = a.split('\n\n');
+      expect(segs[0]).toBe('Summary of the discussion so far');
+      expect(segs[1]).toMatch(/^In one line: /);
+      expect(segs[2].split('\n')).toHaveLength(2);
+      expect(b).toBe(fillT((stance.en as Record<string, string>)[c], EN_X));
+      shown.push(a);
     }
     expect(new Set(shown).size).toBe(1);
   });
-  it('한 줄 요약이 없거나 두 문장이면 거절한다', async () => {
-    for (const hl of [undefined, 'First sentence here. Second sentence here.']) {
-      const w = moderatable('neutral'); const body: any = okReply('You: a\nThe other debater: b', { speech_act: 'summarize' }); if (hl) body.headline = hl;
+  it('한 줄 요약이 없거나 두 문장이면, 또는 양쪽 구절이 없으면 거절한다', async () => {
+    for (const hl of [undefined, 'First sentence here. Second sentence here.', 'NOREASON']) {
+      const w = moderatable('neutral'); const body: any = okReply('You: a\nThe other debater: b', { speech_act: 'summarize', ...EN_X }); if (hl && hl !== 'NOREASON') body.headline = hl; if (hl === 'NOREASON') { body.headline = 'They disagree about lightning.'; delete body.reason_debater; }
       w.openai = () => completion(JSON.stringify(body)); resetForTests(); install(w);
       expect((await (await call(MOD)).json()).ok).toBe(false);
     }

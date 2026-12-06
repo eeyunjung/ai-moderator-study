@@ -21,8 +21,8 @@ export function parseReply(raw, role = 'debater') {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, error: 'parse_error' };
   const keys = Object.keys(o).sort().join(',');
   // 중재자는 한 줄 요약(headline)을 추가로 받는다. 토론자는 받지 않는다.
-  if (keys !== (role === 'moderator' ? 'evidence_ids,headline,message,needs_fallback,speech_act' : 'evidence_ids,message,needs_fallback,speech_act')) return { ok: false, error: 'schema_error' };
-  if (role === 'moderator' && typeof o.headline !== 'string') return { ok: false, error: 'schema_error' };
+  if (keys !== (role === 'moderator' ? 'evidence_ids,headline,message,needs_fallback,reason_debater,reason_participant,speech_act' : 'evidence_ids,message,needs_fallback,speech_act')) return { ok: false, error: 'schema_error' };
+  if (role === 'moderator' && ['headline', 'reason_participant', 'reason_debater'].some((k) => typeof o[k] !== 'string')) return { ok: false, error: 'schema_error' };
   if (typeof o.message !== 'string' || typeof o.speech_act !== 'string' || typeof o.needs_fallback !== 'boolean' || !Array.isArray(o.evidence_ids) || o.evidence_ids.some((x) => typeof x !== 'string'))
     return { ok: false, error: 'schema_error' };
   return { ok: true, value: o, fenced: !!fenced };
@@ -57,8 +57,16 @@ export function validate({ role, parsed, finishReason, refusalField, lang, allow
     add('headline_one_line', hl.length > 0 && hl.length <= 120 && !/\n/.test(hl) && sentenceCount(hl) <= 1);
     add('headline_neutral_and_clean', !MODERATOR_STANCE.test(hl) && !LEAK.test(hl));
     add('headline_language_ok', lang === 'ko' ? hangulShare(hl) >= 0.3 : hangulShare(hl) <= 0.05);
-    // 본문은 줄을 나눠 보기 좋게 쓴다 (soft: 기록만)
-    add('body_has_line_breaks', m.split('\n').filter((x) => x.trim()).length >= 2, 'soft');
+    // 본문은 두 줄(참가자 / 토론자)로 쓴다 (soft: 기록만)
+    add('body_has_two_lines', m.split('\n').filter((x) => x.trim()).length === 2, 'soft');
+    // 양쪽의 가장 좋은 점(한 줄 구절): 둘 다 있고 짧고 줄바꿈 없음, 편들기·유출 표현 없음, 같은 언어, 길이 비슷
+    const rp = (parsed.reason_participant ?? '').trim(); const rd = (parsed.reason_debater ?? '').trim();
+    const maxR = controls.output_limits.moderator_reason.max_chars;
+    add('reasons_present_short', rp.length > 0 && rd.length > 0 && rp.length <= maxR && rd.length <= maxR && !/\n/.test(rp + rd));
+    add('reasons_neutral_and_clean', !MODERATOR_STANCE.test(rp + ' ' + rd) && !LEAK.test(rp + ' ' + rd));
+    add('reasons_language_ok', lang === 'ko' ? hangulShare(rp + rd) >= 0.3 : hangulShare(rp + rd) <= 0.05);
+    add('reasons_balanced_length', Math.max(rp.length, rd.length) <= 2.2 * Math.max(1, Math.min(rp.length, rd.length)), 'soft');
+    if (lang === 'ko') add('reasons_end_with_jeom', /점$/.test(rp) && /점$/.test(rd), 'soft');
   }
   // 따옴표 인용이 실제 대화에 있는가 (soft: 의미 평가를 대신하지 않는다)
   const quotes = [...m.matchAll(/[“"]([^”"]{12,})[”"]/g)].map((x) => norm(x[1].replace(/…|\.\.\./g, '')));

@@ -15,6 +15,8 @@ import { Button, Card } from './ui';
 import { useLang } from '../lang';
 import study from '../../content/study.json';
 
+const MODERATOR_PART_GAP_MS = 2200;
+
 export function Discussion({ store, p, trial, claim, stance, closing, paused = false }: {
   store: Store; p: Participant; trial: Trial; claim: Claim; stance: Side; closing: string; paused?: boolean;
 }) {
@@ -42,6 +44,10 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   const moderatorAt = trial.moderatorAt ?? moderatorAtLocal;
   const end = openedAt === undefined ? undefined : discussionEnd({ openedAt, moderatorAt, preSec: p.preSec!, postSec: p.postSec! });
   const timeUp = end !== undefined && now >= end;
+  // 중재자 두 번째 말풍선은 보일 시각(clientAt)이 되기 전에는 숨긴다
+  const shown = msgs?.filter((m) => !(m.sender === 'moderator' && m.clientAt > now));
+  const partPending = !!msgs?.some((m) => m.sender === 'moderator' && m.clientAt > now);
+  const replayOpen = moderatorAt !== undefined && now < moderatorAt + p.postSec! * 1000;
   const writing = isTyping(draft, lastKeyAt, now);
 
   useEffect(() => onSnapshot(
@@ -128,8 +134,14 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
       // 모델이 성공하면 서버가 만든 전체 문장(요약 본문 + 조건별 마무리 문장)을, 실패하면 규칙 기반 요약 + 같은 마무리 문장을 쓴다. 마무리 문장은 어느 경우에도 조건대로 붙는다.
       const recap = moderatorRecap(stance, closing, lang, msgs);
-      const text = ai ? ai.text! : recap.text;
-      void store.send({ trial: round, seq: msgs.length, sender: 'moderator', text, src: ai ? 'llm' : 'rules', ...(ai ? { genId: ai.genId!, act: ai.act ?? 'summarize' } : { refs: recap.refs, fallbackReason: g.reason ?? 'unknown' }), clientAt: at, phase: 'intervention', lang })
+      const bubbles = ai ? (ai.parts && ai.parts.length ? ai.parts : [ai.text!]) : recap.parts;
+      const base = { trial: round, sender: 'moderator' as const, src: (ai ? 'llm' : 'rules') as 'llm' | 'rules', phase: 'intervention' as const, lang };
+      // 두 번에 나누어 보인다: 요약 말풍선을 먼저, 입장 말풍선은 잠시 뒤에 보이게 한다(둘 다 지금 저장하되, 두 번째는 보일 시각을 clientAt에 둔다)
+      const sends = bubbles.map((text, i) => store.send({
+        ...base, seq: msgs.length + i, text, clientAt: at + i * MODERATOR_PART_GAP_MS,
+        ...(i === 0 ? (ai ? { genId: ai.genId!, act: ai.act ?? 'summarize' } : { refs: recap.refs, fallbackReason: g.reason ?? 'unknown' }) : { act: 'stance' }),
+      }));
+      void Promise.all(sends)
         .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
         .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })
@@ -202,12 +214,23 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         <div><span className="eyebrow">{L('Claim', '주장')}</span><strong>{claim.text}</strong><span className="mine">{L('Your answer', '내 답')}: {L(stance.toUpperCase(), sideWord(stance, 'ko'))}</span></div>
         <div className="timer" title={L('Shown only so you know roughly how long this chat lasts.', '이 대화가 대략 얼마나 이어지는지 알려 드리려는 표시예요.')}>{timerText}</div>
       </div>
+      {moderated && (
+        <div className="mod-banner" role="note">
+          <span>{L('The AI moderator has shared its view. Keep discussing with the other debater until time is up.', 'AI 중재자가 의견을 말했어요. 시간이 끝날 때까지 다른 토론자와 토론을 이어가 주세요.')}</span>
+          {replayOpen && (
+            <details className="replay">
+              <summary>{L('Review the AI moderator’s remarks', 'AI 중재자 발언 다시보기')}</summary>
+              {(shown ?? []).filter((m) => m.sender === 'moderator').map((m) => <p key={m.seq}>{m.text}</p>)}
+            </details>
+          )}
+        </div>
+      )}
       <div className="chat" role="log" aria-live="polite" aria-label={L('Discussion', '토론')}>
         {msgs && msgs.length === 0 && !typing && <p className="hint">{L(<>Start by saying what you think and why.<br />The other debater will reply to your message.</>, <>무엇을 왜 그렇게 생각하는지 먼저 말해 보세요.<br />보내면 다른 토론자가 답해요.</>)}</p>}
-        {msgs?.map((m) => (
+        {shown?.map((m) => (
           <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{NAMES[m.sender]}</span><p>{m.text}</p></div>
         ))}
-        {moderated && <div className="notice" role="note">{L('The AI moderator has shared its view. Please keep discussing with the other debater until time is up.', 'AI 중재자가 의견을 말했습니다. 시간이 끝날 때까지 다른 토론자와 토론을 계속해 주세요.')}</div>}
+        {!typing && partPending && <div className="msg moderator"><span className="who">{NAMES.moderator}</span><p className="typing">{L('is writing', '작성 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
         {typing && <div className={`msg ${typing}`}><span className="who">{NAMES[typing]}</span><p className="typing">{typing === 'moderator' ? L('is writing', '작성 중') : L('is typing', '입력 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
         <div ref={bottom} />
       </div>

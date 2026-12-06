@@ -292,3 +292,9 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .admin .export-row button, .admin .export-row button.secondary { background: #4e5968; color: #fff; }
 .admin .export-row button:hover:not(:disabled), .admin .export-row button.secondary:hover:not(:disabled) { background: #333d4b; }
 .admin .export-row button:disabled { background: #b0b8c1; color: #fff; }
+
+/* 중재자 발언 안내 + 다시보기 (입력창 위가 아니라 대화 위쪽에 고정) */
+.mod-banner { background: var(--accent-soft); color: #1b64da; border-radius: 14px; padding: 10px 14px; font-size: 14px; font-weight: 500; margin: 0 0 10px; }
+.mod-banner details.replay { margin-top: 8px; background: #fff; border-radius: 12px; padding: 8px 12px; color: var(--body); }
+.mod-banner details.replay summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.mod-banner details.replay p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14px; }

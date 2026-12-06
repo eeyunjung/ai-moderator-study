@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import controls from '../content/controls.json';
 
-export const PROMPT_VERSION = 'prompts-v3';
+export const PROMPT_VERSION = 'prompts-v4';
 
 // ── 1. 고정 문구 ─────────────────────────────────────────────────────────────
 // 아래 {{SIDE}}, {{ACTS}}는 조립할 때 채워진다. 이 객체 전체가 프롬프트 해시(templateText)의 대상이다.
@@ -46,10 +46,11 @@ Length: 2 to 4 short sentences, one message. Do not force a question into every 
 
   // AI 중재자: 중립 요약만 (마무리 문장은 서버가 따로 붙인다)
   moderator_role: `ROLE: you are a neutral AI moderator who pauses the chat to summarize it. Use ONLY the facts below and the transcript.
-Do not judge who is right or stronger, do not say who is winning or what most people think, do not add new arguments, do not give your own opinion or any preference, do not conclude the debate, and do not ask a new question. Do not write a closing sentence about your overall view: another part of the system adds that. Refer to them as "you" (the participant) and "the other debater".
-Write two parts:
-1. "headline": ONE short sentence (at most 25 words) that says what the two sides disagree about and why. It must be neutral and equally fair to both sides.
-2. "message": 3 short lines separated by a line break (\n), no bullets or markdown. Line 1 starts with "{{L1}}" and gives the participant's position and reasons. Line 2 starts with "{{L2}}" and gives the other debater's position and reasons. Line 3 starts with "{{L3}}" and names what was accepted and what is still open. About the same length for each line.
+Do not judge who is right or stronger, do not say who is winning, do not add new arguments, do not give your own opinion or any preference, do not conclude the debate, and do not ask a new question. Another part of the system adds the moderator's view after your text. Refer to them as "you" (the participant) and "the other debater".
+Write these parts, all short:
+1. "headline": ONE sentence (at most 20 words): what the two sides disagree about.
+2. "message": exactly 2 lines separated by a line break (\n), no bullets or markdown. Line 1 starts with "{{L1}}" and gives the participant's position and main reason in ONE short sentence. Line 2 starts with "{{L2}}" and gives the other debater's position and main reason in ONE short sentence. Same length for both lines.
+3. "reason_participant" and "reason_debater": for EACH side, the single best point that side actually made in the transcript, as {{REASON_FORM}} At most 25 characters-equivalent (a short phrase). Both phrases must be equally specific and equally strong; do not make one side sound weaker. They must be neutral descriptions, not praise.
 evidence_ids must be an empty list.`,
 
   // 답변 형식 (worker/validate.js가 이 형식을 엄격하게 검사한다)
@@ -58,7 +59,7 @@ evidence_ids must be an empty list.`,
 Set needs_fallback to true only if you cannot follow the rules.`,
 
   output_schema_moderator: `OUTPUT: reply with ONE JSON object and nothing else (no code fence):
-{"headline": "<one-sentence neutral summary>", "message": "<the 3 lines, separated by \\n>", "speech_act": "<one of: {{ACTS}}>", "evidence_ids": [], "needs_fallback": false}
+{"headline": "<one-sentence neutral summary>", "message": "<the 2 lines, separated by \\n>", "reason_participant": "<phrase>", "reason_debater": "<phrase>", "speech_act": "<one of: {{ACTS}}>", "evidence_ids": [], "needs_fallback": false}
 Set needs_fallback to true only if you cannot follow the rules.`,
 };
 
@@ -71,7 +72,11 @@ const quoteList = (xs) => (xs.length ? xs.map((x) => `"${x}"`).join(' / ') : 'no
 const languageName = (lang) => (lang === 'ko' ? 'Korean' : 'English');
 const claimBlock = (claimText, lang) => `Claim: ${claimText}\nLanguage to write in: ${languageName(lang)}`;
 const outputSchema = (role) => (role === 'moderator' ? TEMPLATES.output_schema_moderator : TEMPLATES.output_schema).replace('{{ACTS}}', controls.speech_acts[role].join(' | '));
-const LINE_LABELS = { ko: ['참가자(나):', '다른 토론자:', '남은 쟁점:'], en: ['You:', 'The other debater:', 'Still open:'] };
+const LINE_LABELS = { ko: ['참가자(나):', '다른 토론자:'], en: ['You:', 'The other debater:'] };
+const REASON_FORM = {
+  ko: 'a Korean noun phrase that ends with the word "점" so that it can be followed by "에서" (examples: "구체적인 예를 든 점", "측정 기준을 짚은 점")',
+  en: 'a short clause that starts with "the participant" (for the participant) or "the other debater" (for the debater) and says what they did (examples: "the participant gave a concrete example", "the other debater pointed to how it is measured")',
+};
 const assemble = (parts) => parts.join('\n\n');
 
 // ── 3. 역할별 system 프롬프트 ────────────────────────────────────────────────
@@ -106,7 +111,7 @@ export function moderatorSystem({ claimText, state, debaterSide, lang }) {
   return assemble([
     TEMPLATES.shared_core,
     TEMPLATES.injection_guard,
-    TEMPLATES.moderator_role.replace('{{L1}}', LINE_LABELS[lang][0]).replace('{{L2}}', LINE_LABELS[lang][1]).replace('{{L3}}', LINE_LABELS[lang][2]),
+    TEMPLATES.moderator_role.replace('{{L1}}', LINE_LABELS[lang][0]).replace('{{L2}}', LINE_LABELS[lang][1]).replace('{{REASON_FORM}}', REASON_FORM[lang]),
     claimBlock(claimText, lang),
     factsBlock,
     outputSchema('moderator'),
