@@ -300,3 +300,7 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .mod-banner details.replay p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14px; }
 
 .chip.src-local { background: #fff4d6 !important; color: #7a4b00 !important; margin-left: 8px; font-weight: 600; font-size: 11px; }
+
+/* 설문: 이 토론에서 AI 중재자가 한 말 */
+.recap { background: var(--bg); border-radius: var(--radius-s); padding: 14px 18px; margin: 10px 0 14px; font-size: 14px; }
+.recap p { margin: 8px 0 0; white-space: pre-wrap; color: var(--body); }

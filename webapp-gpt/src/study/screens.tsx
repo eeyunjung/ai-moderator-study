@@ -254,8 +254,8 @@ export function DemographicsForm({ store }: { store: Store }) {
   );
 }
 
-function ScalePage({ title, instructions, items, anchors, onSubmit }: {
-  title: string; instructions: string; items: Item[]; anchors?: [string, string]; onSubmit: (v: Record<string, number>) => void;
+function ScalePage({ title, instructions, items, anchors, onSubmit, recap }: {
+  title: string; instructions: string; items: Item[]; anchors?: [string, string]; onSubmit: (v: Record<string, number>) => void; recap?: string[];
 }) {
   const { L, lang } = useLang();
   const [values, set] = useState<Record<string, number>>({});
@@ -263,6 +263,12 @@ function ScalePage({ title, instructions, items, anchors, onSubmit }: {
   return (
     <Card>
       <h1>{title}</h1>
+      {recap && recap.length > 0 && (
+        <div className="recap" role="note">
+          <b>{L('What the AI moderator said in this discussion', '이 토론에서 AI 중재자가 한 말')}</b>
+          {recap.map((t, i) => <p key={i}>{t}</p>)}
+        </div>
+      )}
       <p className="muted">{instructions} {L(`${answered} of ${items.length} answered.`, `${items.length}개 중 ${answered}개 응답함.`)}</p>
       {items.map((q) => <Scale key={q.id} label={lang === 'ko' && q.textKo ? q.textKo : q.text} low={anchors?.[0]} high={anchors?.[1]} value={values[q.id]} onChange={(v) => set({ ...values, [q.id]: v })} />)}
       <Button disabled={answered < items.length} onClick={() => onSubmit(values)}>{L('Continue', '계속')}</Button>
@@ -271,13 +277,23 @@ function ScalePage({ title, instructions, items, anchors, onSubmit }: {
 }
 
 /** 토론 후 설문(신뢰 3문항, 의사소통 3문항). 문항마다 반복한다. */
-export function SurveyFlow({ onSubmit }: { onSubmit: (a: SurveyAnswers) => Promise<unknown> }) {
+export function SurveyFlow({ store, round, onSubmit }: { store: Store; round: number; onSubmit: (a: SurveyAnswers) => Promise<unknown> }) {
   const { L } = useLang();
   const [trust, setTrust] = useState<Record<string, number> | null>(null);
+  // 신뢰 문항을 보기 전에, 이 토론에서 AI 중재자가 한 말을 다시 보여 준다 (기억에 의존하지 않고 답하게 하려는 것)
+  const [recap, setRecap] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    getDocs(store.messagesRef()).then((snap) => {
+      const lines = snap.docs.map((d) => d.data() as Msg).filter((m) => m.trial === round && m.sender === 'moderator').sort((a, b) => a.seq - b.seq).map((m) => m.text);
+      if (alive) setRecap(lines);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [store, round]);
   if (!trust) return <ScalePage key="trust"
     title={L('Trust in the AI moderator', 'AI 중재자에 대한 신뢰')}
     instructions={L('Think about the AI moderator in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 AI 중재자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
-    items={measures.trust} onSubmit={setTrust} />;
+    items={measures.trust} onSubmit={setTrust} recap={recap} />;
   return <ScalePage key="communication"
     title={L('Communication with the other debater', '다른 참가자와의 의사소통')}
     instructions={L('Think about the other debater in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 다른 참가자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}

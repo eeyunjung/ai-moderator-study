@@ -62,7 +62,7 @@ export default function Study() {
     : trial.step === 'final'
       ? <S.FinalJudgment key={`f${p.round}`} store={store} p={p} />
       : trial.step === 'survey' || trial.step === 'public' || trial.step === 'reveal' // public·reveal은 이전 버전 기록(공개 답변 단계)이 남은 경우
-        ? <S.SurveyFlow key={`s${p.round}`} onSubmit={(a) => store.submitSurvey(p, a)} />
+        ? <S.SurveyFlow key={`s${p.round}`} store={store} round={p.round} onSubmit={(a) => store.submitSurvey(p, a)} />
         : <Round key={p.round} store={store} p={p} paused={leaving} />;
   else if (p.status === 'comment') body = <S.Comment store={store} />;
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
