@@ -10,8 +10,8 @@ export function PilotMenu({ store, p }: { store: Store; p: Participant | null })
   const [error, setError] = useState('');
   const rounds = p?.rounds ?? 3;
   const steps: [string, string][] = [
-    ['new', L('private answer (before)', '처음 판단')], ['discuss', L('chat', '토론')], ['final', L('private answer (after)', '토론 후 판단')],
-    ['public', L('public answer', '공개 답변')], ['reveal', L('public reveal', '공개 확인')], ['survey', L('questions', '설문')],
+    ['new', L('first answer', '처음 판단')], ['discuss', L('chat', '토론')], ['final', L('answer after chat', '토론 후 판단')],
+    ['survey', L('questions', '설문')],
   ];
   const options: [PilotTarget, string][] = [
     ['demographics', L('Demographics', '인구통계')], ['instructions', L('Instructions', '안내')],

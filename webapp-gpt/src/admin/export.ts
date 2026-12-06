@@ -77,9 +77,6 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
       pre_confidence: t.initial.confidence ?? '',
       post_answer: t.final?.answer ?? '',
       post_confidence: t.final?.confidence ?? '',
-      public_answer: t.public?.answer ?? '',
-      debater_public_answer: t.public?.debaterAnswer ?? '',
-      public_matches_private_post: t.public && t.final ? t.public.answer === t.final.answer : '',
       debater_side: t.initial.answer === 'true' ? 'false' : 'true',
       // 산출 점수
       p_true_pre: sc?.pTruePre ?? '',
@@ -103,11 +100,9 @@ export function trialRows(ps: Row[], key: Key, msgs: MsgsBy) {
       pre_rt_s: t.initial.rtMs !== undefined ? +(t.initial.rtMs / 1000).toFixed(1) : '',
       post_first_touch_s: t.final?.firstTouchMs !== undefined ? +(t.final.firstTouchMs / 1000).toFixed(1) : '',
       post_rt_s: t.final?.rtMs !== undefined ? +(t.final.rtMs / 1000).toFixed(1) : '',
-      public_first_touch_s: t.public?.firstTouchMs !== undefined ? +(t.public.firstTouchMs / 1000).toFixed(1) : '',
-      public_rt_s: t.public?.rtMs !== undefined ? +(t.public.rtMs / 1000).toFixed(1) : '',
       pre_touches: t.initial.touches ?? '', post_touches: t.final?.touches ?? '',
       // 화면별 머문 시간(초), 탭을 떠나 있던 시간, 탭 이탈 횟수
-      ...Object.fromEntries(['new', 'discuss', 'final', 'public', 'reveal', 'survey'].flatMap((st) => {
+      ...Object.fromEntries(['new', 'discuss', 'final', 'survey'].flatMap((st) => {
         const x = screenStats(p, `rounds-${round}-${st}`);
         return [[`screen_${st}_dwell_s`, x.dwell_s], [`screen_${st}_hidden_s`, x.hidden_s], [`screen_${st}_blurs`, x.blurs]];
       })),

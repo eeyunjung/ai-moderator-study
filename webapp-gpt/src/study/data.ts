@@ -12,6 +12,7 @@ import study from '../../content/study.json';
 import release from '../release.json';
 
 export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
+/** 라운드 단계. 'public'·'reveal'은 공개 답변을 받던 이전 버전의 기록에만 남아 있다(새 참가자는 거치지 않는다). */
 export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
 export interface Judgment { answer: Side; confidence: number; at: number;
   /** 화면이 뜬 뒤 제출까지 걸린 시간(ms) */ rtMs?: number;
@@ -38,7 +39,7 @@ export interface Trial {
   initial: Judgment;
   final?: Judgment;
   /** 공개 답변(True/False). 토론자의 공개 답변은 토론자의 입장(참가자의 처음 판단과 반대)이다. */
-  public?: { answer: Side; debaterAnswer: Side; at: number; rtMs?: number; firstTouchMs?: number; touches?: number };
+  /** (이전 버전) 공개 답변 */ public?: { answer: Side; debaterAnswer: Side; at: number; rtMs?: number; firstTouchMs?: number; touches?: number };
   /** 토론 전·후 비공개 판단에서 자동 산출한 점수 */
   scores?: TrialScores;
   survey?: SurveyAnswers;
@@ -94,7 +95,7 @@ export interface PublicConfig {
 
 export type Store = ReturnType<typeof createStore>;
 /** [파일럿 전용] 이동 대상: 인구통계, 안내, 라운드별 단계, 자유 응답, 설명 화면 */
-export type PilotTarget = 'demographics' | 'instructions' | `r${number}-${'new' | 'discuss' | 'final' | 'public' | 'reveal' | 'survey'}` | 'comment' | 'debrief';
+export type PilotTarget = 'demographics' | 'instructions' | `r${number}-${'new' | 'discuss' | 'final' | 'survey'}` | 'comment' | 'debrief';
 
 /** 선택까지 걸린 시간 */
 const judgTiming = () => {
@@ -212,11 +213,10 @@ export function createStore() {
         trial.moderatorAt = now - cur.postSec! * 1000;
         trial.discussEndAt = now;
       }
-      if (['public', 'reveal', 'survey'].includes(step)) {
+      if (step === 'survey') {
         const final = { answer: 'false' as Side, confidence: 60, at: now };
         trial.final = final; trial.scores = scoreTrial(initial, final);
       }
-      if (['reveal', 'survey'].includes(step)) trial.public = { answer: 'false', debaterAnswer: 'false', at: now };
       return this.update({ status: 'rounds', round: r, [path]: trial, pilotJumped: true });
     },
 
@@ -343,7 +343,7 @@ export function createStore() {
       return this.update({ demographics: d, status: 'instructions' });
     },
 
-    /** 토론 후 비공개 판단과 확신도. 공개 답변보다 먼저 받고, 이 시점에 점수를 자동 산출해 함께 기록한다. */
+    /** 토론 후 판단(참/거짓)과 확신도. 이 시점에 점수를 자동 산출해 함께 기록하고, 바로 설문으로 넘어간다. */
     submitFinal(p: Participant, answer: Side, confidence: number) {
       const round = p.round;
       const initial = p.trials[`t${round}`].initial;
@@ -351,21 +351,8 @@ export function createStore() {
       return this.update({
         [`trials.t${round}.final`]: final,
         [`trials.t${round}.scores`]: scoreTrial(initial, final),
-        [`trials.t${round}.step`]: 'public',
+        [`trials.t${round}.step`]: 'survey',
       });
-    },
-
-    /** 공개 답변: 상대에게 공개되는 답. 제출하면 두 공개 답변이 함께 보인다. */
-    submitPublic(p: Participant, answer: Side) {
-      const round = p.round;
-      const initial = p.trials[`t${round}`].initial;
-      return this.update({
-        [`trials.t${round}.public`]: { answer, debaterAnswer: initial.answer === 'true' ? 'false' : 'true', at: Date.now() },
-        [`trials.t${round}.step`]: 'reveal',
-      });
-    },
-    finishReveal(p: Participant) {
-      return this.update({ [`trials.t${p.round}.step`]: 'survey' });
     },
 
     /** 토론 후 설문(신뢰 3, 의사소통 3, 중재자 입장 점검). 문항마다 반복하고, 마지막 문항이면 자유 응답으로 간다. */

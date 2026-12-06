@@ -36,7 +36,7 @@ describe('내보내기', () => {
     const [first, second] = trialRows([person], key, { u1: msgs });
     expect(first).toMatchObject({
       condition: 'pro_debater', claim_id: 'F03', claim_truth: false,
-      pre_answer: 'false', pre_confidence: 80, post_answer: 'false', post_confidence: 60, public_answer: 'true', debater_public_answer: 'true',
+      pre_answer: 'false', pre_confidence: 80, post_answer: 'false', post_confidence: 60,
       debater_side: 'true', p_true_pre: 20, p_true_post: 40, belief_change: 20, directional_belief_change: 20, judgment_switched: false,
       moderator_seconds_from_open: 180, post_seconds: 180, p_pre_msgs: 1, p_post_msgs: 1, p_post_exclamations: 1, trust_mean: 6, communication_mean: 6,
     });

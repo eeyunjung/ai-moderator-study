@@ -349,8 +349,7 @@ function Detail({ p, k, t, msgs }: { p: Row; k: string; t: Row['trials'][string]
   const rows: [string, ReactNode][] = [
     ['토론 전 선택: 첫 조작까지 / 제출까지', `${sec(t.initial.firstTouchMs)} / ${sec(t.initial.rtMs)}`],
     ['토론 후 선택: 첫 조작까지 / 제출까지', `${sec(t.final?.firstTouchMs)} / ${sec(t.final?.rtMs)}`],
-    ['공개 답변: 제출까지', sec(t.public?.rtMs)],
-    ['화면별 머문 시간', `토론 전 ${dwell('new')} · 대화 ${dwell('discuss')} · 토론 후 ${dwell('final')} · 공개 ${dwell('public')} · 공개 확인 ${dwell('reveal')} · 설문 ${dwell('survey')}`],
+    ['화면별 머문 시간', `토론 전 ${dwell('new')} · 대화 ${dwell('discuss')} · 토론 후 ${dwell('final')} · 설문 ${dwell('survey')}`],
     ['대화 길이', `${c.conv_duration_s || '–'}초 (개입 전 ${c.conv_pre_s || '–'} / 후 ${c.conv_post_s || '–'}) · 메시지 ${c.conv_msgs_total}개(참가자 ${c.conv_msgs_participant}, 토론자 ${c.conv_msgs_debater}) · 단어 참가자 ${c.conv_words_participant} / 토론자 ${c.conv_words_debater}`],
     ['입력 행동', `첫 메시지까지 ${c.first_participant_msg_s || '–'}초 · 쓰는 데 평균 ${c.participant_compose_s_mean || '–'}초 · 읽고 쓰기 시작까지 평균 ${c.participant_latency_s_mean || '–'}초 · 키 ${c.participant_keys} / 지움 ${c.participant_deletes} / 붙여넣기 ${c.participant_pastes}`],
     ['토론자 답 지연(평균)', `${c.debater_reply_delay_s_mean || '–'}초 · 방식 AI ${c.ai_msgs_llm} / 규칙 ${c.ai_msgs_rules}`],

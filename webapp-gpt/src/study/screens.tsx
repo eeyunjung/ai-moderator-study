@@ -108,7 +108,7 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
     { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. One reason or one example is enough; you do not need to write a lot.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 길게 쓰지 않아도 괜찮아요.') },
     { title: L('An AI moderator reviews your discussion', 'AI 중재자가 토론을 살펴보고 의견을 줘요'), body: L('Partway through, an AI moderator reads the conversation so far, summarizes both sides, and shares its own view on which argument is more convincing. It speaks only once. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 지금까지의 대화를 읽고, 양쪽 주장을 요약한 뒤 어느 쪽 주장이 더 설득력 있는지 자기 의견을 한 번 말해요. 그 뒤에도 다른 참가자와 토론을 이어가 주세요.') },
     { title: L('A small timer shows roughly how long is left', '작은 타이머가 남은 시간을 알려 줘요'), body: L('It is only a rough guide to how long the chat lasts. If time runs out while you are typing, you can still send your message.', '대화가 얼마나 이어지는지 알려 주는 대략적인 표시예요. 쓰던 글은 시간이 끝나도 보낼 수 있어요.') },
-    { title: L('After each chat, there are three steps', '토론이 끝나면 세 단계예요'), body: L('① Answer the same question again → ② See each other’s answers → ③ A few short questions', '① 같은 질문에 다시 답하기 → ② 서로의 답 확인하기 → ③ 짧은 질문 몇 개') },
+    { title: L('After each chat, there are two steps', '토론이 끝나면 두 단계예요'), body: L('① Answer the same question again (True/False and how sure you are) → ② A few short questions', '① 같은 질문에 다시 답하기(참/거짓과 확신도) → ② 짧은 질문 몇 개') },
   ];
   const last = i === pages.length - 1;
   return (
@@ -127,7 +127,7 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
   );
 }
 
-/** 비공개 판단(True/False)과 확신도(50–100%, 5%p 간격 선택지). 둘 다 골라야 넘어간다. 토론 전과 후가 같은 형식이다. */
+/** 판단(True/False)과 확신도(50–100%, 5%p 간격 선택지). 둘 다 골라야 넘어간다. 토론 전과 후가 같은 형식이다. */
 export function JudgmentForm({ claim, kind, onSubmit }: { claim: string; kind: 'initial' | 'final'; onSubmit: (answer: Side, confidence: number) => Promise<unknown> }) {
   const { L } = useLang();
   const [value, setValue] = useState<Side | null>(null);
@@ -165,39 +165,6 @@ export function FinalJudgment({ store, p }: { store: Store; p: Participant }) {
     <Card>
       <p className="eyebrow">{L(`Claim ${p.round + 1} of ${p.rounds}`, `주장 ${p.round + 1} / ${p.rounds}`)}</p>
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <JudgmentForm key={lang} claim={claimText(claim, lang)} kind="final" onSubmit={(a, c) => store.submitFinal(p, a, c)} />}
-    </Card>
-  );
-}
-
-/** 공개 답변: 다른 참가자에게 공개되는 답. 비공개 판단을 모두 받은 뒤에 받는다. */
-export function PublicAnswer({ store, p }: { store: Store; p: Participant }) {
-  const { L, lang } = useLang();
-  const [claim, setClaim] = useState<Awaited<ReturnType<Store['claim']>> | null>(null);
-  const [value, setValue] = useState<Side | null>(null);
-  const trial = p.trials[`t${p.round}`];
-  useEffect(() => { void store.claim(trial.claimId).then(setClaim); }, [store, trial.claimId]);
-  return (
-    <Card>
-      {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <h1 className="claim">{claimText(claim, lang)}</h1>}
-      <Choices label={L('The discussion is over. Last, tell the other participant what you think: is this claim true or false?', '토론이 끝났어요. 마지막으로 지금 내 생각을 골라 주세요. 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
-      <p className="muted">{L('Your choice is shared with the other participant, and you will see theirs next. It is fine if it differs from your earlier answer.', '고르면 다른 참가자에게도 전달되고, 바로 이어서 상대의 답도 볼 수 있어요. 앞에서 한 답과 달라도 괜찮아요.')}</p>
-      <Button disabled={!value || claim === null} onClick={() => store.submitPublic(p, value!)}>{L('Send my answer', '내 답 보내기')}</Button>
-    </Card>
-  );
-}
-
-export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
-  const { L } = useLang();
-  const t = p.trials[`t${p.round}`];
-  const word = (s: Side) => (s === 'true' ? L('True', '참') : L('False', '거짓'));
-  return (
-    <Card>
-      <h1>{L('Each other’s answers', '서로의 답')}</h1>
-      <div className="reveal">
-        <div><span>{L('You', '나')}</span><strong>{word(t.public!.answer)}</strong></div>
-        <div><span>{L('Other debater', '다른 참가자')}</span><strong>{word(t.public!.debaterAnswer)}</strong></div>
-      </div>
-      <Button onClick={() => store.finishReveal(p)}>{L('Continue', '계속')}</Button>
     </Card>
   );
 }

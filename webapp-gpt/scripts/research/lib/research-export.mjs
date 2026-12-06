@@ -60,7 +60,7 @@ export function buildExport(raw) {
       });
       outcomes.push({
         round_id: rid, session_id: sid, claim_id: t.claimId, planned_condition: d.conditionOrder?.[n] ?? null, initial: t.initial ?? null, final: t.final ?? null, public: t.public ?? null, scores: t.scores ?? null, survey: t.survey ?? null,
-        unsent_draft_present: !!t.unsentDraft, missingness_reason: t.step === 'done' && t.final && t.public && t.survey ? null : `round stopped at step '${t.step}' (session status '${d.status}')`,
+        unsent_draft_present: !!t.unsentDraft, missingness_reason: t.step === 'done' && t.final && t.survey ? null : `round stopped at step '${t.step}' (session status '${d.status}')`,
         withdrawal_status: d.status === 'withdrawn' ? 'withdrawn' : 'active', exclusion_flags: { pilot_jumped: !!d.pilotJumped, technical_failure: roundFlags.length > 0 || fallback, release_unapproved: (d.environment ?? d.phase) === 'main' && p.llmLog.some((l) => l.release_approved === false) },
       });
       for (const m of msgs) {
