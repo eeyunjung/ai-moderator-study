@@ -65,7 +65,7 @@ export function Consent({ store, config }: { store: Store; config: PublicConfig 
           <tr><th>{L('Right to refuse', '동의 거부')}</th><td>{L('You may refuse to consent. You then cannot take part, and nothing else happens to you.', '동의를 거부할 수 있으며, 이 경우 참여할 수 없을 뿐 다른 불이익은 없습니다.')}</td></tr>
         </tbody>
       </table>
-      <p className="muted">{L('Please do not write names or contact details in the chat.', '채팅에 이름이나 연락처를 쓰지 마세요.')}</p>
+      <p className="muted">{L('Please do not write names or contact details in the chat. The session is recorded for research purposes.', '채팅에 이름이나 연락처를 쓰지 마세요. 연구 진행 화면은 연구 목적으로 녹화돼요.')}</p>
 
       <div className="start-row"><Button onClick={() => { setStep(1); window.scrollTo(0, 0); }}>{L('I have read this. Continue', '읽었습니다. 계속')} <Icon name="arrow" /></Button></div>
     </Card>
