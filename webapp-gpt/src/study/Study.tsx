@@ -52,7 +52,7 @@ export default function Study() {
   }, [p, store]);
 
   let body;
-  if (error) body = <Card><h1>{L('Something went wrong', '문제가 생겼습니다')}</h1><p>{L('Please check your connection and reload the page.', '연결을 확인하고 페이지를 새로고침해 주세요.')}</p></Card>;
+  if (error) body = <Card><h1>{L('Something went wrong', '문제가 생겼어요')}</h1><p>{L('Please check your connection and reload the page.', '연결을 확인하고 페이지를 새로고침해 주세요.')}</p></Card>;
   else if (!config || p === undefined) body = <Card><p>{L('Loading…', '불러오는 중…')}</p></Card>;
   else if (p === null) body = <S.Consent store={store} config={config} />;
   else if (p.status === 'demographics') body = <S.DemographicsForm store={store} />;
@@ -89,8 +89,8 @@ export default function Study() {
       <main>
         {leaving && (
           <Card>
-            <h2>{L('Leave the study?', '연구에서 나가시겠습니까?')}</h2>
-            <p>{L('You cannot come back to this point. You will see important information and can choose whether to delete your data.', '이 지점으로 돌아올 수 없습니다. 중요한 안내를 확인하고 데이터를 삭제할지 선택할 수 있습니다.')}</p>
+            <h2>{L('Leave the study?', '연구에서 나가시겠어요?')}</h2>
+            <p>{L('What you have answered so far is saved. You cannot continue afterwards, and after the study explanation you can choose whether to delete your data.', '지금까지 답한 내용은 저장돼요. 나가면 이어서 할 수 없고, 연구 설명을 본 뒤 내 데이터를 삭제할지 선택할 수 있어요.')}</p>
             <div className="row">
               <Button onClick={() => store.update({ status: 'debrief', exitedEarly: true, exitedAt: Date.now(), exitStage: p ? { status: p.status, round: p.round, step: p.trials?.[`t${p.round}`]?.step ?? null } : null })}>{L('Yes, leave', '네, 나갑니다')}</Button>
               <button type="button" className="secondary" onClick={() => setLeaving(false)}>{L('Keep going', '계속하기')}</button>

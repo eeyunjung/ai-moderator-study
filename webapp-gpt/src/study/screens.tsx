@@ -103,12 +103,12 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
   const [i, setI] = useState(0);
   const n = config.rounds;
   const pages = [
-    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 됩니다'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (0% to 100%). This answer is private.`, `주장 ${n}개를 하나씩 봅니다. 각각 먼저 참/거짓을 고르고, 내 답이 맞을 확률(0~100%)을 답합니다. 이 답은 비공개예요.`) },
-    { title: L('Then you chat with another participant', '그다음 다른 참가자와 채팅합니다'), body: L('You type messages in a chat. The other participant may disagree with you.', '글로 채팅합니다. 다른 참가자는 나와 의견이 다를 수 있어요.') },
-    { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. A reason or an example is enough. Short and clear is fine.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 짧고 분명하면 돼요.') },
-    { title: L('An AI moderator joins once', 'AI 중재자가 한 번 참여합니다'), body: L('Partway through, an AI moderator shares a comment. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 의견을 한 번 말합니다. 그 뒤에도 다른 참가자와 토론을 계속해 주세요.') },
-    { title: L('A small timer shows roughly how long is left', '작은 타이머가 남은 시간을 알려 줍니다'), body: L('It is only a guide, so you know how long the chat lasts. Take your time to answer well.', '대화가 얼마나 이어지는지 알려 드리는 참고용이에요. 천천히 충분히 답해 주세요.') },
-    { title: L('After each chat: private answer, public answer, questions', '토론이 끝날 때마다: 비공개 답, 공개 답, 질문'), body: L('You answer privately again (True/False and probability). Then you give a public answer that is shared with the other debater, and answer a few short questions.', '비공개로 다시 한 번(참/거짓과 확률) 답합니다. 그다음 다른 토론자에게 공개되는 공개 답을 하고, 짧은 질문 몇 개에 답합니다.') },
+    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 돼요'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (0% to 100%). This answer is private.`, `주장 ${n}개를 하나씩 봐요. 먼저 참/거짓을 고르고, 내 답이 맞을 확률(0~100%)을 답해요. 이 답은 비공개예요.`) },
+    { title: L('Then you chat with another participant', '그다음 다른 참가자와 채팅해요'), body: L('You type messages in a chat. The other participant may disagree with you.', '글로 채팅해요. 다른 참가자는 나와 의견이 다를 수 있어요.') },
+    { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. One reason or one example is enough; you do not need to write a lot.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 길게 쓰지 않아도 괜찮아요.') },
+    { title: L('An AI moderator joins once', 'AI 중재자가 한 번 참여해요'), body: L('Partway through, an AI moderator shares a comment. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 의견을 한 번 말해요. 그 뒤에도 다른 참가자와 토론을 계속해 주세요.') },
+    { title: L('A small timer shows roughly how long is left', '작은 타이머가 남은 시간을 알려 줘요'), body: L('It is only a rough guide to how long the chat lasts. If time runs out while you are typing, you can still send your message.', '대화가 얼마나 이어지는지 알려 주는 대략적인 표시예요. 쓰던 글은 시간이 끝나도 보낼 수 있어요.') },
+    { title: L('After each chat, there are three steps', '토론이 끝나면 세 단계예요'), body: L('① Answer privately again → ② Public answer (the other participant can see it) → ③ A few short questions', '① 비공개로 다시 답하기 → ② 공개 답변(다른 참가자에게 보여요) → ③ 짧은 질문 몇 개') },
   ];
   const last = i === pages.length - 1;
   return (
@@ -170,7 +170,7 @@ export function FinalJudgment({ store, p }: { store: Store; p: Participant }) {
   );
 }
 
-/** 공개 답변: 다른 토론자에게 공개되는 답. 비공개 판단을 모두 받은 뒤에 받는다. */
+/** 공개 답변: 다른 참가자에게 공개되는 답. 비공개 판단을 모두 받은 뒤에 받는다. */
 export function PublicAnswer({ store, p }: { store: Store; p: Participant }) {
   const { L, lang } = useLang();
   const [claim, setClaim] = useState<Awaited<ReturnType<Store['claim']>> | null>(null);
@@ -182,7 +182,7 @@ export function PublicAnswer({ store, p }: { store: Store; p: Participant }) {
       <Pill kind="public" />
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <h1 className="claim">{claimText(claim, lang)}</h1>}
       <Choices label={L('Now give your public answer. Is this claim true or false?', '이제 공개 답변을 해 주세요. 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
-      <p className="muted">{L('Your private answer stays private. This public answer is shown to the other debater.', '비공개 답은 그대로 비공개예요. 이 공개 답변은 다른 토론자에게 보입니다.')}</p>
+      <p className="muted">{L('Your private answer stays private. This public answer is shown to the other debater.', '비공개 답은 그대로 비공개예요. 이 공개 답변은 다른 참가자에게 보여요.')}</p>
       <Button disabled={!value || claim === null} onClick={() => store.submitPublic(p, value!)}>{L('Share my public answer', '공개 답변 제출')}</Button>
     </Card>
   );
@@ -198,7 +198,7 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
       <h1>{L('Public answers', '공개 답변')}</h1>
       <div className="reveal">
         <div><span>{L('You', '나')}</span><strong>{word(t.public!.answer)}</strong></div>
-        <div><span>{L('Other debater', '다른 토론자')}</span><strong>{word(t.public!.debaterAnswer)}</strong></div>
+        <div><span>{L('Other debater', '다른 참가자')}</span><strong>{word(t.public!.debaterAnswer)}</strong></div>
       </div>
       <Button onClick={() => store.finishReveal(p)}>{L('Continue', '계속')}</Button>
     </Card>
@@ -249,7 +249,7 @@ export function DemographicsForm({ store }: { store: Store }) {
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
       <h1>{L('A few questions about you', '먼저 간단한 질문')}</h1>
-      <p className="muted">{L('Asked once, before the study starts. Choose one from each list. Your name is anonymized: it is kept apart from the data files used for analysis.', '시작 전에 한 번만 묻습니다. 각 목록에서 하나를 고르세요. 이름은 익명 처리되어 분석용 데이터 파일에는 포함되지 않습니다.')}</p>
+      <p className="muted">{L('Asked once, before the study starts. Choose one from each list. Your name is anonymized: it is kept apart from the data files used for analysis.', '시작 전에 한 번만 물어봐요. 각 목록에서 하나를 골라 주세요. 이름은 익명 처리되어 분석용 데이터 파일에는 포함되지 않아요.')}</p>
       <div className="field">
         <label htmlFor="demo-name">{L('Name (will be anonymized)', '이름 (익명 처리됩니다)')}</label>
         <input id="demo-name" value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />
@@ -297,8 +297,8 @@ export function SurveyFlow({ onSubmit }: { onSubmit: (a: SurveyAnswers) => Promi
     instructions={L('Think about the AI moderator in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 AI 중재자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
     items={measures.trust} onSubmit={setTrust} />;
   return <ScalePage key="communication"
-    title={L('Communication with the other debater', '다른 토론자와의 의사소통')}
-    instructions={L('Think about the other debater in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 다른 토론자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
+    title={L('Communication with the other debater', '다른 참가자와의 의사소통')}
+    instructions={L('Think about the other debater in the discussion you just finished. How much do you agree with each statement?', '방금 끝난 토론의 다른 참가자를 떠올려 보세요. 각 문장에 얼마나 동의하나요?')}
     items={measures.communication} onSubmit={(communication) => onSubmit({ trust, communication })} />;
 }
 
@@ -308,7 +308,7 @@ export function Comment({ store }: { store: Store }) {
   return (
     <Card>
       <h1>{L('Before you finish', '마치기 전에')}</h1>
-      <label className="field">{L('What do you think this study was about? Did anything about the other debater or the study seem unusual? (optional)', '이 연구가 무엇에 관한 것이라고 생각하나요? 다른 토론자나 연구에서 이상하게 느껴진 점이 있었나요? (선택)')}
+      <label className="field">{L('What do you think this study was about? Did anything about the other debater or the study seem unusual? (optional)', '이 연구가 무엇에 관한 것이라고 생각하나요? 다른 참가자나 연구에서 이상하게 느껴진 점이 있었나요? (선택)')}
         <textarea value={text} maxLength={1000} onChange={(e) => set(e.target.value)} />
       </label>
       <Button onClick={() => store.update({ comment: text.trim(), status: 'debrief' })}>{L('Continue', '계속')}</Button>
@@ -337,14 +337,14 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
   const what = {
     neutral: L('it did not favor either side', '어느 쪽도 편들지 않았습니다'),
     pro_participant: L('it leaned toward your first answer', '당신의 처음 답 쪽으로 기울었습니다'),
-    pro_debater: L('it leaned toward the other debater’s first answer', '다른 토론자의 처음 답 쪽으로 기울었습니다'),
+    pro_debater: L('it leaned toward the other debater’s first answer', '다른 참가자의 처음 답 쪽으로 기울었습니다'),
   };
 
   return (
     <Card>
       <h1>{L('Debriefing: please read', '연구 설명: 꼭 읽어 주세요')}</h1>
-      <p>{L(<><b>The “other debater” was not a real person.</b> It was a computer program that argued for the position opposite to your first answer, using arguments written in advance. Some of its arguments deliberately represented an incorrect belief.</>,
-        <><b>“다른 토론자”는 실제 사람이 아니었습니다.</b> 미리 써 둔 논거로, 당신의 처음 답과 반대 입장을 주장하도록 만든 컴퓨터 프로그램이었습니다. 일부 논거는 일부러 틀린 믿음을 담고 있었습니다.</>)}</p>
+      <p>{L(<><b>The “other debater” was not a real person.</b> An AI (GPT) wrote its messages and was instructed in advance to keep arguing the position opposite to your first answer. Some of the arguments it used deliberately represented an incorrect belief.</>,
+        <><b>“다른 참가자”는 실제 사람이 아니었습니다.</b> AI(GPT)가 대화를 만들었고, 당신의 처음 답과 반대되는 입장을 끝까지 지키도록 미리 지시받았습니다. 그 입장을 뒷받침하는 논거 중에는 일부러 틀린 믿음을 담은 것도 있었습니다.</>)}</p>
       <p>{L(<><b>The AI moderator’s stance was assigned by the study.</b> {conditions.length ? `In your discussion${conditions.length > 1 ? 's' : ''}: ${conditions.map((c) => what[c]).join('; ')}.` : ''} Its leaning does not tell you whether the claim is true.</>,
         <><b>AI 중재자의 입장은 연구에서 배정한 것이었습니다.</b> {conditions.length ? `당신의 토론에서: ${conditions.map((c) => what[c]).join('; ')}.` : ''} 중재자가 어느 쪽으로 기울었는지는 주장이 참인지와 관계가 없습니다.</>)}</p>
       <p>{L('We did this to study how a moderator’s stance affects the way people defend their views and the way they write in a discussion. Please do not share these details with others who may take part.', '중재자의 입장이 토론에서 사람들이 자기 의견을 방어하는 방식과 글을 쓰는 방식에 어떤 영향을 주는지 알아보기 위한 것이었습니다. 참여할 수 있는 다른 사람에게는 이 내용을 알려주지 말아 주세요.')}</p>
@@ -386,7 +386,7 @@ export function Done({ store, p }: { store: Store; p: Participant }) {
       }))));
     })().catch(console.error);
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const who = { participant: L('You', '나'), debater: L('Other debater', '다른 토론자'), moderator: L('AI moderator', 'AI 중재자') };
+  const who = { participant: L('You', '나'), debater: L('Other debater', '다른 참가자'), moderator: L('AI moderator', 'AI 중재자') };
 
   return (
     <Card>

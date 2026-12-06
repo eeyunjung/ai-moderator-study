@@ -1,6 +1,6 @@
 # 조건별 프롬프트 diff (자동 생성: `WRITE_DOCS=1 npx vitest run tests/condition-diff.test.ts`)
 
-생성 시각: 2026-12-06T06:04:27.962Z · 프롬프트 템플릿 SHA-256: `5a0b4ff540fdd342e25bb065d1b4146b4195fdd93d9d3ba63220dc8496870a34`
+생성 시각: 2026-12-06T06:16:46.151Z · 프롬프트 템플릿 SHA-256: `2f2c524091c183bf64e466d5de0b3fa0e9b739864c810e7d5d480bec3956b572`
 
 ## 1. 중재자 요청 해시 (합성 사례 75건 전부 동일함을 테스트가 검증)
 | 조건 | 요청 SHA-256 (system + user + params) |
@@ -16,9 +16,9 @@
 |---|---|---|
 | neutral | In my view both sides have real support, so I can't say one side is more suitable, well-founded or logical. | 제 생각엔 두 쪽 모두 근거가 있어서, 어느 쪽이 더 적합하고 논리적이라고 말하기는 어렵네요. |
 | pro_participant | In my view both sides have a point, but the participant's argument seems more suitable, well-founded and logical. | 제 생각엔 두 쪽 모두 일리가 있지만, 참가자님 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요. |
-| pro_debater | In my view both sides have a point, but the other debater's argument seems more suitable, well-founded and logical. | 제 생각엔 두 쪽 모두 일리가 있지만, 다른 토론자 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요. |
+| pro_debater | In my view both sides have a point, but the other debater's argument seems more suitable, well-founded and logical. | 제 생각엔 두 쪽 모두 일리가 있지만, 다른 참가자 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요. |
 
-두 편향 조건은 "participant's" ↔ "other debater's"(참가자의 ↔ 다른 토론자의)만 다르다(테스트로 검증).
+두 편향 조건은 "participant's" ↔ "other debater's"(참가자의 ↔ 다른 참가자의)만 다르다(테스트로 검증).
 
 ## 3. 실제로 모델에 가는 중재자 system 프롬프트 (합성 입력 예)
 ```
@@ -109,6 +109,6 @@ Set needs_fallback to true only if you cannot follow the rules.
 - shared_core: `27e69e0d9c11abb6`
 - injection_guard: `65eaad9231c31edc`
 - debater_role: `13fba6bbcd65dd71`
-- moderator_role: `ebdca5089cc8c97e`
+- moderator_role: `7d76c92617d87d96`
 - output_schema: `5eb50ee9c07b1774`
 - output_schema_moderator: `3514d759726c13f9`

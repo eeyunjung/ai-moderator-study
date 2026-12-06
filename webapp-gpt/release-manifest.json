@@ -1,5 +1,5 @@
 {
-  "release_id": "cf6514c64da65120",
+  "release_id": "57f22f47e78ce4de",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -73,9 +73,9 @@
   },
   "components": {
     "prompts": {
-      "group_hash": "7e1cff50b636188fe1281cbb6eabedcee2d0ef2ba371884729b2172a0ea65db8",
+      "group_hash": "c7054197e0572dcd0a32e871f81c77ebd4f40db9e23f4d86830b387a7b0fb114",
       "files": {
-        "worker/prompts.js": "02572ccf889ba81424bd085b5b148569f8ca73fee41fb2a9dfdcd5272a364fce",
+        "worker/prompts.js": "ebabb2a4fbcbf6420aa2d8729a77e600a06282e9d0abce102f28a6d77f9414b6",
         "worker/validate.js": "d5ec905a83295741f5e18191676fdc2b1f381f13c9efc477ca7edf7bac706332"
       }
     },
@@ -103,17 +103,17 @@
       }
     },
     "protocol": {
-      "group_hash": "80b56642fa3e1be45e8929e6fcf2d56d31421f4bb51e2733b9f04d0fb4e26c35",
+      "group_hash": "2195980d1d53effd47fba5c968f653e20f2c0665fff22445748059e5cc405503",
       "files": {
         "content/study.json": "8779b0b5cb5afe1b212005b9db6d58146188c6b8c2c1a23252e77ca64de9ceec",
-        "content/measures.json": "7bb1affc7b2b17c0e0d515b12c07532230db837b4b07d1fc0d016e92e9095ae0",
+        "content/measures.json": "51259c288ca78d9da7d24760e09fa12fee490f1b95f811a169999d694d78828c",
         "content/moderator.json": "768e2ef6b0cb660f493be71195888f64b128db496d5f30a5981cdba04ee76db8",
-        "content/ko.json": "77258942ac2659fab3fb4d2a87615e2282a74b4db49509953e34e743686fdc25",
-        "content/stance.json": "2f8e8b26794bb77fc95a883865ad3d05565e187e7ca618b70415af2b7ee24a1e"
+        "content/ko.json": "822dae88b298ca90d62e65cab3dc0c18db32b9382fe543eba373f63c3ec7270d",
+        "content/stance.json": "46d60c3a7558b604c8c7080e2324c45ebc93312825961156f5d0a685a888f126"
       }
     },
     "ui_and_logic": {
-      "group_hash": "9d77c2e002e5354e1f2f0baef711dba6b72de542fdb35afdc2c04abeb67d1403",
+      "group_hash": "cb47a319536ca8fb7bffa84b7f477c6fc8265bad17040261a103fb7fe948476f",
       "files": {
         "src/admin/Admin.tsx": "a79af355458ab10bcda5ebc0b6cda1921c2895998a3cf5dbb8110fef0414f16c",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
@@ -125,18 +125,18 @@
         "src/ai/debater.ts": "e111a0424519c7c38af7ba6e6b259abc80b2cc67ab970302a4900c4b69381ec5",
         "src/ai/dialogueState.ts": "ae555ce62599ca1518202aa8b832378af38fa50b316c87e3a6405403c65cdf6a",
         "src/ai/llm.ts": "aa5fa1a1ba356a5bbdb24e848450e426851b37933297d8570f87517911a09a93",
-        "src/ai/moderator.ts": "4982564b1e91dd9d1094964ab556177dac0a08e31ba1338d9f02aa3e406766ef",
+        "src/ai/moderator.ts": "58194d6280d9e29c140a3fbedbe3d620ba368d8a92ec434b5a62dd443d21825c",
         "src/firebase.ts": "a7ad7928e3e8e7363d564fd8b8f579cf27a6ebddecf4b0715c765e742caa0ec3",
         "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
-        "src/logic.ts": "6f7b27274ea9ef2c1d236a839a9f4b5f45132631818d939246197fb05f92a9af",
+        "src/logic.ts": "149f9f34f981199132e4cd7361020e6d761bb52dd64deec8431e8b37eaa3e18c",
         "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
-        "src/study/Discussion.tsx": "1bdd51fc468f763fadd2ab005a84d76535b2b8585c341ab1f92a8253bb091806",
+        "src/study/Discussion.tsx": "630d1145702985b0c71954b71f21b997e5e5d49b417fdaffc7308de406e2cd3a",
         "src/study/PilotMenu.tsx": "a19740c29a2498d83f5dba44d4f20ff493d7a9b84322dd867bbdd12201659686",
-        "src/study/Study.tsx": "0c8a91bd09f4be5f16e5b383af151bcc79ef8bbf277b3c937dd7a782dc1b8fa7",
+        "src/study/Study.tsx": "946db9bcdf1599f600480162851c36334c80320bfd364689d02db95a81af43aa",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
         "src/study/data.ts": "4739790c2107b8dfa5bb7a0aca88507312a1d782c4e95bc4959569a32263fcb1",
-        "src/study/screens.tsx": "ba94b423f274c2a78190ca0f50648d1c71b6c20d30262cd9c58f9d76a8a5fcb7",
-        "src/study/ui.tsx": "83d561ab0d99718c50e956bb4233a5b3ac62e084c6f2c2e245b31ab947d6278c",
+        "src/study/screens.tsx": "f70a727403fe2ca5758b4ba032c4301e974e79664f20b00798cbdada97a56bc6",
+        "src/study/ui.tsx": "ccf9b878a67c98da1c7cd2021f1680262d2806843eca28d5a45d52528ed8d80c",
         "src/styles.css": "927ebe5d5dd41c8aa90bb3311c12b8e90dab1da2eae02e3bca50e25cd65fc5ee"
       }
     },
@@ -153,7 +153,7 @@
       }
     }
   },
-  "commit_at_generation": "b524407cddb19e330c54e91c3865b204bf52cf3b",
-  "working_tree_dirty": false,
-  "generated_at": "2026-12-06T06:08:23.282Z"
+  "commit_at_generation": "1a5ae4c128cdeeadac39b97e1b6baae6112fb20b",
+  "working_tree_dirty": true,
+  "generated_at": "2026-12-06T06:16:46.276Z"
 }

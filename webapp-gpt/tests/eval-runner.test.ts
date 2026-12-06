@@ -26,7 +26,7 @@ function mockModel(n: number, body: any) {
   const role = body.messages[0].content.includes('neutral AI moderator') ? 'moderator' : 'debater';
   const koLang = body.messages[0].content.includes('Language to write in: Korean');
   const msg = role === 'moderator'
-    ? (koLang ? '당신은 자신의 입장과 이유를 말했습니다. 다른 토론자는 반대 입장을 말했습니다. 아직 해결되지 않은 쟁점이 남아 있습니다.' : 'You gave your position and reasons. The other debater gave the opposite position. Some points are still open.')
+    ? (koLang ? '당신은 자신의 입장과 이유를 말했습니다. 다른 참가자는 반대 입장을 말했습니다. 아직 해결되지 않은 쟁점이 남아 있습니다.' : 'You gave your position and reasons. The other debater gave the opposite position. Some points are still open.')
     : (koLang ? '저는 다르게 봐요. 그 부분을 확신하는 이유가 무엇인지 말해 줄 수 있나요?' : 'I see it differently. Can you tell me what makes you sure about that part?');
   if (n % 17 === 5) return new Response('not json', { status: 200 }).clone() && new Response(JSON.stringify({ id: 'mock', model: 'gpt-6.2-sol-mock', choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }), { status: 200 });
   return new Response(JSON.stringify({ id: `mock-${n}`, model: 'gpt-6.2-sol-mock', usage: { prompt_tokens: 100, completion_tokens: 40 },

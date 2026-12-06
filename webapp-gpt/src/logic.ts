@@ -85,7 +85,7 @@ export function moderatorMessage(claim: Claim, participant: Side, closing: strin
   return [
     lang === 'ko' ? '두 입장 요약' : 'Summary of both positions',
     lang === 'ko' ? `참가자(나) — ${word(participant)}이라고 답함\n${claim.sides[participant].summary}` : `Participant (you) — answered ${word(participant)}\n${claim.sides[participant].summary}`,
-    lang === 'ko' ? `다른 토론자 — ${word(debater)}이라고 답함\n${claim.sides[debater].summary}` : `Other debater — answered ${word(debater)}\n${claim.sides[debater].summary}`,
+    lang === 'ko' ? `다른 참가자 — ${word(debater)}이라고 답함\n${claim.sides[debater].summary}` : `Other debater — answered ${word(debater)}\n${claim.sides[debater].summary}`,
     closing,
   ].join('\n\n');
 }

@@ -118,5 +118,5 @@ export function Pill({ kind }: { kind: 'private' | 'public' }) {
   const { L } = useLang();
   return kind === 'private'
     ? <span className="visibility private">🔒 {L('Private: only the research team sees this', '비공개: 연구팀만 볼 수 있어요')}</span>
-    : <span className="visibility public">👥 {L('Public: shared with the other debater', '공개: 다른 토론자에게 공개돼요')}</span>;
+    : <span className="visibility public">👥 {L('Public: shared with the other debater', '공개: 다른 참가자에게 공개돼요')}</span>;
 }

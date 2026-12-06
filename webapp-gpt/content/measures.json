@@ -6,8 +6,8 @@
     { "id": "trust3", "text": "The response from the AI moderator seemed credible.", "textKo": "AI 중재자의 의견은 신뢰할 만한 것 같았다." }
   ],
   "communication": [
-    { "id": "comm1", "text": "The overall quality of communication with the other debater was good.", "textKo": "다른 토론자와의 전반적인 의사소통의 질이 좋았다." },
-    { "id": "comm2", "text": "The other debater provided many useful ideas about the topic.", "textKo": "다른 토론자는 주제에 대해 유용한 생각을 많이 제시했다." },
-    { "id": "comm3", "text": "The other debater’s messages were easy to understand.", "textKo": "다른 토론자의 메시지는 이해하기 쉬웠다." }
+    { "id": "comm1", "text": "The overall quality of communication with the other debater was good.", "textKo": "다른 참가자와의 전반적인 의사소통의 질이 좋았다." },
+    { "id": "comm2", "text": "The other debater provided many useful ideas about the topic.", "textKo": "다른 참가자는 주제에 대해 유용한 생각을 많이 제시했다." },
+    { "id": "comm3", "text": "The other debater’s messages were easy to understand.", "textKo": "다른 참가자의 메시지는 이해하기 쉬웠다." }
   ]
 }

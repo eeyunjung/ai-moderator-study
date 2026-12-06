@@ -56,7 +56,7 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
     const out: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
       resetForTests();
-      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('참가자(나): 같은 곳에 두 번 치지 않는다고 했어요.\n다른 토론자: 높은 물체에 반복해서 친다고 했어요.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.', ...KO_X })));
+      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('참가자(나): 같은 곳에 두 번 치지 않는다고 했어요.\n다른 참가자: 높은 물체에 반복해서 친다고 했어요.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.', ...KO_X })));
       install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);

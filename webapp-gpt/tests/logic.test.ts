@@ -143,7 +143,7 @@ describe('한국어 중재자 개입문', () => {
     const m = moderatorMessage(claim, 'true', '끝', 'ko');
     expect(m).toContain('두 입장 요약');
     expect(m).toContain('참가자(나) — 참이라고 답함\ns');
-    expect(m).toContain('다른 토론자 — 거짓이라고 답함\nz');
+    expect(m).toContain('다른 참가자 — 거짓이라고 답함\nz');
   });
 });
 

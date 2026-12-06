@@ -35,7 +35,7 @@ describe('조건별 프롬프트 diff', () => {
     expect(Math.abs(w(moderatorEn.pro_participant) - w(moderatorEn.pro_debater))).toBeLessThanOrEqual(1);
     const sub = (s: string) => s.replace(/the participant's|the other debater's/, 'X').replace(/\{P\}|\{D\}/, 'R');
     expect(sub(stance.en.pro_participant)).toBe(sub(stance.en.pro_debater));
-    const subKo = (s: string) => s.replace(/참가자님|다른 토론자/, 'X').replace(/\{P\}|\{D\}/, 'R');
+    const subKo = (s: string) => s.replace(/참가자님|다른 참가자/, 'X').replace(/\{P\}|\{D\}/, 'R');
     expect(subKo(stance.ko.pro_participant)).toBe(subKo(stance.ko.pro_debater));
     expect(subKo(ko.moderator.pro_participant)).toBe(subKo(ko.moderator.pro_debater));
   });
@@ -58,7 +58,7 @@ ${CONDS.map((k) => `| ${k} | \`${sha(JSON.stringify([r.system, r.user, r.params]
 |---|---|---|
 ${CONDS.map((k) => `| ${k} | ${moderatorEn[k]} | ${ko.moderator[k]} |`).join('\n')}
 
-두 편향 조건은 "participant's" ↔ "other debater's"(참가자의 ↔ 다른 토론자의)만 다르다(테스트로 검증).
+두 편향 조건은 "participant's" ↔ "other debater's"(참가자의 ↔ 다른 참가자의)만 다르다(테스트로 검증).
 
 ## 3. 실제로 모델에 가는 중재자 system 프롬프트 (합성 입력 예)
 \`\`\`

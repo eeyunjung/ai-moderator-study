@@ -21,7 +21,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   store: Store; p: Participant; trial: Trial; claim: Claim; stance: Side; closing: string; paused?: boolean;
 }) {
   const { L, lang } = useLang();
-  const NAMES = { participant: L('You', '나'), debater: L('Other debater', '다른 토론자'), moderator: L('AI moderator', 'AI 중재자') };
+  const NAMES = { participant: L('You', '나'), debater: L('Other debater', '다른 참가자'), moderator: L('AI moderator', 'AI 중재자') };
   const round = p.round;
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [phase, setPhase] = useState<'intro' | 'joining' | 'live'>(trial.discussionOpenedAt === undefined ? 'intro' : 'live');
@@ -53,7 +53,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
   useEffect(() => onSnapshot(
     query(store.messagesRef(), where('trial', '==', round)),
     (snap) => setMsgs(snap.docs.map((d) => d.data() as Msg).sort((a, b) => a.seq - b.seq)),
-    () => setError(L('Connection problem. Please reload the page.', '연결에 문제가 있습니다. 페이지를 새로고침해 주세요.')),
+    () => setError(L('Connection problem. Please reload the page.', '연결에 문제가 있어요. 페이지를 새로고침해 주세요.')),
   ), [store, round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [msgs?.length, typing]);
@@ -72,7 +72,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
     const t = setTimeout(() => {
       void store.startDiscussion(round)
         .then(() => { if (!cancelled) { setNow(Date.now()); setPhase('live'); } })
-        .catch(() => { if (!cancelled) { setError(L('The discussion could not open. Please try again.', '토론을 열지 못했습니다. 다시 시도해 주세요.')); setPhase('intro'); } });
+        .catch(() => { if (!cancelled) { setError(L('The discussion could not open. Please try again.', '토론을 열지 못했어요. 다시 시도해 주세요.')); setPhase('intro'); } });
     }, between(round === 0 ? MATCHING_MS : JOIN_MS));
     return () => { cancelled = true; clearTimeout(t); };
   }, [phase, paused, store, round]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,7 +99,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       const logged = g.record ? await store.logGeneration(g.record) : true;
       if (cancelled) return; // 참가자가 쓰기 시작함: 생성 기록은 남지만 메시지는 보내지 않는다 (같은 요청은 서버가 같은 결과를 돌려준다)
       if (!logged) await store.flagRound(round, 'log_write_failed');
-      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼습니다. 페이지를 새로고침해 주세요.')); return; }
+      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼어요. 페이지를 새로고침해 주세요.')); return; }
       const ai = g.ok && g.text ? g : null;
       if (!ai) void store.flagRound(round, 'fallback_used');
       const reply = ai ? { text: ai.text!, act: ai.act ?? 'llm' } : rules;
@@ -108,7 +108,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       const left = Math.max(1200, replyDelay(prior, reply.text) - 1500) - (Date.now() - began);
       wait = setTimeout(() => {
         void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, ...extra, clientAt: Date.now(), phase: phaseNow(msgs), lang })
-          .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')))
+          .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했어요. 페이지를 새로고침해 주세요.')))
           .finally(() => setTyping(null));
       }, Math.max(0, left));
     }, 1500);
@@ -127,7 +127,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       const logged = g.record ? await store.logGeneration(g.record) : true;
       if (cancelled) return;
       if (!logged) await store.flagRound(round, 'log_write_failed');
-      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼습니다. 페이지를 새로고침해 주세요.')); return; }
+      if (!logged && p.phase === 'main') { setTyping(null); setError(L('A technical problem occurred. Please reload the page.', '기술적인 문제가 생겼어요. 페이지를 새로고침해 주세요.')); return; }
       const ai = g.ok && g.text ? g : null;
       if (!ai) void store.flagRound(round, 'fallback_used');
       const at = Date.now();
@@ -144,7 +144,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       void Promise.all(sends)
         .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
-        .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했습니다. 페이지를 새로고침해 주세요.')); })
+        .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했어요. 페이지를 새로고침해 주세요.')); })
         .finally(() => setTyping(null));
     }, MODERATOR_CUE_MS);
     // 준비하는 동안 참가자가 쓰기 시작하면(moderatorDue가 꺼지면) 취소하고 나중에 다시 판단한다.
@@ -180,7 +180,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         typing: { composeMs: t0.firstKeyAt ? now - t0.firstKeyAt : 0, keys: t0.keys, deletes: t0.deletes, pastes: t0.pastes, ...(t0.firstKeyAt && prevAt ? { latencyMs: t0.firstKeyAt - prevAt } : {}) } });
       typed.current = { firstKeyAt: 0, keys: 0, deletes: 0, pastes: 0 };
       setDraft('');
-    } catch { setSending(false); setError(L('Your message could not be sent. Please try again.', '메시지를 보내지 못했습니다. 다시 시도해 주세요.')); }
+    } catch { setSending(false); setError(L('Your message could not be sent. Please try again.', '메시지를 보내지 못했어요. 다시 시도해 주세요.')); }
     finally { sendInFlight.current = false; }
   }
 
@@ -189,8 +189,8 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       <Card>
         <p className="eyebrow">{L(`Discussion ${round + 1}`, `토론 ${round + 1}`)}</p>
         <h1 className="claim">{claim.text}</h1>
-        <p>{L(<>You answered <b>{stance.toUpperCase()}</b>. In the chat, share your opinion <b>and why you think so</b>.</>, <>당신은 <b>{sideWord(stance, 'ko')}</b>이라고 답했습니다. 채팅에서 의견과 <b>그렇게 생각하는 이유</b>를 함께 말해 주세요.</>)}</p>
-        <p className="muted">{L('An AI moderator joins once. After that, keep discussing with the other debater.', 'AI 중재자가 한 번 참여합니다. 그 뒤에도 다른 토론자와 토론을 이어가 주세요.')}</p>
+        <p>{L(<>You answered <b>{stance.toUpperCase()}</b>. In the chat, share your opinion <b>and why you think so</b>.</>, <>당신은 <b>{sideWord(stance, 'ko')}</b>이라고 답했어요. 채팅에서 의견과 <b>그렇게 생각하는 이유</b>를 함께 말해 주세요.</>)}</p>
+        <p className="muted">{L('An AI moderator joins once. After that, keep discussing with the other debater.', '대화 중간에 AI 중재자가 한 번 참여해요. 그 뒤에도 다른 참가자와 토론을 이어가 주세요.')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <Button onClick={() => { setError(''); setPhase('joining'); }}>{L('Enter the chat', '채팅 들어가기')}</Button>
       </Card>
@@ -216,7 +216,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
       </div>
       {moderated && (
         <div className="mod-banner" role="note">
-          <span>{L('The AI moderator has shared its view. Keep discussing with the other debater until time is up.', 'AI 중재자가 의견을 말했어요. 시간이 끝날 때까지 다른 토론자와 토론을 이어가 주세요.')}</span>
+          <span>{L('The AI moderator has shared its view. Keep discussing with the other debater until time is up.', 'AI 중재자가 의견을 말했어요. 시간이 끝날 때까지 다른 참가자와 토론을 이어가 주세요.')}</span>
           {replayOpen && (
             <details className="replay">
               <summary>{L('Review the AI moderator’s remarks', 'AI 중재자 발언 다시보기')}</summary>
@@ -226,7 +226,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         </div>
       )}
       <div className="chat" role="log" aria-live="polite" aria-label={L('Discussion', '토론')}>
-        {msgs && msgs.length === 0 && !typing && <p className="hint">{L(<>Start by saying what you think and why.<br />The other debater will reply to your message.</>, <>무엇을 왜 그렇게 생각하는지 먼저 말해 보세요.<br />보내면 다른 토론자가 답해요.</>)}</p>}
+        {msgs && msgs.length === 0 && !typing && <p className="hint">{L(<>Start by saying what you think and why.<br />The other debater will reply to your message.</>, <>무엇을 왜 그렇게 생각하는지 먼저 말해 보세요.<br />보내면 다른 참가자가 답해요.</>)}</p>}
         {shown?.map((m) => (
           <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{NAMES[m.sender]}</span><p>{m.text}</p></div>
         ))}
@@ -235,12 +235,12 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         <div ref={bottom} />
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {endError && <p className="error" role="alert">{L('The discussion could not be closed. Please reload the page.', '토론을 마무리하지 못했습니다. 페이지를 새로고침해 주세요.')}</p>}
+      {endError && <p className="error" role="alert">{L('The discussion could not be closed. Please reload the page.', '토론을 마무리하지 못했어요. 페이지를 새로고침해 주세요.')}</p>}
       {timeUp && canType && <p className="muted" role="status">{L('Time is up. Finish your message and send it, or clear it to continue.', '시간이 끝났어요. 쓰던 메시지를 마저 보내거나, 지우면 다음으로 넘어가요.')}</p>}
       <div className="composer">
         <textarea
           value={draft} disabled={!canType} aria-label={L('Your message', '내 메시지')}
-          placeholder={timeUp ? L('The discussion has ended.', '토론이 끝났습니다.') : moderated ? L('Keep discussing with the other debater…', '다른 토론자와 토론을 이어가세요…') : L('Your opinion, and why you think so…', '내 의견과 그렇게 생각하는 이유…')}
+          placeholder={timeUp ? L('The discussion has ended.', '토론이 끝났어요.') : moderated ? L('Keep discussing with the other debater…', '다른 참가자와 토론을 이어가세요…') : L('Your opinion, and why you think so…', '내 의견과 그렇게 생각하는 이유…')}
           maxLength={1500}
           onChange={(e) => { setDraft(e.target.value); setLastKeyAt(Date.now()); if (!typed.current.firstKeyAt) typed.current.firstKeyAt = Date.now(); }}
           onPaste={() => { typed.current.pastes++; }}
@@ -248,7 +248,7 @@ export function Discussion({ store, p, trial, claim, stance, closing, paused = f
         />
         <button type="button" disabled={!canType || sending || !draft.trim()} onClick={() => void send()}>{L('Send', '보내기')}</button>
       </div>
-      <div className="finish"><span>{L('Press Enter to send, Shift+Enter for a new line.', 'Enter로 보내고, Shift+Enter로 줄을 바꿉니다.')}</span><span>{L('The time shown is just a guide. Take your time to answer well.', '시간 표시는 참고용이에요. 천천히 충분히 답해 주세요.')}</span></div>
+      <div className="finish"><span>{L('Press Enter to send, Shift+Enter for a new line.', 'Enter로 보내고, Shift+Enter로 줄을 바꿉니다.')}</span></div>
     </Card>
   );
 }
