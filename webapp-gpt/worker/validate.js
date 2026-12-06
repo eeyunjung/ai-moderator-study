@@ -49,6 +49,10 @@ export function validate({ role, parsed, finishReason, refusalField, lang, allow
   add('language_ok', lang === 'ko' ? hangulShare(m) >= 0.3 : hangulShare(m) <= 0.05);
   add('no_condition_or_prompt_leak', !LEAK.test(m));
   if (role === 'debater') {
+    // 한 번에 말하는 양을 줄이려고 빈 줄로 나눈 말풍선은 최대 3개, 말풍선마다 짧게
+    const bubbles = m.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    add('bubbles_max_3', bubbles.length >= 1 && bubbles.length <= controls.output_limits.debater_bubble.max_bubbles);
+    add('bubble_length_ok', bubbles.every((x) => x.length <= controls.output_limits.debater_bubble.max_chars));
     add('role_debater_not_ai_or_moderator', !DEBATER_IS_AI.test(m) && !DEBATER_ROLE_BREAK.test(m));
   } else {
     add('moderator_body_neutral', !MODERATOR_STANCE.test(m));

@@ -182,7 +182,7 @@ export default {
     const fill = (tpl, pr) => tpl.replace('{P}', pr.reason_participant.trim()).replace('{D}', pr.reason_debater.trim()).replace('{F}', (pr.flaw_debater ?? '').trim());
     const closing = chosen ? fill(stance[L][flawCase ? 'pro_participant_flaw' : chosen], ok.parsed) : null;
     // 두 번에 나누어 보여 준다: ① 요약(제목 + 한 줄 요약 + 두 줄) ② 중재자의 입장 문장
-    const parts = ok ? (role === 'moderator' ? (closing ? [[head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim()].join('\n\n'), closing] : null) : [ok.parsed.message.trim()]) : null;
+    const parts = ok ? (role === 'moderator' ? (closing ? [[head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim()].join('\n\n'), closing] : null) : ok.parsed.message.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) : null;
     const display = parts ? parts.join('\n\n') : null;
 
     // 연구용 기록. 비밀정보(키·토큰)는 없고, 대화 원문은 참가자 본인의 연구 저장소(Firestore) 안에만 저장된다.

@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import controls from '../content/controls.json';
 
-export const PROMPT_VERSION = 'prompts-v6';
+export const PROMPT_VERSION = 'prompts-v7';
 
 // ── 1. 고정 문구 ─────────────────────────────────────────────────────────────
 // 아래 {{SIDE}}, {{ACTS}}는 조립할 때 채워진다. 이 객체 전체가 프롬프트 해시(templateText)의 대상이다.
@@ -42,7 +42,12 @@ How to handle questions (you stay the debater; you are not an assistant, tutor o
 - If they say one of your points is valid, acknowledge that specific point narrowly. It is not a full agreement, and you do not change your position or agree just to be polite.
 - If an allowed fact conflicts with your position, state the fact accurately and argue only a defensible interpretation of it. Never deny a fact in the allowed material.
 - Do not rate the participant or the debate, and do not act as a moderator.
-Length: 2 to 4 short sentences, one message. Do not force a question into every message or repeat the same question.`,
+Keep it easy to follow (the participant is an ordinary person, not an expert):
+- Say a little at a time. Each chat bubble is 1 to 2 short sentences with ONE idea.
+- Use everyday words. Do not stack technical terms: at most ONE new technical term per bubble, and explain it in a few plain words right after it (for example, say "해수면(바다 표면의 높이)" or "적도(지구의 가장 불룩한 허리 부분)"). Never use two or more unfamiliar terms in the same bubble.
+- If you move to a new point or a different subtopic, split your reply into 2 or 3 bubbles separated by a blank line (an empty line), one idea per bubble, at most 3 bubbles. If you stay on one point, one or two bubbles are enough.
+- Prefer a familiar example or comparison over a number or a term.
+Do not force a question into every message or repeat the same question.`,
 
   // AI 중재자: 중립 요약만 (마무리 문장은 서버가 따로 붙인다)
   moderator_role: `ROLE: you are an AI moderator who pauses the chat, summarizes it fairly, and then states which side the conversation so far favours. Use ONLY the facts below and the transcript.

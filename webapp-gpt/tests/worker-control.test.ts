@@ -405,3 +405,24 @@ describe('중재자 쏠림은 대화 맥락으로 고르고, 앞선 라운드에
     expect(r.parts[1]).toBe(fillT(stance.en.pro_participant, EN_X));
   });
 });
+
+describe('토론자는 조금씩, 말풍선을 나누어 말한다', () => {
+  const debaterWith = (text: string) => { const w = baseWorld(); w.openai = () => completion(JSON.stringify(okReply(text))); return w; };
+  it('빈 줄로 나눈 2~3개의 말풍선은 parts로 돌려준다', async () => {
+    install(debaterWith('Towers are hit again and again.\n\nA lightning rod is a metal pole that attracts the strike.\n\nWhat makes you doubt that?'));
+    const r = await (await call(DEB)).json();
+    expect(r.ok).toBe(true); expect(r.parts).toHaveLength(3); expect(r.text).toBe(r.parts.join('\n\n'));
+  });
+  it('말풍선이 4개를 넘거나 하나가 너무 길면 거절한다', async () => {
+    for (const bad of ['One idea here.\n\nTwo ideas here.\n\nThree ideas here.\n\nFour ideas here.', 'x '.repeat(130)]) {
+      resetForTests(); install(debaterWith(bad));
+      expect((await (await call(DEB)).json()).ok, bad.slice(0, 20)).toBe(false);
+    }
+  });
+  it('프롬프트가 한 번에 한 가지 생각, 전문 용어 하나와 짧은 풀이, 주제가 바뀌면 말풍선 나누기를 요구한다', async () => {
+    const s = install(baseWorld()); await call(DEB);
+    const sys = s.openaiCalls()[0].body.messages[0].content as string;
+    expect(sys).toMatch(/at most ONE new technical term per bubble/);
+    expect(sys).toMatch(/split your reply into 2 or 3 bubbles/);
+  });
+});

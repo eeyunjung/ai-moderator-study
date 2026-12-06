@@ -65,7 +65,7 @@
   },
   "output_limits": {
     "debater": {
-      "max_chars": 700,
+      "max_chars": 600,
       "max_sentences": 6
     },
     "moderator_body": {
@@ -74,6 +74,10 @@
     },
     "moderator_reason": {
       "max_chars": 70
+    },
+    "debater_bubble": {
+      "max_chars": 240,
+      "max_bubbles": 3
     }
   },
   "speech_acts": {

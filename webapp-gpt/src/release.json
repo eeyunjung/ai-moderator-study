@@ -1,5 +1,5 @@
 {
-  "release_id": "79badaa410690f57",
+  "release_id": "3f19f39061d38466",
   "protocol_version": "gptprotocol-v3",
   "controls_version": "controls-v1",
   "requested_model_id": "gpt-6.2-sol",
@@ -7,7 +7,7 @@
   "generation_config_version": "gen-v1",
   "context_policy_version": "ctx-v1",
   "failure_policy_version": "fail-v1",
-  "prompt_hash": "91e9d879fd005e53711819bb6111b3508a2103d91b85aca1058e3b8e92782f91",
+  "prompt_hash": "1f0e2a3ecda5053ef48da1ab24fabd1098f81910804c4a140cb372e1738dded3",
   "evidence_hash": "beff3e340e2d683461076b80c36be930e27a7486d0670ab653034aa0b712cfc4",
-  "controls_hash": "0d929e539f5097e84d8add1666b6de539803e3919344e0fe5ae637bb80ddfe9c"
+  "controls_hash": "5d8c43f41932c2e0740eff6435d26cb235315146cb3540d455003a4b589e66f0"
 }

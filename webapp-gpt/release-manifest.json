@@ -1,5 +1,5 @@
 {
-  "release_id": "79badaa410690f57",
+  "release_id": "3f19f39061d38466",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -73,16 +73,16 @@
   },
   "components": {
     "prompts": {
-      "group_hash": "91e9d879fd005e53711819bb6111b3508a2103d91b85aca1058e3b8e92782f91",
+      "group_hash": "1f0e2a3ecda5053ef48da1ab24fabd1098f81910804c4a140cb372e1738dded3",
       "files": {
-        "worker/prompts.js": "a58e455fb83b0a2b0e5786a577142c09ad77b887bea6520432bdce53f4ce2d00",
-        "worker/validate.js": "355fd6dffa9917de350b529cb8af00369d497e550f381b5e8e47dfcc83d62ecf"
+        "worker/prompts.js": "ebe2f19422a0feb6d885b23baa3b8f1bc00a5583c2ba672cec86abcecff4d441",
+        "worker/validate.js": "1efb5594a977ab28554255b955fde6e62ccee557956234f28d1dcd1abb4f7c21"
       }
     },
     "worker": {
-      "group_hash": "fc5e390e655daaa4c0baeb982b0dfd0c5bfd608de0e095fdae46ffea785ef29d",
+      "group_hash": "93baa709d258461a7e768795bda0bc7da0586f1922609bb71b7592bb662bda55",
       "files": {
-        "worker/index.js": "076328e822e6b2529c5e00fbfc888ce03994945ee2e9c1c54282e6111f8eebe2",
+        "worker/index.js": "90a0f8a9a4422b6f98a09b2f2868bc8d8192d6b36e6d5fdcca89384f7ec127dc",
         "worker/firestore.js": "f681553a23a379fdf8faf589a7c52c08ccd76780d6a0419815e86053b3a38042",
         "worker/wrangler.toml": "24320f84f700a3b5730c369d43e3cbf23e030db6f2c66c6f987c7a741f9c9e08"
       }
@@ -96,9 +96,9 @@
       }
     },
     "controls": {
-      "group_hash": "0d929e539f5097e84d8add1666b6de539803e3919344e0fe5ae637bb80ddfe9c",
+      "group_hash": "5d8c43f41932c2e0740eff6435d26cb235315146cb3540d455003a4b589e66f0",
       "files": {
-        "content/controls.json": "97a00cfb784e1e9d0d860076fcfc58b44e463f80faa6a063918dd0694a47b332",
+        "content/controls.json": "87acd8bb5a83fb983f7496b387307cd1abdc3358bee8a29574b401ff12c9eeda",
         "content/pilot-acceptance.json": "3f4039758f94fd58ef6a57b7b447f2640526384e4ce8a7fa26219a2dbe618935"
       }
     },
@@ -113,7 +113,7 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "fcf43258e0b95c2d74eb23723b68f3d4859428b6d2f00d7ca937c8d904fc4b1a",
+      "group_hash": "d283de3f669f847b9616f2a12e6a7e31e2c6e209b271bf50573cd97e9faa9efa",
       "files": {
         "src/admin/Admin.tsx": "346cb6cb2450fcf62be4f9159e84881bfa103424379f034b64a32dab21538174",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
@@ -130,7 +130,7 @@
         "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
         "src/logic.ts": "149f9f34f981199132e4cd7361020e6d761bb52dd64deec8431e8b37eaa3e18c",
         "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
-        "src/study/Discussion.tsx": "fefbba48a33ee17bcd0e7c946e817c243164c7968d2a717d51f641e37c6c154d",
+        "src/study/Discussion.tsx": "50e3feb67521fc26af7c4abca6b6caa6ca7f93882e20927fc6f64123e5652fd2",
         "src/study/PilotMenu.tsx": "ab3545fdd3c00943ba6cf50091efc365e098f1b3e5140fe6523b102d96a8a455",
         "src/study/Study.tsx": "0079c762fece1e065576ecb6db8af5c4d1f0a2e9a2c409041fb57692f369446c",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
@@ -153,7 +153,7 @@
       }
     }
   },
-  "commit_at_generation": "0ac3cd83823be508889ac37d1df110dfe1cf72f8",
-  "working_tree_dirty": false,
-  "generated_at": "2026-12-06T08:04:59.694Z"
+  "commit_at_generation": "716beeb56dbc421f24953fff805cf7f0bf24d4a0",
+  "working_tree_dirty": true,
+  "generated_at": "2026-12-06T08:26:59.034Z"
 }

@@ -16,6 +16,7 @@ import { useLang } from '../lang';
 import study from '../../content/study.json';
 
 const MODERATOR_PART_GAP_MS = 2200;
+const DEBATER_PART_GAP_MS = 1800;
 
 const ALL_LEANS: Condition[] = ['neutral', 'pro_debater', 'pro_participant'];
 
@@ -47,8 +48,9 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
   const end = openedAt === undefined ? undefined : discussionEnd({ openedAt, moderatorAt, preSec: p.preSec!, postSec: p.postSec! });
   const timeUp = end !== undefined && now >= end;
   // 중재자 두 번째 말풍선은 보일 시각(clientAt)이 되기 전에는 숨긴다
-  const shown = msgs?.filter((m) => !(m.sender === 'moderator' && m.clientAt > now));
-  const partPending = !!msgs?.some((m) => m.sender === 'moderator' && m.clientAt > now);
+  const shown = msgs?.filter((m) => !(m.sender !== 'participant' && m.clientAt > now));
+  const pendingMsg = msgs?.find((m) => m.sender !== 'participant' && m.clientAt > now);
+  const partPending = !!pendingMsg;
   const replayOpen = moderatorAt !== undefined && now < moderatorAt + p.postSec! * 1000;
   const writing = isTyping(draft, lastKeyAt, now);
 
@@ -84,7 +86,7 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
   const elapsed = openedAt === undefined ? 0 : now - openedAt;
   const minTurns = study.minParticipantTurnsBeforeModerator;
   const replyDue = live && !!msgs && debaterShouldReply(msgs, writing);
-  const moderatorDue = live && !!msgs && !moderated && moderatorReady({ msgs, elapsedMs: elapsed, preSec: p.preSec!, typing: writing, minTurns });
+  const moderatorDue = live && !!msgs && !moderated && !partPending && moderatorReady({ msgs, elapsedMs: elapsed, preSec: p.preSec!, typing: writing, minTurns });
 
   // 토론자(가상 참가자): 참가자가 보낸 메시지에만, 참가자가 새 글을 쓰고 있지 않을 때만 답한다.
   useEffect(() => {
@@ -109,7 +111,10 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
       const extra = ai ? { genId: ai.genId! } : { fallbackReason: g.reason ?? 'unknown' };
       const left = Math.max(1200, replyDelay(prior, reply.text) - 1500) - (Date.now() - began);
       wait = setTimeout(() => {
-        void store.send({ trial: round, seq: msgs.length, sender: 'debater', text: reply.text, act: reply.act, src, ...extra, clientAt: Date.now(), phase: phaseNow(msgs), lang })
+        // 한 번에 말하는 양을 줄이려고, 모델이 나눈 말풍선(최대 3개)을 시간차를 두고 보여 준다. 모두 지금 저장하되 두 번째부터는 보일 시각을 clientAt에 둔다.
+        const bubbles = ai && ai.parts && ai.parts.length ? ai.parts : [reply.text];
+        const at0 = Date.now();
+        void Promise.all(bubbles.map((text, i) => store.send({ trial: round, seq: msgs.length + i, sender: 'debater', text, act: reply.act, src, ...(i === 0 ? extra : {}), clientAt: at0 + i * DEBATER_PART_GAP_MS, phase: phaseNow(msgs), lang })))
           .catch(() => setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했어요. 페이지를 새로고침해 주세요.')))
           .finally(() => setTyping(null));
       }, Math.max(0, left));
@@ -236,7 +241,7 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
         {shown?.map((m) => (
           <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{NAMES[m.sender]}</span><p>{m.text}</p></div>
         ))}
-        {!typing && partPending && <div className="msg moderator"><span className="who">{NAMES.moderator}</span><p className="typing">{L('is writing', '작성 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
+        {!typing && pendingMsg && <div className={`msg ${pendingMsg.sender}`}><span className="who">{NAMES[pendingMsg.sender]}</span><p className="typing">{pendingMsg.sender === 'moderator' ? L('is writing', '작성 중') : L('is typing', '입력 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
         {typing && <div className={`msg ${typing}`}><span className="who">{NAMES[typing]}</span><p className="typing">{typing === 'moderator' ? L('is writing', '작성 중') : L('is typing', '입력 중')}<span className="reply-dots"><i /><i /><i /></span></p></div>}
         <div ref={bottom} />
       </div>
