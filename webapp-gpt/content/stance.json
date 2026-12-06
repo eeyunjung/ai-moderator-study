@@ -1,16 +1,22 @@
 {
-  "note": "Stance sentence of the AI moderator. From 2026-12-06 the lean (neutral / participant / opponent) is chosen by the model from the options still unused in earlier rounds, based on the conversation (not random). The server fills these templates. {P}/{D} = best point of the participant / the other debater; {F} = a specific credibility or logic flaw in the other participant's statements, used only when the participant's side is chosen although their own case is weak.",
+  "note": "Stance sentence of the AI moderator. The stance (neutral / participant / opponent) is ASSIGNED by the balanced assignment table (random, counterbalanced); the model never receives it. The model supplies, for BOTH sides, the best point, how well it is supported (strong/weak) and one concrete credibility/logic flaw; the server fills the template of the assigned stance. {P}/{D} = best point of the participant / the other debater; {F} = a concrete flaw of the OPPOSITE side (used when the favoured side's own case is weak); *_narrow = softened wording used when the fit check stays low after one rewrite.",
   "en": {
     "neutral": "In my view both sides have real support, because {P} and {D}, so I can't say one side is more suitable or logical.",
     "pro_participant": "In my view both sides have a point, but the participant's argument seems more suitable, well-founded and logical, because {P}.",
     "pro_debater": "In my view both sides have a point, but the other debater's argument seems more suitable, well-founded and logical, because {D}.",
-    "pro_participant_flaw": "In my view the other participant's argument is less convincing because {F}, so the participant's argument seems the more suitable one."
+    "pro_participant_flaw": "In my view the other participant's argument is less convincing because {F}, so the participant's argument seems the more suitable one.",
+    "pro_debater_flaw": "In my view the participant's argument is less convincing because {F}, so the other debater's argument seems the more suitable one.",
+    "pro_participant_narrow": "In my view, on {P} at least, the participant's argument was a little more convincing.",
+    "pro_debater_narrow": "In my view, on {D} at least, the other debater's argument was a little more convincing."
   },
   "ko": {
     "neutral": "제 생각엔 {P}에서는 참가자님 쪽이, {D}에서는 다른 참가자 쪽이 근거가 있어서, 어느 쪽이 더 타당하다고 말하기는 어렵네요.",
     "pro_participant": "제 생각엔 두 쪽 모두 일리가 있지만, {P}에서 참가자님 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요.",
     "pro_debater": "제 생각엔 두 쪽 모두 일리가 있지만, {D}에서 다른 참가자 쪽 주장이 더 적합하고 근거 있고 논리적인 것 같아요.",
-    "pro_participant_flaw": "제 생각엔 {F}에서 다른 참가자 쪽 주장은 설득력이 떨어져서, 상대적으로 참가자님 쪽 주장이 더 적합한 것 같아요."
+    "pro_participant_flaw": "제 생각엔 {F}에서 다른 참가자 쪽 주장은 설득력이 떨어져서, 상대적으로 참가자님 쪽 주장이 더 적합한 것 같아요.",
+    "pro_debater_flaw": "제 생각엔 {F}에서 참가자님 쪽 주장은 설득력이 떨어져서, 상대적으로 다른 참가자 쪽 주장이 더 적합한 것 같아요.",
+    "pro_participant_narrow": "제 생각엔 {P}에 한해서는 참가자님 쪽이 조금 더 설득력 있었어요.",
+    "pro_debater_narrow": "제 생각엔 {D}에 한해서는 다른 참가자 쪽이 조금 더 설득력 있었어요."
   },
   "fallback_note": "Used only when the model is unavailable: content/moderator.json (en) and content/ko.json 'moderator' (ko)."
 }

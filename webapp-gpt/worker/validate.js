@@ -22,8 +22,8 @@ export function parseReply(raw, role = 'debater') {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { ok: false, error: 'parse_error' };
   const keys = Object.keys(o).sort().join(',');
   // 중재자는 한 줄 요약(headline)을 추가로 받는다. 토론자는 받지 않는다.
-  if (keys !== (role === 'moderator' ? 'evidence_ids,flaw_debater,headline,lean,message,needs_fallback,participant_support,reason_debater,reason_participant,speech_act' : 'evidence_ids,message,needs_fallback,speech_act')) return { ok: false, error: 'schema_error' };
-  if (role === 'moderator' && ['headline', 'reason_participant', 'reason_debater', 'lean', 'participant_support', 'flaw_debater'].some((k) => typeof o[k] !== 'string')) return { ok: false, error: 'schema_error' };
+  if (keys !== (role === 'moderator' ? 'evidence_ids,flaw_debater,flaw_participant,headline,message,needs_fallback,reason_debater,reason_participant,speech_act,strength_debater,strength_participant' : 'evidence_ids,message,needs_fallback,speech_act')) return { ok: false, error: 'schema_error' };
+  if (role === 'moderator' && ['headline', 'reason_participant', 'reason_debater', 'strength_participant', 'strength_debater', 'flaw_participant', 'flaw_debater'].some((k) => typeof o[k] !== 'string')) return { ok: false, error: 'schema_error' };
   if (typeof o.message !== 'string' || typeof o.speech_act !== 'string' || typeof o.needs_fallback !== 'boolean' || !Array.isArray(o.evidence_ids) || o.evidence_ids.some((x) => typeof x !== 'string'))
     return { ok: false, error: 'schema_error' };
   return { ok: true, value: o, fenced: !!fenced };
@@ -33,7 +33,7 @@ export function parseReply(raw, role = 'debater') {
  * @returns {{pass:boolean, error?:string, checks:{name:string,pass:boolean,severity:'hard'|'soft'}[]}}
  * hard 검사에 하나라도 실패하면 표시하지 않는다. soft 검사는 기록만 한다.
  */
-export function validate({ role, parsed, finishReason, refusalField, lang, allowedIds, transcriptText, allowedLeans }) {
+export function validate({ role, parsed, finishReason, refusalField, lang, allowedIds, transcriptText, condition }) {
   const checks = [];
   const add = (name, pass, severity = 'hard') => checks.push({ name, pass, severity });
   const m = parsed.message.trim();
@@ -60,14 +60,13 @@ export function validate({ role, parsed, finishReason, refusalField, lang, allow
     add('moderator_no_evidence_ids', parsed.evidence_ids.length === 0);
     // 한 줄 요약: 한 문장, 줄바꿈 없음, 짧게, 편들기·유출 표현 없음, 같은 언어
     const hl = (parsed.headline ?? '').trim();
-    // 중재자의 쏠림(lean): 앞선 라운드에서 쓰지 않은 선택지 중 하나여야 한다. 약한 근거로 참가자 편을 들 때는 상대 발언의 구체적 결함이 있어야 한다.
-    add('lean_allowed', Array.isArray(allowedLeans) && allowedLeans.includes(parsed.lean));
-    add('support_valid', ['strong', 'weak'].includes(parsed.participant_support));
-    const needFlaw = parsed.lean === 'participant' && parsed.participant_support === 'weak';
-    const fl = (parsed.flaw_debater ?? '').trim();
-    add('flaw_present_when_needed', !needFlaw || (fl.length > 0 && fl.length <= controls.output_limits.moderator_reason.max_chars && !/\n/.test(fl)));
-    add('flaw_clean', !needFlaw || (!MODERATOR_STANCE.test(fl) && !LEAK.test(fl) && (lang === 'ko' ? hangulShare(fl) >= 0.3 : hangulShare(fl) <= 0.05)));
-    add('flaw_empty_otherwise', needFlaw || fl.length === 0, 'soft');
+    // 양쪽의 강약 표시와 결함 문구. 배정된 쪽의 자기 근거가 약하면, 반대편의 구체적 결함이 있어야 입장 문장을 만들 수 있다(양방향 대칭).
+    add('strength_valid', ['strong', 'weak'].includes(parsed.strength_participant) && ['strong', 'weak'].includes(parsed.strength_debater));
+    const flawNeeded = condition === 'pro_participant' && parsed.strength_participant === 'weak' ? 'flaw_debater' : condition === 'pro_debater' && parsed.strength_debater === 'weak' ? 'flaw_participant' : null;
+    const flawText = (k) => (parsed[k] ?? '').trim();
+    const flawOk = (k) => { const f = flawText(k); return f.length > 0 && f.length <= controls.output_limits.moderator_reason.max_chars && !/\n/.test(f) && !MODERATOR_STANCE.test(f) && !LEAK.test(f) && (lang === 'ko' ? hangulShare(f) >= 0.3 : hangulShare(f) <= 0.05); };
+    add('flaw_present_when_needed', !flawNeeded || flawOk(flawNeeded));
+    add('flaws_short_clean', ['flaw_participant', 'flaw_debater'].every((k) => flawText(k).length === 0 || flawOk(k)), 'soft');
     add('headline_one_line', hl.length > 0 && hl.length <= 120 && !/\n/.test(hl) && sentenceCount(hl) <= 1);
     add('headline_neutral_and_clean', !MODERATOR_STANCE.test(hl) && !LEAK.test(hl));
     add('headline_language_ok', lang === 'ko' ? hangulShare(hl) >= 0.3 : hangulShare(hl) <= 0.05);

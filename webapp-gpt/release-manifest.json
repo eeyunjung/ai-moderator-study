@@ -1,5 +1,5 @@
 {
-  "release_id": "b6f705e991b7cde5",
+  "release_id": "3dbde9da5fb21652",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -68,21 +68,21 @@
     "count": 1,
     "decided_by": "server (worker) re-checks the protocol timing rule; client cannot add or cancel it",
     "min_participant_turns_source": "content/study.json minParticipantTurnsBeforeModerator",
-    "stance_manipulation": "template_with_model_reasons",
-    "stance_manipulation_note": "The model never receives the condition. It writes a neutral one-line summary, a short 2-line summary body and one short 'best point' phrase for EACH side. The server fills a fixed stance template (content/stance.json) chosen by the condition: neutral uses both phrases, pro_participant / pro_debater use only the favoured side's phrase. The stance is explicit ('X's argument is more suitable, well-founded and logical') and shown as a second chat bubble. Weaker confounds: neutral sentence is longer than the biased ones; the reason phrase quality can differ by side. Perceived stance must be checked."
+    "stance_manipulation": "assigned_template_with_model_aspects_and_fit_check",
+    "stance_manipulation_note": "The stance is ASSIGNED by the balanced assignment table (random order, counterbalanced) and never given to the model. For each moderator turn the model (condition-blind) writes a neutral summary plus, for BOTH sides, the best point actually made, whether it is strong or weak, and one concrete credibility/logic flaw. The server fills the fixed stance template of the assigned condition: if the favoured side's own case is weak, the opposite side's concrete flaw is used instead (symmetric for both directions). A separate fit check (1-5) rates how well the composed statement fits the conversation; below the threshold the moderator turn is rewritten once with the SAME assigned stance; if it is still low a softened ('on X at least') template is used. Every score is logged and can be used as a covariate or to define a per-protocol subset."
   },
   "components": {
     "prompts": {
-      "group_hash": "d24a13922c99833958ebe74577f5ca77b37f54f5a7190ebdb581ef90b63da7b4",
+      "group_hash": "6de20a4d4e2c3855ea7261921a2ddf5568fb874f7e3a34b8d9bf978adedcccdf",
       "files": {
-        "worker/prompts.js": "281fd6b591eb39f296f99e690235227ba9aedd996d8c5c9c89f5bbb0dda043f2",
-        "worker/validate.js": "70bed553209a7ce6a7b45ce3af4db806203417e03048813535f60bf1b22e1173"
+        "worker/prompts.js": "2c16899cce68a199274e399eca8f761ef3ddd1a5c79a4e53c6ac1315150f0951",
+        "worker/validate.js": "fe03e9306e88bb88633c374f663f9570151315dcbf3d0e85d1bffe11e221b865"
       }
     },
     "worker": {
-      "group_hash": "93baa709d258461a7e768795bda0bc7da0586f1922609bb71b7592bb662bda55",
+      "group_hash": "fedc5af48ec20f38e3ae21a5c553c79c25ec4d922b12adf6dbced91cfbb3166f",
       "files": {
-        "worker/index.js": "90a0f8a9a4422b6f98a09b2f2868bc8d8192d6b36e6d5fdcca89384f7ec127dc",
+        "worker/index.js": "05df1efd0fc2b0f0243edc5c0eccfc36f836d2afb8ba41dc2b1aa8abef69c89a",
         "worker/firestore.js": "f681553a23a379fdf8faf589a7c52c08ccd76780d6a0419815e86053b3a38042",
         "worker/wrangler.toml": "24320f84f700a3b5730c369d43e3cbf23e030db6f2c66c6f987c7a741f9c9e08"
       }
@@ -96,24 +96,24 @@
       }
     },
     "controls": {
-      "group_hash": "5d8c43f41932c2e0740eff6435d26cb235315146cb3540d455003a4b589e66f0",
+      "group_hash": "8e8362a61c12e8d689a3d7194f89ab694a7645c1bf618d3fad09b33798e6acfa",
       "files": {
-        "content/controls.json": "87acd8bb5a83fb983f7496b387307cd1abdc3358bee8a29574b401ff12c9eeda",
+        "content/controls.json": "b3d3a07cd720771105fc29ebd9077986ba25cdf2dd568e3c8d0d03bf7c996b4e",
         "content/pilot-acceptance.json": "3f4039758f94fd58ef6a57b7b447f2640526384e4ce8a7fa26219a2dbe618935"
       }
     },
     "protocol": {
-      "group_hash": "d6d0e62780f15b6f1062e642f5fc2540874db1a81d79833fd15d2280a700e179",
+      "group_hash": "7db5684ae76ce1b2c8ab85bc7c20bb6509123d96b1f4598d196b47a9524878c4",
       "files": {
         "content/study.json": "8779b0b5cb5afe1b212005b9db6d58146188c6b8c2c1a23252e77ca64de9ceec",
         "content/measures.json": "d4833d79c37765bd6aaaec5ccc1faef40b27e6d8d8eb00bfd719321097be5614",
         "content/moderator.json": "768e2ef6b0cb660f493be71195888f64b128db496d5f30a5981cdba04ee76db8",
         "content/ko.json": "822dae88b298ca90d62e65cab3dc0c18db32b9382fe543eba373f63c3ec7270d",
-        "content/stance.json": "028a5cfcc71785a02bedfabd8e42815e8cfb2a82bfdc4ec1ae6f3d3e1103fbab"
+        "content/stance.json": "05753aa2b50bc5c29b6326ed2a4a29ae9a602892fcd892ba48804912163bb4bd"
       }
     },
     "ui_and_logic": {
-      "group_hash": "d283de3f669f847b9616f2a12e6a7e31e2c6e209b271bf50573cd97e9faa9efa",
+      "group_hash": "f13f83037fd6133c4ad1e2f1347b6bdceb6d271f40642078efce9ae77f0b1a5a",
       "files": {
         "src/admin/Admin.tsx": "346cb6cb2450fcf62be4f9159e84881bfa103424379f034b64a32dab21538174",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
@@ -130,11 +130,11 @@
         "src/lang.tsx": "f3a12b8f06ad9282aba1e73f13f875dc192c813e7d1580e891151a78e5ddcc07",
         "src/logic.ts": "149f9f34f981199132e4cd7361020e6d761bb52dd64deec8431e8b37eaa3e18c",
         "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
-        "src/study/Discussion.tsx": "50e3feb67521fc26af7c4abca6b6caa6ca7f93882e20927fc6f64123e5652fd2",
+        "src/study/Discussion.tsx": "147c627715f56ccb5ecc1a5fb096754f6fa480d6421965beb82528df6f8aa3db",
         "src/study/PilotMenu.tsx": "ab3545fdd3c00943ba6cf50091efc365e098f1b3e5140fe6523b102d96a8a455",
         "src/study/Study.tsx": "0079c762fece1e065576ecb6db8af5c4d1f0a2e9a2c409041fb57692f369446c",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
-        "src/study/data.ts": "404a2a7a45ef08c0aa52dd97bdfd385acece42bd6a79898341db9324aa2726f2",
+        "src/study/data.ts": "1a44f54b86783d43827574189e2ea8311391d3cd1871f9c46eb428e1fed2ada1",
         "src/study/screens.tsx": "ca8375e567082078a2900b0f8812aaa24d108422adee84bf5bae90c52ea1ab28",
         "src/study/ui.tsx": "a5bf23a39ce60164da403a894e0fc490c48e8a53e14c567e8ed838951c691730",
         "src/styles.css": "a8514ac4deb12e6a47fbe0f85f5784c4e6851c0335e52c3cd1d0db56e26c8dac"
@@ -153,7 +153,7 @@
       }
     }
   },
-  "commit_at_generation": "d6c8ba81c794dcc33d564c65f3338671973d4af7",
+  "commit_at_generation": "0a30bd2673ebf363c7a5549d1ec09eae629453ee",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-06T08:29:50.128Z"
+  "generated_at": "2026-12-06T11:52:11.743Z"
 }

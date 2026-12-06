@@ -98,12 +98,19 @@
     "count": 1,
     "decided_by": "server (worker) re-checks the protocol timing rule; client cannot add or cancel it",
     "min_participant_turns_source": "content/study.json minParticipantTurnsBeforeModerator",
-    "stance_manipulation": "template_with_model_reasons",
-    "stance_manipulation_note": "The model never receives the condition. It writes a neutral one-line summary, a short 2-line summary body and one short 'best point' phrase for EACH side. The server fills a fixed stance template (content/stance.json) chosen by the condition: neutral uses both phrases, pro_participant / pro_debater use only the favoured side's phrase. The stance is explicit ('X's argument is more suitable, well-founded and logical') and shown as a second chat bubble. Weaker confounds: neutral sentence is longer than the biased ones; the reason phrase quality can differ by side. Perceived stance must be checked."
+    "stance_manipulation": "assigned_template_with_model_aspects_and_fit_check",
+    "stance_manipulation_note": "The stance is ASSIGNED by the balanced assignment table (random order, counterbalanced) and never given to the model. For each moderator turn the model (condition-blind) writes a neutral summary plus, for BOTH sides, the best point actually made, whether it is strong or weak, and one concrete credibility/logic flaw. The server fills the fixed stance template of the assigned condition: if the favoured side's own case is weak, the opposite side's concrete flaw is used instead (symmetric for both directions). A separate fit check (1-5) rates how well the composed statement fits the conversation; below the threshold the moderator turn is rewritten once with the SAME assigned stance; if it is still low a softened ('on X at least') template is used. Every score is logged and can be used as a covariate or to define a per-protocol subset."
   },
   "rate_limit": {
     "per_uid_per_minute": 12,
     "max_messages_per_round": 60,
     "note": "Per Worker isolate (in memory). Not a global cost cap; set an OpenAI spending limit as the real cap."
+  },
+  "fit_check": {
+    "enabled": true,
+    "threshold": 3,
+    "max_rewrites": 1,
+    "max_completion_tokens": 600,
+    "on_judge_failure": "continue_and_record_null"
   }
 }

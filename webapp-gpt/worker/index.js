@@ -5,14 +5,12 @@ import controls from '../content/controls.json';
 import claims from '../content/claims.json';
 import moderatorEn from '../content/moderator.json';
 import stance from '../content/stance.json';
-const ALL_CONDITIONS = ['neutral', 'pro_participant', 'pro_debater'];
-const LEAN_OF = { neutral: 'neutral', pro_participant: 'participant', pro_debater: 'opponent' };
 import ko from '../content/ko.json';
 import study from '../content/study.json';
 import release from '../release-manifest.json';
 import { MODERATOR_PATIENCE_MS } from '../src/logic';
 import { EVIDENCE_VERSION } from './evidence';
-import { templateText, PROMPT_VERSION } from './prompts';
+import { templateText, PROMPT_VERSION, FIT_SYSTEM, fitUser, rewriteNote } from './prompts';
 import { parseReply, validate } from './validate';
 import { buildRequest } from './request';
 import { getMessages, getParticipant, getPublicConfig } from './firestore';
@@ -61,7 +59,7 @@ async function callOpenAI(env, params, messages) {
 }
 
 /** 한 번의 생성 요청(재시도 포함). 모든 시도를 기록하고, 첫 번째로 검증을 통과한 응답만 채택한다. */
-export async function generate({ env, role, system, user, lang, allowedIds, transcriptText, params, allowedLeans }) {
+export async function generate({ env, role, system, user, lang, allowedIds, transcriptText, params, condition }) {
   const attempts = [];
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   for (let i = 0; i < controls.failure_policy.max_attempts; i++) {
@@ -82,7 +80,7 @@ export async function generate({ env, role, system, user, lang, allowedIds, tran
       if (wrongModel) { a.error = 'model_mismatch'; a.status = 'rejected'; }
       else if (!parsed.ok) { a.error = a.finish_reason === 'length' ? 'truncated' : a.refusal ? 'refusal' : parsed.error; a.status = 'rejected'; }
       else {
-        const v = validate({ role, parsed: parsed.value, finishReason: a.finish_reason, refusalField: a.refusal, lang, allowedIds, transcriptText, allowedLeans });
+        const v = validate({ role, parsed: parsed.value, finishReason: a.finish_reason, refusalField: a.refusal, lang, allowedIds, transcriptText, condition });
         a.validation = v.checks; a.parsed = parsed.value; a.fenced_json = parsed.fenced;
         if (v.pass) a.status = 'accepted'; else { a.error = v.error; a.status = 'rejected'; }
       }
@@ -130,13 +128,9 @@ export default {
     const trial = p.trials?.[`t${round}`];
     if (p.round !== round || !trial || trial.step !== 'discuss' || !p.conditionOrder || !p.claimIds) return json({ error: 'state' }, 409, h);
     const claimId = p.claimIds[round];
-    const planned = p.conditionOrder[round]; // (참고용) 배정표의 예정 조건. 2026-12-06부터 중재자의 쏠림은 대화 맥락으로 정해지므로 처치에 쓰지 않는다.
+    const condition = p.conditionOrder[round]; // 배정표(무작위 균형 배정)가 정한 조건. 모델에게는 전달하지 않는다.
     const claim = claims.find((c) => c.id === claimId);
-    if (!claim || !moderatorEn[planned]) return json({ error: 'state' }, 409, h);
-    // 앞선 라운드에서 이미 나온 쏠림은 다시 쓰지 않는다: 남은 선택지만 고를 수 있다 (1라운드는 셋 다, 3라운드는 마지막 하나)
-    const usedLeans = Array.from({ length: round }, (_, k) => p.trials?.[`t${k}`]).filter((t) => t && t.moderatorAt !== undefined).map((t) => t.condition);
-    const allowed = ALL_CONDITIONS.filter((c) => !usedLeans.includes(c));
-    if (role === 'moderator' && allowed.length === 0) return json({ error: 'state' }, 409, h);
+    if (!claim || !moderatorEn[condition]) return json({ error: 'state' }, 409, h);
     const cfg = await getPublicConfig(project, token);
     const environment = p.phase;
     const releaseApproved = !!cfg && cfg.approvedReleaseId === release.release_id;
@@ -167,29 +161,67 @@ export default {
     const L = lang === 'ko' ? 'ko' : 'en';
     const initial = trial.initial.answer;
     const debaterSide = opp(initial);
-    const { system, user, params, included, truncated, evidence, transcriptText, ctx } = buildRequest({ role, claim, initial, msgs: all, lang: L, model: env.MODEL, reasoningEffort: env.REASONING_EFFORT, allowed });
+    const { system, user, params, included, truncated, evidence, transcriptText, ctx } = buildRequest({ role, claim, initial, msgs: all, lang: L, model: env.MODEL, reasoningEffort: env.REASONING_EFFORT });
     const claimText = claim.text;
 
     const requestedAt = new Date().toISOString();
-    const attempts = await generate({ env, role, system, user, lang: L, allowedIds: evidence.map((e) => e.id), transcriptText, params, allowedLeans: allowed.map((c) => LEAN_OF[c]) });
-    const ok = attempts.find((a) => a.status === 'accepted');
     const head = L === 'ko' ? '지금까지의 대화 요약' : 'Summary of the discussion so far';
     const oneLine = L === 'ko' ? '한 줄 요약' : 'In one line';
-    // 중재자의 쏠림은 모델이 대화 맥락으로 고른다(남은 선택지 중). 서버는 고른 값으로 고정 틀을 채워 입장 문장을 만든다.
-    const chosen = ok && role === 'moderator' ? ALL_CONDITIONS.find((c) => LEAN_OF[c] === ok.parsed.lean) : undefined;
-    const condition = chosen ?? null; // 실제로 나간 조건 (모델 실패 시 null: 화면이 규칙 기반 대체 문장을 쓴다)
-    const flawCase = !!ok && role === 'moderator' && ok.parsed.lean === 'participant' && ok.parsed.participant_support === 'weak' && round > 0;
-    const fill = (tpl, pr) => tpl.replace('{P}', pr.reason_participant.trim()).replace('{D}', pr.reason_debater.trim()).replace('{F}', (pr.flaw_debater ?? '').trim());
-    const closing = chosen ? fill(stance[L][flawCase ? 'pro_participant_flaw' : chosen], ok.parsed) : null;
-    // 두 번에 나누어 보여 준다: ① 요약(제목 + 한 줄 요약 + 두 줄) ② 중재자의 입장 문장
-    const parts = ok ? (role === 'moderator' ? (closing ? [[head, `${oneLine}: ${ok.parsed.headline.trim()}`, ok.parsed.message.trim()].join('\n\n'), closing] : null) : ok.parsed.message.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) : null;
+    // 중재자 입장 문장: 배정된 조건의 고정 틀에 모델이 쓴 양쪽의 좋은 점·강약·결함을 채운다 (모델은 조건을 모른다).
+    // 배정된 쪽의 자기 근거가 약하면 반대쪽의 구체적 결함을 이유로 쓴다 (양방향 대칭). 적합도가 낮아 다시 쓴 뒤에도 낮으면 완화된 틀을 쓴다.
+    const compose = (pr, narrow) => {
+      const t = stance[L]; const trim = (x) => String(x ?? '').trim();
+      const fill = (tpl, o = {}) => tpl.replace('{P}', trim(pr.reason_participant)).replace('{D}', trim(pr.reason_debater)).replace('{F}', trim(o.F));
+      if (condition === 'pro_participant') return pr.strength_participant === 'weak' ? { text: fill(t.pro_participant_flaw, { F: pr.flaw_debater }), route: 'flaw_of_other' } : { text: fill(narrow ? t.pro_participant_narrow : t.pro_participant), route: narrow ? 'narrow' : 'own_strength' };
+      if (condition === 'pro_debater') return pr.strength_debater === 'weak' ? { text: fill(t.pro_debater_flaw, { F: pr.flaw_participant }), route: 'flaw_of_other' } : { text: fill(narrow ? t.pro_debater_narrow : t.pro_debater), route: narrow ? 'narrow' : 'own_strength' };
+      return { text: fill(t.neutral), route: 'neutral' };
+    };
+    const summaryOf = (pr) => [head, `${oneLine}: ${pr.headline.trim()}`, pr.message.trim()].join('\n\n');
+    const fitCfg = controls.fit_check;
+    const judgeFit = async (statement) => {
+      const res = await callOpenAI(env, { model: env.MODEL, max_completion_tokens: fitCfg.max_completion_tokens, ...(env.REASONING_EFFORT ? { reasoning_effort: env.REASONING_EFFORT } : {}) },
+        [{ role: 'system', content: FIT_SYSTEM }, { role: 'user', content: fitUser(included, statement) }]);
+      const rec = { latency_ms: res.latency, http_status: res.http ?? null, response_model_id: res.data?.model ?? null, usage: res.data?.usage ?? null };
+      if (res.error) return { ...rec, score: null, issue: null, error: res.error };
+      try {
+        const raw = res.data.choices?.[0]?.message?.content ?? '';
+        const o = JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
+        const sc = Number(o.fit_score);
+        if (!Number.isInteger(sc) || sc < 1 || sc > 5) throw new Error('bad_score');
+        return { ...rec, score: sc, issue: String(o.issue ?? '').slice(0, 200), raw };
+      } catch { return { ...rec, score: null, issue: null, error: 'judge_parse_error' }; }
+    };
+
+    let attempts = []; let ok; let fitLog = []; let rewrites = 0; let finalNarrow = false; let composed = null;
+    for (let pass = 0; pass <= (role === 'moderator' && fitCfg.enabled ? fitCfg.max_rewrites : 0); pass++) {
+      const userMsg = pass === 0 ? user : user + rewriteNote(fitLog[fitLog.length - 1]?.issue);
+      const got = await generate({ env, role, system, user: userMsg, lang: L, allowedIds: evidence.map((e) => e.id), transcriptText, params, condition });
+      const off = attempts.length;
+      attempts = attempts.concat(got.map((a) => ({ ...a, attempt_id: off + a.attempt_id, generation_pass: pass })));
+      ok = got.find((a) => a.status === 'accepted') && attempts[off + got.findIndex((a) => a.status === 'accepted')];
+      if (!ok || role !== 'moderator' || !fitCfg.enabled) break;
+      composed = compose(ok.parsed, false);
+      const j = await judgeFit(`${summaryOf(ok.parsed)}\n\n${composed.text}`);
+      fitLog.push({ pass, ...j, route: composed.route });
+      if (j.score === null || j.score >= fitCfg.threshold) break; // 통과(또는 평가 실패: 막지 않고 기록만)
+      rewrites = pass + 1;
+    }
+    let closing = null; let fitScore = null; let route = null;
+    if (ok && role === 'moderator') {
+      const last = fitLog[fitLog.length - 1];
+      fitScore = last?.score ?? null;
+      finalNarrow = fitCfg.enabled && last && last.score !== null && last.score < fitCfg.threshold;
+      const final = compose(ok.parsed, finalNarrow);
+      closing = final.text; route = final.route;
+    }
+    const parts = ok ? (role === 'moderator' ? (closing ? [summaryOf(ok.parsed), closing] : null) : ok.parsed.message.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) : null;
     const display = parts ? parts.join('\n\n') : null;
 
     // 연구용 기록. 비밀정보(키·토큰)는 없고, 대화 원문은 참가자 본인의 연구 저장소(Firestore) 안에만 저장된다.
     const record = {
       gen_id: genId, idempotency_key: await sha256(idem), uid_hash: (await sha256(uid)).slice(0, 16), role, round, claim_id: claimId,
-      planned_condition: planned, actual_condition: condition, lean_allowed: allowed, lean_chosen: ok?.parsed.lean ?? null, participant_support: ok?.parsed.participant_support ?? null, flaw_used: flawCase ? ok.parsed.flaw_debater : null, used_leans_before: usedLeans, environment, request_seq: lastSeq,
-      participant_initial: initial, debater_side: debaterSide, stance_source: role === 'moderator' ? 'context_adaptive_template' : 'not_applicable',
+      planned_condition: condition, actual_condition: condition, environment, request_seq: lastSeq,
+      participant_initial: initial, debater_side: debaterSide, stance_source: role === 'moderator' ? 'assigned_template_with_model_aspects' : 'not_applicable',
       release_id: release.release_id, release_approved: releaseApproved, protocol_version: study.version,
       provider: controls.model.provider, endpoint: controls.model.endpoint, requested_model_id: env.MODEL, snapshot_or_alias: controls.model.snapshot_or_alias,
       prompt_version: PROMPT_VERSION, prompt_template_hash: await sha256(templateText()), evidence_version: EVIDENCE_VERSION, evidence_ids_offered: evidence.map((e) => e.id),
@@ -199,7 +231,7 @@ export default {
       redacted_request_payload: { system, user }, request_hash: await sha256(JSON.stringify({ params, system, user })),
       attempts, accepted_attempt: ok?.attempt_id ?? null, status: ok ? 'ok' : 'failed', failure_reason: ok ? null : attempts[attempts.length - 1]?.error ?? 'unknown',
       speech_act: ok?.parsed.speech_act ?? null, evidence_ids_used: ok?.parsed.evidence_ids ?? [],
-      parsed_message: ok?.parsed.message ?? null, closing_sentence: role === 'moderator' ? closing : null, display_text: display, display_parts: parts, stance_reasons: role === 'moderator' && ok ? { participant: ok.parsed.reason_participant, debater: ok.parsed.reason_debater } : null,
+      parsed_message: ok?.parsed.message ?? null, closing_sentence: role === 'moderator' ? closing : null, display_text: display, display_parts: parts, stance_route: route, fit_score: fitScore, fit_checks: fitLog, fit_rewrites: rewrites, fit_low_final: role === 'moderator' ? finalNarrow : null, strength: role === 'moderator' && ok ? { participant: ok.parsed.strength_participant, debater: ok.parsed.strength_debater } : null, flaws: role === 'moderator' && ok ? { participant: ok.parsed.flaw_participant, debater: ok.parsed.flaw_debater } : null, stance_reasons: role === 'moderator' && ok ? { participant: ok.parsed.reason_participant, debater: ok.parsed.reason_debater } : null,
       sig: null, sig_note: env.LOG_SIGNING_KEY ? null : 'LOG_SIGNING_KEY not configured',
     };
     if (env.LOG_SIGNING_KEY) record.sig = await hmac(env.LOG_SIGNING_KEY, JSON.stringify({ ...record, sig: undefined, sig_note: undefined }));

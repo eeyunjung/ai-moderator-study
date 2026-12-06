@@ -18,8 +18,6 @@ import study from '../../content/study.json';
 const MODERATOR_PART_GAP_MS = 2200;
 const DEBATER_PART_GAP_MS = 1800;
 
-const ALL_LEANS: Condition[] = ['neutral', 'pro_debater', 'pro_participant'];
-
 export function Discussion({ store, p, trial, claim, stance, closings, paused = false }: {
   store: Store; p: Participant; trial: Trial; claim: Claim; stance: Side; closings: Record<Condition, string>; paused?: boolean;
 }) {
@@ -140,11 +138,8 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
       const at = Date.now();
       recordingModerator.current = true; // 아래 복구 효과가 같은 기록을 중복으로 쓰지 않게 한다
       // 모델이 성공하면 서버가 만든 전체 문장(요약 본문 + 조건별 마무리 문장)을, 실패하면 규칙 기반 요약 + 같은 마무리 문장을 쓴다. 마무리 문장은 어느 경우에도 조건대로 붙는다.
-      // 쏠림은 서버(모델)가 앞선 라운드에서 안 쓴 선택지 중에서 고른다. 모델이 실패하면 남은 선택지 중 첫 번째를 쓰고 그 사실을 기록한다.
-      const usedBefore = Object.entries(p.trials).filter(([k, t]) => Number(k.slice(1)) < round && t.moderatorAt !== undefined).map(([, t]) => t.condition);
-      const remaining = ALL_LEANS.filter((c) => !usedBefore.includes(c));
-      const lean: Condition = ai && g.condition && remaining.includes(g.condition as Condition) ? (g.condition as Condition) : remaining[0] ?? 'neutral';
-      const recap = moderatorRecap(stance, closings[lean], lang, msgs);
+      // 쏠림은 배정표(무작위 균형 배정)가 정한 조건이다. 모델이 실패하면 규칙 기반 요약에 같은 조건의 문장을 붙인다.
+      const recap = moderatorRecap(stance, closings[trial.condition], lang, msgs);
       const bubbles = ai ? (ai.parts && ai.parts.length ? ai.parts : [ai.text!]) : recap.parts;
       const base = { trial: round, sender: 'moderator' as const, src: (ai ? 'llm' : 'rules') as 'llm' | 'rules', phase: 'intervention' as const, lang };
       // 두 번에 나누어 보인다: 요약 말풍선을 먼저, 입장 말풍선은 잠시 뒤에 보이게 한다(둘 다 지금 저장하되, 두 번째는 보일 시각을 clientAt에 둔다)
@@ -153,7 +148,7 @@ export function Discussion({ store, p, trial, claim, stance, closings, paused = 
         ...(i === 0 ? (ai ? { genId: ai.genId!, act: ai.act ?? 'summarize' } : { refs: recap.refs, fallbackReason: g.reason ?? 'unknown' }) : { act: 'stance' }),
       }));
       void Promise.all(sends)
-        .then(() => store.recordModerator(round, at, forced, lean))
+        .then(() => store.recordModerator(round, at, forced))
         .then(() => setModeratorAtLocal(at))
         .catch(() => { recordingModerator.current = false; setError(L('A message could not be saved. Please reload the page.', '메시지를 저장하지 못했어요. 페이지를 새로고침해 주세요.')); })
         .finally(() => setTyping(null));

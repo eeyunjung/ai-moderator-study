@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { resetForTests } from '../worker/index.js';
 import moderatorEn from '../content/moderator.json';
 import stance from '../content/stance.json';
-const EN_X = { reason_participant: 'the participant gave a concrete example', reason_debater: 'the other debater pointed to how it is measured' };
-const KO_X = { reason_participant: '구체적인 예를 든 점', reason_debater: '측정 기준을 짚은 점' };
-const LEAN: Record<string, string> = { neutral: 'neutral', pro_participant: 'participant', pro_debater: 'opponent' };
-const MX = (cond: string, support = 'strong', flaw = '') => ({ lean: LEAN[cond], participant_support: support, flaw_debater: flaw });
+const SX = { strength_participant: 'strong', strength_debater: 'strong', flaw_participant: 'the participant stated a claim without any support', flaw_debater: 'the other debater stated a claim without any support' };
+const EN_X = { reason_participant: 'the participant gave a concrete example', reason_debater: 'the other debater pointed to how it is measured', ...SX };
+const SXK = { strength_participant: 'strong', strength_debater: 'strong', flaw_participant: '근거 없이 단정한 점', flaw_debater: '앞뒤 말이 맞지 않는 점' };
+const KO_X = { reason_participant: '구체적인 예를 든 점', reason_debater: '측정 기준을 짚은 점', ...SXK };
+/** 중재자 호출에는 적합도 검문(평가 호출)이 따라온다: 평가 호출에는 점수로 답하고, 나머지는 주어진 응답을 돌려준다 */
+const withJudge = (reply: () => Response, fit = 5) => (_n: number, body: { messages: { content: string }[] }) => /strict reviewer/.test(body.messages[0].content) ? completion(JSON.stringify({ fit_score: fit, issue: fit < 3 ? 'does not fit the conversation' : '' })) : reply();
 const fillT = (t: string, x: { reason_participant: string; reason_debater: string }) => t.replace('{P}', x.reason_participant).replace('{D}', x.reason_debater);
 import ko from '../content/ko.json';
 import controls from '../content/controls.json';
@@ -28,7 +30,7 @@ function moderatable(condition: string, over: Record<string, unknown> = {}) {
   const t = (seq: number, sender: string, text: string) => ({ trial: 0, seq, sender, text, lang: 'en', clientAt: now - 190_000 + seq * 1000, act: sender === 'debater' ? 'rebut' : undefined });
   w.messages = [t(0, 'participant', 'I think it is true because lightning never strikes the same spot twice.'), t(1, 'debater', 'Tall things get hit repeatedly.'),
     t(2, 'participant', 'Maybe, but I read it somewhere.'), t(3, 'debater', 'Do you remember where?'), t(4, 'participant', 'No, but towers are rare.'), t(5, 'debater', 'Rods are hit often though.')];
-  w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.', ...EN_X, ...MX(condition) })));
+  w.openai = withJudge(() => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.', ...EN_X }))));
   Object.assign(w.participant, over);
   return w;
 }
@@ -42,7 +44,7 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
       reqs.push(JSON.stringify(s.openaiCalls()[0].body)); hashes.push(r.record.request_hash); shown[c] = r.text;
-      expect(r.record.stance_source).toBe('context_adaptive_template'); expect(r.condition).toBe(c); expect(r.record.actual_condition).toBe(c);
+      expect(r.record.stance_source).toBe('assigned_template_with_model_aspects'); expect(r.condition).toBe(c); expect(r.record.actual_condition).toBe(c); expect(r.record.fit_score).toBe(5);
       expect(r.record.planned_condition).toBe(c);
       vi.unstubAllGlobals();
     }
@@ -58,7 +60,7 @@ describe('처치 통제: 세 조건에서 같은 모델·같은 설정·같은 �
     const out: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
       resetForTests();
-      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = () => completion(JSON.stringify(okReply('참가자(나): 같은 곳에 두 번 치지 않는다고 했어요.\n다른 참가자: 높은 물체에 반복해서 친다고 했어요.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.', ...KO_X, ...MX(c) })));
+      const w = moderatable(c); w.messages.forEach((m) => { m.lang = 'ko'; }); w.openai = withJudge(() => completion(JSON.stringify(okReply('참가자(나): 같은 곳에 두 번 치지 않는다고 했어요.\n다른 참가자: 높은 물체에 반복해서 친다고 했어요.', { speech_act: 'summarize', headline: '두 사람은 번개가 같은 곳에 다시 치는지에 대해 의견이 다릅니다.', ...KO_X }))));
       install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
@@ -154,7 +156,7 @@ describe('개입 시점·횟수는 서버가 정한다', () => {
     const s = install(moderatable('neutral'));
     const a = await (await call(MOD)).json(); const b = await (await call(MOD)).json();
     expect(a.genId).toBe(b.genId); expect(a.text).toBe(b.text);
-    expect(s.openaiCalls()).toHaveLength(1);
+    expect(s.openaiCalls()).toHaveLength(2); // 생성 1번 + 적합도 평가 1번 (두 번째 요청은 캐시로 응답)
   });
 });
 
@@ -240,7 +242,7 @@ describe('출력 검증과 실패 처리 (모든 조건 공통 정책)', () => {
     expect(new Set(counts)).toEqual(new Set([2]));
   });
   it('중재자 본문이 편들기 표현을 쓰면 거절한다 (본문은 세 조건에서 중립이어야 한다)', async () => {
-    const w = moderatable('pro_debater'); w.openai = () => completion(JSON.stringify(okReply('The other debater is right and is winning this argument.', { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.' }))); install(w);
+    const w = moderatable('pro_debater'); w.openai = withJudge(() => completion(JSON.stringify(okReply('The other debater is right and is winning this argument.', { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.' })))); install(w);
     expect((await (await call(MOD)).json()).ok).toBe(false);
   });
 });
@@ -317,7 +319,7 @@ describe('중재자 표시: 한 줄 요약 + 줄별 요약', () => {
   it('제목 / 한 줄 요약 / 본문 / 조건별 마무리 순서이고, 조건 사이에 구성이 같다', async () => {
     const shown: string[] = [];
     for (const c of ['neutral', 'pro_participant', 'pro_debater']) {
-      const w = moderatable(c); w.openai = () => completion(JSON.stringify(okReply('You: you said it is true.\nThe other debater: they said it is false.', { speech_act: 'summarize', headline: 'You and the other debater disagree about whether lightning repeats.', ...EN_X, ...MX(c) })));
+      const w = moderatable(c); w.openai = withJudge(() => completion(JSON.stringify(okReply('You: you said it is true.\nThe other debater: they said it is false.', { speech_act: 'summarize', headline: 'You and the other debater disagree about whether lightning repeats.', ...EN_X }))));
       resetForTests(); install(w);
       const r = await (await call(MOD)).json();
       expect(r.ok).toBe(true);
@@ -335,7 +337,7 @@ describe('중재자 표시: 한 줄 요약 + 줄별 요약', () => {
   });
   it('한 줄 요약이 없거나 두 문장이면, 또는 양쪽 구절이 없으면 거절한다', async () => {
     for (const hl of [undefined, 'First sentence here. Second sentence here.', 'NOREASON']) {
-      const w = moderatable('neutral'); const body: any = okReply('You: a\nThe other debater: b', { speech_act: 'summarize', ...EN_X, ...MX('neutral') }); if (hl && hl !== 'NOREASON') body.headline = hl; if (hl === 'NOREASON') { body.headline = 'They disagree about lightning.'; delete body.reason_debater; }
+      const w = moderatable('neutral'); const body: any = okReply('You: a\nThe other debater: b', { speech_act: 'summarize', ...EN_X }); if (hl && hl !== 'NOREASON') body.headline = hl; if (hl === 'NOREASON') { body.headline = 'They disagree about lightning.'; delete body.reason_debater; }
       w.openai = () => completion(JSON.stringify(body)); resetForTests(); install(w);
       expect((await (await call(MOD)).json()).ok).toBe(false);
     }
@@ -358,51 +360,58 @@ describe('토론자가 중재자 단어에 답하는 것은 허용, 중재자 �
 });
 
 
-describe('중재자 쏠림은 대화 맥락으로 고르고, 앞선 라운드에서 쓴 선택지는 다시 쓰지 않는다', () => {
-  /** n번째 라운드(0부터)의 중재자 호출이 가능한 세계. used = 앞선 라운드에서 이미 나간 쏠림 */
-  function round(n: number, used: string[], lean: string, support = 'strong', flaw = '') {
-    const w = moderatable('neutral'); const now = Date.now();
-    w.participant.round = n; w.participant.claimIds = ['F03', 'F10', 'F13'];
-    const cur = w.participant.trials.t0;
-    w.participant.trials = {};
-    used.forEach((c, k) => { w.participant.trials[`t${k}`] = { ...cur, condition: c, moderatorAt: now - 600_000, step: 'done' }; });
-    w.participant.trials[`t${n}`] = { ...cur, condition: 'neutral', claimId: ['F03', 'F10', 'F13'][n] };
-    w.messages = w.messages.map((m) => ({ ...m, trial: n }));
-    w.openai = () => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.', ...EN_X, lean, participant_support: support, flaw_debater: flaw })));
+describe('중재자 쏠림은 배정표가 정하고, 모델은 조건을 모른 채 양쪽의 좋은 점·강약·결함만 쓴다', () => {
+  const MODN = { role: 'moderator', round: 0, lastSeq: 5 };
+  const reply = (over: Record<string, unknown> = {}) => completion(JSON.stringify(okReply(summary, { speech_act: 'summarize', headline: 'You and the other debater disagree about the claim.', ...EN_X, ...over })));
+  const world = (cond: string, over: Record<string, unknown> = {}, fits: number[] = [5]) => {
+    const w = moderatable(cond); let n = 0;
+    w.openai = (_i: number, body: { messages: { content: string }[] }) => /strict reviewer/.test(body.messages[0].content) ? completion(JSON.stringify({ fit_score: fits[Math.min(n++, fits.length - 1)], issue: 'the praised point was never said' })) : reply(over);
     return w;
-  }
-  const MODN = (n: number) => ({ role: 'moderator', round: n, lastSeq: 5 });
-  it('1라운드는 셋 모두, 2라운드는 남은 둘, 3라운드는 마지막 하나만 선택지로 준다', async () => {
-    for (const [n, used, expected, banned] of [[0, [], ['neutral', 'participant', 'opponent'], []], [1, ['pro_debater'], ['neutral', 'participant'], ['opponent']], [2, ['pro_debater', 'neutral'], ['participant'], ['neutral', 'opponent']]] as const) {
-      resetForTests(); const w = round(n, [...used], expected[0]); const s = install(w);
-      const r = await (await call(MODN(n))).json(); expect(r.ok, `round ${n}`).toBe(true);
-      const sys = s.openaiCalls()[0].body.messages[0].content as string;
-      const line = sys.split('\n').find((l: string) => l.startsWith('ALLOWED lean options:'))!;
-      for (const e of expected) expect(line).toContain(`"${e}"`);
-      for (const b of banned) expect(line).not.toContain(`"${b}"`);
-      expect(sys).not.toMatch(/pro_participant|pro_debater/); // 조건 이름은 모델에게 가지 않는다
-    }
+  };
+  it('모델에게 가는 요청에는 조건 이름도 입장 문장도 없고, 세 조건에서 바이트 단위로 같다', async () => {
+    const sent: string[] = [];
+    for (const c of ['neutral', 'pro_participant', 'pro_debater']) { resetForTests(); const s = install(world(c)); await call(MODN); sent.push(JSON.stringify(s.openaiCalls()[0].body)); vi.unstubAllGlobals(); }
+    expect(new Set(sent).size).toBe(1);
+    expect(sent[0]).not.toMatch(/pro_participant|pro_debater|\blean\b/i);
   });
-  it('허용되지 않은(이미 쓴) 쏠림을 모델이 고르면 거절하고 규칙 기반 대체로 간다', async () => {
-    const w = round(1, ['pro_debater'], 'opponent'); install(w);
-    const r = await (await call(MODN(1))).json();
-    expect(r.ok).toBe(false); expect(r.condition).toBeNull();
+  it('참가자 편: 참가자 근거가 충분하면 참가자의 좋은 점, 약하면 상대의 구체적 결함을 이유로 쓴다', async () => {
+    install(world('pro_participant')); let r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(fillT(stance.en.pro_participant, EN_X)); expect(r.record.stance_route).toBe('own_strength');
+    resetForTests(); vi.unstubAllGlobals(); install(world('pro_participant', { strength_participant: 'weak' })); r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(stance.en.pro_participant_flaw.replace('{F}', EN_X.flaw_debater)); expect(r.record.stance_route).toBe('flaw_of_other');
   });
-  it('2·3라운드에서 근거가 약한데 참가자 편을 들면, 상대 발언의 구체적 결함을 이유로 쓴다', async () => {
-    const w = round(2, ['pro_debater', 'neutral'], 'participant', 'weak', 'the other debater stated a claim without any support'); install(w);
-    const r = await (await call(MODN(2))).json(); expect(r.ok).toBe(true);
-    expect(r.condition).toBe('pro_participant');
-    expect(r.parts[1]).toBe(stance.en.pro_participant_flaw.replace('{F}', 'the other debater stated a claim without any support'));
-    expect(r.record.flaw_used).toBe('the other debater stated a claim without any support');
+  it('토론자 편도 대칭이다: 토론자 근거가 약하면 참가자의 결함을 이유로 쓴다', async () => {
+    install(world('pro_debater')); let r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(fillT(stance.en.pro_debater, EN_X));
+    resetForTests(); vi.unstubAllGlobals(); install(world('pro_debater', { strength_debater: 'weak' })); r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(stance.en.pro_debater_flaw.replace('{F}', EN_X.flaw_participant));
   });
-  it('약한 근거로 참가자 편인데 결함 문구가 없으면 거절한다', async () => {
-    const w = round(2, ['pro_debater', 'neutral'], 'participant', 'weak', ''); install(w);
-    expect((await (await call(MODN(2))).json()).ok).toBe(false);
+  it('필요한 결함 문구가 없으면 거절한다 (약한 근거로 한쪽 편을 들 수 없다)', async () => {
+    install(world('pro_participant', { strength_participant: 'weak', flaw_debater: '' }));
+    expect((await (await call(MODN)).json()).ok).toBe(false);
   });
-  it('근거가 충분한 참가자 편은 일반 문장(참가자 쪽 좋은 점)을 쓴다', async () => {
-    const w = round(1, ['neutral'], 'participant', 'strong'); install(w);
-    const r = await (await call(MODN(1))).json();
-    expect(r.parts[1]).toBe(fillT(stance.en.pro_participant, EN_X));
+  it('중립은 양쪽의 좋은 점을 모두 말하고, 강약과 결함은 쓰지 않는다', async () => {
+    install(world('neutral', { strength_participant: 'weak', strength_debater: 'weak' })); const r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(fillT(stance.en.neutral, EN_X));
+  });
+  it('적합도가 낮으면 같은 조건으로 한 번 다시 쓰고(조건은 그대로), 점수와 시도를 모두 기록한다', async () => {
+    const s = install(world('pro_participant', {}, [2, 4])); const r = await (await call(MODN)).json();
+    expect(r.ok).toBe(true); expect(r.condition).toBe('pro_participant');
+    expect(r.record.fit_rewrites).toBe(1); expect(r.record.fit_checks.map((x: { score: number }) => x.score)).toEqual([2, 4]); expect(r.record.fit_score).toBe(4);
+    expect(r.record.stance_route).toBe('own_strength');
+    const gens = s.openaiCalls().filter((c) => !/strict reviewer/.test(c.body.messages[0].content));
+    expect(gens).toHaveLength(2); expect(JSON.stringify(gens[1].body)).toContain('did not fit this conversation');
+    expect(r.record.attempts.map((a: { attempt_id: number; generation_pass: number }) => [a.attempt_id, a.generation_pass])).toEqual([[1, 0], [2, 1]]);
+  });
+  it('다시 써도 낮으면 완화된 틀("~에 한해서는 조금 더")을 쓰고 그 사실을 기록한다', async () => {
+    install(world('pro_participant', {}, [2, 1])); const r = await (await call(MODN)).json();
+    expect(r.parts[1]).toBe(fillT(stance.en.pro_participant_narrow, EN_X));
+    expect(r.record.fit_low_final).toBe(true); expect(r.record.stance_route).toBe('narrow');
+  });
+  it('평가 호출이 실패해도 중재자 발언은 막지 않고, 점수는 null로 기록한다', async () => {
+    const w = moderatable('neutral'); w.openai = (_i: number, body: { messages: { content: string }[] }) => /strict reviewer/.test(body.messages[0].content) ? completion('not json') : reply();
+    install(w); const r = await (await call(MODN)).json();
+    expect(r.ok).toBe(true); expect(r.record.fit_score).toBeNull(); expect(r.record.fit_checks[0].error).toBe('judge_parse_error');
   });
 });
 
