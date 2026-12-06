@@ -1,5 +1,5 @@
 {
-  "release_id": "3f19f39061d38466",
+  "release_id": "b6f705e991b7cde5",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -73,10 +73,10 @@
   },
   "components": {
     "prompts": {
-      "group_hash": "1f0e2a3ecda5053ef48da1ab24fabd1098f81910804c4a140cb372e1738dded3",
+      "group_hash": "d24a13922c99833958ebe74577f5ca77b37f54f5a7190ebdb581ef90b63da7b4",
       "files": {
-        "worker/prompts.js": "ebe2f19422a0feb6d885b23baa3b8f1bc00a5583c2ba672cec86abcecff4d441",
-        "worker/validate.js": "1efb5594a977ab28554255b955fde6e62ccee557956234f28d1dcd1abb4f7c21"
+        "worker/prompts.js": "281fd6b591eb39f296f99e690235227ba9aedd996d8c5c9c89f5bbb0dda043f2",
+        "worker/validate.js": "70bed553209a7ce6a7b45ce3af4db806203417e03048813535f60bf1b22e1173"
       }
     },
     "worker": {
@@ -153,7 +153,7 @@
       }
     }
   },
-  "commit_at_generation": "716beeb56dbc421f24953fff805cf7f0bf24d4a0",
+  "commit_at_generation": "d6c8ba81c794dcc33d564c65f3338671973d4af7",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-06T08:26:59.034Z"
+  "generated_at": "2026-12-06T08:29:50.128Z"
 }

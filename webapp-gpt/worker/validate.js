@@ -51,6 +51,7 @@ export function validate({ role, parsed, finishReason, refusalField, lang, allow
   if (role === 'debater') {
     // 한 번에 말하는 양을 줄이려고 빈 줄로 나눈 말풍선은 최대 3개, 말풍선마다 짧게
     const bubbles = m.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    add('no_parentheses', !/[()（）]/.test(m), 'soft'); // 사람은 말할 때 괄호를 잘 쓰지 않는다: 프롬프트로 요구하고 어긴 횟수만 기록한다
     add('bubbles_max_3', bubbles.length >= 1 && bubbles.length <= controls.output_limits.debater_bubble.max_bubbles);
     add('bubble_length_ok', bubbles.every((x) => x.length <= controls.output_limits.debater_bubble.max_chars));
     add('role_debater_not_ai_or_moderator', !DEBATER_IS_AI.test(m) && !DEBATER_ROLE_BREAK.test(m));

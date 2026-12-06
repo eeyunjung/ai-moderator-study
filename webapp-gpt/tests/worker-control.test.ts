@@ -426,3 +426,20 @@ describe('토론자는 조금씩, 말풍선을 나누어 말한다', () => {
     expect(sys).toMatch(/split your reply into 2 or 3 bubbles/);
   });
 });
+
+describe('토론자: 숫자와 용어는 유지하고, 풀이는 괄호 없이 문장 안에서', () => {
+  it('프롬프트가 숫자 유지, 괄호 금지, 자연스러운 풀이를 요구하고 옛 괄호 예시는 없다', async () => {
+    const s = install(baseWorld()); await call(DEB);
+    const sys = s.openaiCalls()[0].body.messages[0].content as string;
+    expect(sys).toMatch(/Keep concrete numbers/);
+    expect(sys).toMatch(/NEVER put the explanation in parentheses/);
+    expect(sys).not.toMatch(/Prefer a familiar example or comparison over a number/);
+    expect(sys).not.toContain('"해수면(바다 표면의 높이)" or');
+  });
+  it('괄호가 들어간 답은 통과시키되 어긴 것으로 기록한다', async () => {
+    const w = baseWorld(); w.openai = () => completion(JSON.stringify(okReply('Sea level (the height of the sea surface) is the starting point.'))); install(w);
+    const r = await (await call(DEB)).json();
+    expect(r.ok).toBe(true);
+    expect(r.record.attempts[0].validation.find((c: { name: string }) => c.name === 'no_parentheses').pass).toBe(false);
+  });
+});
