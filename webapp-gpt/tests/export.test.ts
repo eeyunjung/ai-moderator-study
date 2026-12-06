@@ -12,7 +12,7 @@ const survey = (v: number) => answers(v);
 const person = {
   id: 'u1', code: 'AAAAA', phase: 'pilot', status: 'done', assignment: 'balanced_within', rounds: 2, preSec: 180, postSec: 180,
   conditionOrder: ['pro_debater', 'pro_participant', 'neutral'], claimIds: ['F03', 'F10', 'F13'], round: 1,
-  demographics: { name: 'Jane Doe', age: 27, gender: 'woman', education: 'bachelor', field: 'stem', aiOpinionReasoning: 'sometimes', aiDiscussion: 'often', languageComfort: 4 },
+  demographics: { name: 'Jane Doe', age: 27, gender: 'woman', education: 'bachelor', field: 'stem', aiUse: 'sometimes', debateFrequency: 'often', nativeLanguage: 'yes', aiOpinionReasoning: 'sometimes', aiDiscussion: 'often', languageComfort: 4 },
   trials: {
     // 참가자 False 80 → False 60: 토론자(True) 쪽으로 +20
     t0: { claimId: 'F03', condition: 'pro_debater', step: 'done', startedAt: 0, initial: j('false', 80), final: j('false', 60), public: { answer: 'true', debaterAnswer: 'true', at: 0 }, discussionOpenedAt: 1000, moderatorAt: 181_000, discussEndAt: 361_000, survey: survey(6) },
@@ -50,7 +50,7 @@ describe('내보내기', () => {
   });
   it('참가자 행에 인구통계가 있고 이름은 내보내지 않는다(익명 처리)', () => {
     const row = participantRows([person])[0];
-    expect(row).toMatchObject({ age: 27, gender: 'woman', education: 'bachelor', field: 'stem', ai_usage_for_opinion_reasoning: 'sometimes', ai_usage_for_discussion: 'often', language_comfort: 4, trials_completed: 2 });
+    expect(row).toMatchObject({ age: 27, gender: 'woman', education: 'bachelor', field: 'stem', ai_usage_for_opinion_reasoning: 'sometimes', ai_usage_for_discussion: 'often', language_comfort_legacy: 4, native_language: 'yes', ai_chatbot_use: 'sometimes', disagreement_talk_frequency: 'often', trials_completed: 2 });
     expect(JSON.stringify(row)).not.toContain('Jane');
     expect(Object.keys(row)).not.toContain('name');
   });

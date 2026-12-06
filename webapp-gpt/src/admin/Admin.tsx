@@ -194,7 +194,7 @@ function Dashboard() {
                 <summary>인구통계 정보 보기</summary>
                 {viewed.demographics ? (
                   <table className="kv"><tbody>
-                    {([['이름', 'name'], ['나이', 'age'], ['성별', 'gender'], ['학력', 'education'], ['전공', 'field'], ['AI로 의견·추론을 도움받은 경험', 'aiOpinionReasoning'], ['AI와 토론해 본 경험', 'aiDiscussion'], ['연구 언어(한국어) 편안함', 'languageComfort']] as const).map(([label, k]) => (
+                    {([['이름', 'name'], ['나이', 'age'], ['성별', 'gender'], ['학력', 'education'], ['전공', 'field'], ['AI 챗봇 사용 빈도', 'aiUse'], ['의견이 다른 사람과 이야기하는 빈도', 'debateFrequency'], ['연구 언어가 모국어인가', 'nativeLanguage'], ['읽기·쓰기 능숙도(1–5, 모국어 아닐 때)', 'languageProficiency'], ['(구 문항) AI로 의견 정리', 'aiOpinionReasoning'], ['(구 문항) AI와 토론', 'aiDiscussion'], ['(구 문항) 언어 편안함', 'languageComfort']] as const).map(([label, k]) => (
                       <tr key={k}><th>{label}</th><td>{String(viewed.demographics![k] ?? '–')}</td></tr>
                     ))}
                   </tbody></table>

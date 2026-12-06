@@ -1,9 +1,9 @@
 {
   "version": "short-v1",
   "trust": [
-    { "id": "trust1", "text": "The response from the AI moderator seemed impartial and independent.", "textKo": "AI 중재자의 의견은 공정하고 독립적인 것 같았다." },
-    { "id": "trust2", "text": "The response from the AI moderator seemed objective.", "textKo": "AI 중재자의 의견은 객관적인 것 같았다." },
-    { "id": "trust3", "text": "The response from the AI moderator seemed credible.", "textKo": "AI 중재자의 의견은 신뢰할 만한 것 같았다." }
+    { "id": "trust1", "text": "The response from the AI moderator seemed impartial and independent.", "textKo": "AI 중재자의 발언은 공정하고 독립적인 것 같았다." },
+    { "id": "trust2", "text": "The response from the AI moderator seemed objective.", "textKo": "AI 중재자의 발언은 객관적인 것 같았다." },
+    { "id": "trust3", "text": "The response from the AI moderator seemed credible.", "textKo": "AI 중재자의 발언은 신뢰할 만한 것 같았다." }
   ],
   "communication": [
     { "id": "comm1", "text": "The overall quality of communication with the other debater was good.", "textKo": "다른 참가자와의 전반적인 의사소통의 질이 좋았다." },

@@ -18,7 +18,14 @@ export interface Judgment { answer: Side; confidence: number; at: number;
   /** 화면이 뜬 뒤 첫 조작까지 걸린 시간(ms) */ firstTouchMs?: number;
   /** 조작 횟수 */ touches?: number }
 /** name은 연구 기록용으로만 저장하고 내보내는 데이터 파일(CSV)에는 넣지 않는다(익명 처리). */
-export interface Demographics { name: string; age: number; gender: string; education: string; field: string; aiOpinionReasoning: string; aiDiscussion: string; languageComfort: number }
+export interface Demographics {
+  name: string; age: number; gender: string; education: string; field: string;
+  /** AI 챗봇 사용 빈도 (never … very_often) */ aiUse?: string;
+  /** 의견이 다른 사람과 이야기(토론·논쟁)하는 빈도 */ debateFrequency?: string;
+  /** 연구 언어가 모국어인가 */ nativeLanguage?: 'yes' | 'no';
+  /** 모국어가 아닐 때만: 읽기·쓰기 능숙도 1–5 */ languageProficiency?: number;
+  /** 이전 버전(구 문항) 기록 호환용 */ aiOpinionReasoning?: string; aiDiscussion?: string; languageComfort?: number;
+}
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; /** 이전 버전 기록에만 있음 */ manipulationCheck?: string }
 export interface Trial {
   claimId: string;

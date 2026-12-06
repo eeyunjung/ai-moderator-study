@@ -3,7 +3,7 @@ import { getDocs } from 'firebase/firestore';
 import { localize, type Lang, type Msg, type Side } from '../logic';
 import { useLang } from '../lang';
 import type { Demographics, Participant, PublicConfig, Store, SurveyAnswers } from './data';
-import { Bullets, Button, Card, Choices, ConfidencePicker, Icon, Pill, Scale } from './ui';
+import { Bullets, Button, Card, Choices, ConfidencePicker, Icon, Scale } from './ui';
 import measures from '../../content/measures.json';
 
 type Item = { id: string; text: string; textKo?: string; reverse?: boolean; dimension?: string };
@@ -103,12 +103,12 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
   const [i, setI] = useState(0);
   const n = config.rounds;
   const pages = [
-    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 돼요'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (0% to 100%). This answer is private.`, `주장 ${n}개를 하나씩 봐요. 먼저 참/거짓을 고르고, 내 답이 맞을 확률(0~100%)을 답해요. 이 답은 비공개예요.`) },
+    { title: L('You will see a few scientific claims', '과학적 주장을 몇 개 보게 돼요'), body: L(`${n} claim${n > 1 ? 's' : ''}, one at a time. For each, you first choose True or False and say how likely it is that your answer is correct (0% to 100%)..`, `주장 ${n}개를 하나씩 봐요. 먼저 참/거짓을 고르고, 내 답이 맞을 확률(0~100%)을 답해요.`) },
     { title: L('Then you chat with another participant', '그다음 다른 참가자와 채팅해요'), body: L('You type messages in a chat. The other participant may disagree with you.', '글로 채팅해요. 다른 참가자는 나와 의견이 다를 수 있어요.') },
     { title: L('Tell us your opinion and your reasons', '의견과 그 이유를 말해 주세요'), body: L('Say what you think and why. One reason or one example is enough; you do not need to write a lot.', '무엇을 왜 그렇게 생각하는지 말해 주세요. 이유나 예시 하나면 충분해요. 길게 쓰지 않아도 괜찮아요.') },
-    { title: L('An AI moderator joins once', 'AI 중재자가 한 번 참여해요'), body: L('Partway through, an AI moderator shares a comment. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 의견을 한 번 말해요. 그 뒤에도 다른 참가자와 토론을 계속해 주세요.') },
+    { title: L('An AI moderator reviews your discussion', 'AI 중재자가 토론을 살펴보고 의견을 줘요'), body: L('Partway through, an AI moderator reads the conversation so far, summarizes both sides, and shares its own view on which argument is more convincing. It speaks only once. After that, keep discussing with the other participant.', '대화 중간에 AI 중재자가 지금까지의 대화를 읽고, 양쪽 주장을 요약한 뒤 어느 쪽 주장이 더 설득력 있는지 자기 의견을 한 번 말해요. 그 뒤에도 다른 참가자와 토론을 이어가 주세요.') },
     { title: L('A small timer shows roughly how long is left', '작은 타이머가 남은 시간을 알려 줘요'), body: L('It is only a rough guide to how long the chat lasts. If time runs out while you are typing, you can still send your message.', '대화가 얼마나 이어지는지 알려 주는 대략적인 표시예요. 쓰던 글은 시간이 끝나도 보낼 수 있어요.') },
-    { title: L('After each chat, there are three steps', '토론이 끝나면 세 단계예요'), body: L('① Answer privately again → ② Public answer (the other participant can see it) → ③ A few short questions', '① 비공개로 다시 답하기 → ② 공개 답변(다른 참가자에게 보여요) → ③ 짧은 질문 몇 개') },
+    { title: L('After each chat, there are three steps', '토론이 끝나면 세 단계예요'), body: L('① Answer the same question again → ② See each other’s answers → ③ A few short questions', '① 같은 질문에 다시 답하기 → ② 서로의 답 확인하기 → ③ 짧은 질문 몇 개') },
   ];
   const last = i === pages.length - 1;
   return (
@@ -135,7 +135,6 @@ export function JudgmentForm({ claim, kind, onSubmit }: { claim: string; kind: '
   const initial = kind === 'initial';
   return (
     <>
-      <Pill kind="private" />
       <h1 className="claim">{claim}</h1>
       <Choices label={L('If you had to choose, is this claim true or false?', '반드시 하나를 선택해야 한다면, 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
       <ConfidencePicker value={confidence} onChange={setConfidence} />
@@ -179,11 +178,10 @@ export function PublicAnswer({ store, p }: { store: Store; p: Participant }) {
   useEffect(() => { void store.claim(trial.claimId).then(setClaim); }, [store, trial.claimId]);
   return (
     <Card>
-      <Pill kind="public" />
       {claim === null ? <p>{L('Loading…', '불러오는 중…')}</p> : <h1 className="claim">{claimText(claim, lang)}</h1>}
-      <Choices label={L('Now give your public answer. Is this claim true or false?', '이제 공개 답변을 해 주세요. 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
-      <p className="muted">{L('Your private answer stays private. This public answer is shown to the other debater.', '비공개 답은 그대로 비공개예요. 이 공개 답변은 다른 참가자에게 보여요.')}</p>
-      <Button disabled={!value || claim === null} onClick={() => store.submitPublic(p, value!)}>{L('Share my public answer', '공개 답변 제출')}</Button>
+      <Choices label={L('The discussion is over. Last, tell the other participant what you think: is this claim true or false?', '토론이 끝났어요. 마지막으로 지금 내 생각을 골라 주세요. 이 주장은 참인가요, 거짓인가요?')} value={value} onChange={setValue} options={[['true', L('True', '참')], ['false', L('False', '거짓')]]} />
+      <p className="muted">{L('Your choice is shared with the other participant, and you will see theirs next. It is fine if it differs from your earlier answer.', '고르면 다른 참가자에게도 전달되고, 바로 이어서 상대의 답도 볼 수 있어요. 앞에서 한 답과 달라도 괜찮아요.')}</p>
+      <Button disabled={!value || claim === null} onClick={() => store.submitPublic(p, value!)}>{L('Send my answer', '내 답 보내기')}</Button>
     </Card>
   );
 }
@@ -194,8 +192,7 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
   const word = (s: Side) => (s === 'true' ? L('True', '참') : L('False', '거짓'));
   return (
     <Card>
-      <Pill kind="public" />
-      <h1>{L('Public answers', '공개 답변')}</h1>
+      <h1>{L('Each other’s answers', '서로의 답')}</h1>
       <div className="reveal">
         <div><span>{L('You', '나')}</span><strong>{word(t.public!.answer)}</strong></div>
         <div><span>{L('Other debater', '다른 참가자')}</span><strong>{word(t.public!.debaterAnswer)}</strong></div>
@@ -208,8 +205,12 @@ export function PublicReveal({ store, p }: { store: Store; p: Participant }) {
 const GENDERS: [string, string, string][] = [['man', 'Male', '남'], ['woman', 'Female', '여'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const EDUCATION: [string, string, string][] = [['highschool', 'High school or less', '고등학교 이하'], ['college', 'Some college / associate', '대학 재학·전문학사'], ['bachelor', "Bachelor's degree", '학사'], ['graduate', 'Graduate degree', '석사 이상'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
-/** AI 사용 빈도 (의견을 정리할 때 / 토론할 때) */
+/** 빈도 척도 (CHI/CSCW 연구에서 흔한 "전혀 ~ 거의 매일" 5단계). AI 챗봇 사용 / 의견이 다른 사람과 이야기하는 빈도에 같이 쓴다. */
+const FREQ_LEVELS = ['never', 'rarely', 'sometimes', 'often', 'very_often'] as const;
 const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
+const DEBATE_FREQ: [string, string, string][] = [['never', 'Never', '전혀 없음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
+/** 모국어가 아닐 때만 묻는 읽기·쓰기 능숙도 (5단계, 1=초급 … 5=모국어에 가까움) */
+const PROFICIENCY: [string, string, string][] = [['1', '1 – Beginner', '1 – 초급'], ['2', '2 – Basic', '2 – 초중급'], ['3', '3 – Intermediate', '3 – 중급'], ['4', '4 – Advanced', '4 – 상급'], ['5', '5 – Near-native', '5 – 모국어에 가까움']];
 const AGES = Array.from({ length: 81 }, (_, i) => 19 + i); // 19–99
 
 /** 목록에서 하나를 고르는 질문 (드롭다운) */
@@ -239,12 +240,13 @@ export function DemographicsForm({ store }: { store: Store }) {
   const [gender, setGender] = useState('');
   const [education, setEducation] = useState('');
   const [field, setField] = useState('');
-  const [aiOpinion, setAiOpinion] = useState('');
-  const [aiDiscussion, setAiDiscussion] = useState('');
-  const [comfort, setComfort] = useState<number | undefined>(undefined);
+  const [aiUse, setAiUse] = useState('');
+  const [debateFreq, setDebateFreq] = useState('');
+  const [native, setNative] = useState('');
+  const [proficiency, setProficiency] = useState('');
   const pick = L('Select…', '선택하세요');
   const opts = (xs: [string, string, string][]) => xs.map(([v, en, ko]) => [v, L(en, ko)] as [string, string]);
-  const complete = name.trim().length > 0 && age && gender && education && field && aiOpinion && aiDiscussion && comfort !== undefined;
+  const complete = name.trim().length > 0 && age && gender && education && field && aiUse && debateFreq && native && (native === 'yes' || proficiency);
   return (
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
@@ -258,14 +260,14 @@ export function DemographicsForm({ store }: { store: Store }) {
       <ListQuestion label={L('Gender', '성별')} value={gender} onChange={setGender} placeholder={pick} options={opts(GENDERS)} />
       <ListQuestion label={L('Highest education', '최종 학력')} value={education} onChange={setEducation} placeholder={pick} options={opts(EDUCATION)} />
       <ListQuestion label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} placeholder={pick} options={opts(FIELDS)} />
-      <ListQuestion label={L('How often do you use an AI chatbot (such as ChatGPT) to work out or check your own opinion on a topic?', '어떤 주제에 대한 내 의견을 정리하거나 확인할 때, ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')}
-        hint={L('For example: asking AI whether your view is right, or asking it to help explain your reasons.', '예: 내 생각이 맞는지 AI에게 물어보거나, 내 의견의 이유를 정리하는 데 도움을 받는 경우')} value={aiOpinion} onChange={setAiOpinion} placeholder={pick} options={opts(AI_FREQ)} />
-      <ListQuestion label={L('How often do you use an AI chatbot to prepare for or take part in a discussion or debate?', '토론이나 논쟁을 준비하거나 참여할 때, AI 챗봇을 얼마나 자주 사용하나요?')}
-        hint={L('For example: asking AI for arguments and counterarguments, or asking what to say in an argument.', '예: AI에게 근거와 반론을 물어보거나, 논쟁에서 무슨 말을 할지 도움을 받는 경우')} value={aiDiscussion} onChange={setAiDiscussion} placeholder={pick} options={opts(AI_FREQ)} />
-      <Scale label={L('How comfortable are you discussing science topics in the language you chose for this study?', '이 연구에서 고른 언어로 과학 주제를 토론하는 것이 얼마나 편한가요?')} value={comfort} onChange={setComfort}
-        low={L('Not at all comfortable', '전혀 편하지 않다')} high={L('Very comfortable', '매우 편하다')} />
+      <ListQuestion label={L('How often do you use AI chatbots (such as ChatGPT)?', 'ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')} value={aiUse} onChange={setAiUse} placeholder={pick} options={opts(AI_FREQ)} />
+      <ListQuestion label={L('How often do you talk with someone who disagrees with you about a topic (a discussion or an argument)?', '나와 의견이 다른 사람과 어떤 주제를 두고 이야기(토론·논쟁)할 일이 얼마나 자주 있나요?')}
+        hint={L('In person or online, with friends, family, coworkers or strangers.', '직접 만나서든 온라인에서든, 친구·가족·직장 사람·처음 보는 사람 누구와든 괜찮아요.')} value={debateFreq} onChange={setDebateFreq} placeholder={pick} options={opts(DEBATE_FREQ)} />
+      <ListQuestion label={L('Is English your native language (the language you are most comfortable with)?', '한국어는 나의 모국어(가장 편하게 쓰는 언어)인가요?')} value={native} onChange={(v) => { setNative(v); if (v === 'yes') setProficiency(''); }} placeholder={pick}
+        options={[['yes', L('Yes', '예')], ['no', L('No', '아니요')]]} />
+      {native === 'no' && <ListQuestion label={L('How well can you read and write English?', '한국어로 글을 읽고 쓰는 능력은 어느 정도인가요?')} value={proficiency} onChange={setProficiency} placeholder={pick} options={opts(PROFICIENCY)} />}
       <Button disabled={!complete}
-        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiOpinionReasoning: aiOpinion, aiDiscussion, languageComfort: comfort! } satisfies Demographics)}>
+        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiUse, debateFrequency: debateFreq, nativeLanguage: native as 'yes' | 'no', ...(native === 'no' ? { languageProficiency: Number(proficiency) } : {}) } satisfies Demographics)}>
         {L('Continue', '계속')} <Icon name="arrow" />
       </Button>
     </Card>
