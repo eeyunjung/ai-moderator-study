@@ -174,10 +174,8 @@ const EDUCATION: [string, string, string][] = [['highschool', 'High school or le
 const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or medicine', '자연과학·공학·의학'], ['humanities', 'Humanities or arts', '인문·예술'], ['social', 'Social sciences or business', '사회과학·경영'], ['other', 'Other', '기타'], ['na', 'Prefer not to say', '답하고 싶지 않음']];
 /** 빈도 척도 (CHI/CSCW 연구에서 흔한 "전혀 ~ 거의 매일" 5단계). AI 챗봇 사용 / 의견이 다른 사람과 이야기하는 빈도에 같이 쓴다. */
 const FREQ_LEVELS = ['never', 'rarely', 'sometimes', 'often', 'very_often'] as const;
-const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
 const DEBATE_FREQ: [string, string, string][] = [['never', 'Never', '전혀 없음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
 /** 의견이 다른 사람과 이야기할 때 AI 챗봇 사용 빈도, 신뢰, 의존 (신뢰·의존은 사용하는 사람에게만 묻는다) */
-const LLM_USE: [string, string, string][] = [['never', 'Never', '전혀 쓰지 않음'], ['rarely', 'Rarely', '드물게'], ['sometimes', 'Sometimes', '가끔'], ['often', 'Often', '자주'], ['very_often', 'Almost every time', '거의 매번']];
 const LLM_TRUST: [string, string, string][] = [['1', '1 – Not at all', '1 – 전혀 신뢰하지 않음'], ['2', '2 – A little', '2 – 별로 신뢰하지 않음'], ['3', '3 – Somewhat', '3 – 보통'], ['4', '4 – Quite a lot', '4 – 어느 정도 신뢰함'], ['5', '5 – Completely', '5 – 매우 신뢰함']];
 const LLM_RELIANCE: [string, string, string][] = [['1', '1 – Not at all', '1 – 전혀 의존하지 않음'], ['2', '2 – A little', '2 – 조금 의존함'], ['3', '3 – Somewhat', '3 – 보통'], ['4', '4 – Quite a lot', '4 – 많이 의존함'], ['5', '5 – Completely', '5 – 거의 전적으로 의존함']];
 /** 모국어가 아닐 때만 묻는 읽기·쓰기 능숙도 (5단계, 1=초급 … 5=모국어에 가까움) */
@@ -199,6 +197,39 @@ function ListQuestion({ label, hint, value, onChange, options, placeholder }: { 
   );
 }
 
+/** 사용 빈도를 직접 적는 질문: [기간] 에 약 [횟수] 번. "전혀 쓰지 않아요"를 체크하면 0번으로 기록한다. */
+type Freq = { never: boolean; per: string; times: string };
+const EMPTY_FREQ: Freq = { never: false, per: '', times: '' };
+const freqDone = (f: Freq) => f.never || (f.per !== '' && /^\d{1,3}$/.test(f.times));
+const freqZero = (f: Freq) => f.never || Number(f.times) === 0;
+const PER_DAYS: Record<string, number> = { day: 30, week: 4.345, month: 1, year: 1 / 12 };
+/** 한 달에 몇 번인지(분석용 환산) */
+const perMonth = (f: Freq) => (freqZero(f) ? 0 : +(Number(f.times) * PER_DAYS[f.per]).toFixed(2));
+function FrequencyInput({ label, hint, value, onChange }: { label: string; hint?: string; value: Freq; onChange: (v: Freq) => void }) {
+  const { L } = useLang();
+  const id = useId();
+  return (
+    <div className="field" role="group" aria-labelledby={`${id}-l`}>
+      <label id={`${id}-l`}>{label}</label>
+      {hint && <p className="muted" style={{ margin: '0 0 6px' }}>{hint}</p>}
+      <div className="freq-row">
+        <select aria-label={`${label} — ${L('period', '기간')}`} value={value.per} disabled={value.never} onChange={(e) => onChange({ ...value, per: e.target.value })}>
+          <option value="">{L('Select…', '기간 선택')}</option>
+          <option value="day">{L('a day', '하루')}</option><option value="week">{L('a week', '일주일')}</option><option value="month">{L('a month', '한 달')}</option><option value="year">{L('a year', '1년')}</option>
+        </select>
+        <span>{L('about', '에 약')}</span>
+        <input type="text" inputMode="numeric" maxLength={3} aria-label={`${label} — ${L('number of times', '횟수')}`} placeholder="3" value={value.times} disabled={value.never}
+          onChange={(e) => onChange({ ...value, times: e.target.value.replace(/\D/g, '') })} />
+        <span>{L('times', '번')}</span>
+      </div>
+      <label className="agree" style={{ margin: '6px 0 0' }}>
+        <input type="checkbox" checked={value.never} onChange={(e) => onChange(e.target.checked ? { never: true, per: '', times: '' } : EMPTY_FREQ)} />
+        <span>{L('I never use them', '전혀 쓰지 않아요')}</span>
+      </label>
+    </div>
+  );
+}
+
 /**
  * 인구통계 설문: 본 실험 시작 전 한 번. 모든 질문은 필수이고 목록에서 고른다(이름만 직접 입력).
  * 아래 세 문항의 문구는 연구에서 정해진 그대로 두며 번역하지 않는다:
@@ -211,16 +242,16 @@ export function DemographicsForm({ store }: { store: Store }) {
   const [gender, setGender] = useState('');
   const [education, setEducation] = useState('');
   const [field, setField] = useState('');
-  const [aiUse, setAiUse] = useState('');
+  const [aiUse, setAiUse] = useState<Freq>(EMPTY_FREQ);
   const [debateFreq, setDebateFreq] = useState('');
-  const [llmUse, setLlmUse] = useState('');
+  const [llmUse, setLlmUse] = useState<Freq>(EMPTY_FREQ);
   const [llmTrust, setLlmTrust] = useState('');
   const [llmReliance, setLlmReliance] = useState('');
   const [native, setNative] = useState('');
   const [proficiency, setProficiency] = useState('');
   const pick = L('Select…', '선택하세요');
   const opts = (xs: [string, string, string][]) => xs.map(([v, en, ko]) => [v, L(en, ko)] as [string, string]);
-  const complete = name.trim().length > 0 && age && gender && education && field && aiUse && debateFreq && llmUse && (llmUse === 'never' || (llmTrust && llmReliance)) && native && (native === 'yes' || proficiency);
+  const complete = name.trim().length > 0 && age && gender && education && field && freqDone(aiUse) && debateFreq && freqDone(llmUse) && (freqZero(llmUse) || (llmTrust && llmReliance)) && native && (native === 'yes' || proficiency);
   return (
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
@@ -234,12 +265,12 @@ export function DemographicsForm({ store }: { store: Store }) {
       <ListQuestion label={L('Gender', '성별')} value={gender} onChange={setGender} placeholder={pick} options={opts(GENDERS)} />
       <ListQuestion label={L('Highest education', '최종 학력')} value={education} onChange={setEducation} placeholder={pick} options={opts(EDUCATION)} />
       <ListQuestion label={L('Field of study or work', '전공 또는 직업 분야')} value={field} onChange={setField} placeholder={pick} options={opts(FIELDS)} />
-      <ListQuestion label={L('How often do you use AI chatbots (such as ChatGPT)?', 'ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')} value={aiUse} onChange={setAiUse} placeholder={pick} options={opts(AI_FREQ)} />
+      <FrequencyInput label={L('How often do you use AI chatbots (such as ChatGPT)?', 'ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')} hint={L('Write roughly how many times. For example: a month, about 4 times.', '대략 몇 번인지 적어 주세요. 예: 한 달에 약 4번')} value={aiUse} onChange={setAiUse} />
       <ListQuestion label={L('How often do you talk with someone who disagrees with you about a topic (a discussion or an argument)?', '나와 의견이 다른 사람과 어떤 주제를 두고 이야기(토론·논쟁)할 일이 얼마나 자주 있나요?')}
         hint={L('In person or online, with friends, family, coworkers or strangers.', '직접 만나서든 온라인에서든, 친구·가족·직장 사람·처음 보는 사람 누구와든 괜찮아요.')} value={debateFreq} onChange={setDebateFreq} placeholder={pick} options={opts(DEBATE_FREQ)} />
-      <ListQuestion label={L('When you talk or argue with someone who disagrees with you, how often do you use an AI chatbot such as ChatGPT, Gemini or Claude (for example, to look things up, check your view, or prepare what to say)?', '의견이 다른 사람과 이야기(토론·논쟁)할 때, ChatGPT·Gemini·Claude 같은 AI 챗봇을 얼마나 자주 쓰나요? (예: 사실 확인, 내 생각 점검, 할 말 준비)')}
-        value={llmUse} onChange={(v) => { setLlmUse(v); if (v === 'never') { setLlmTrust(''); setLlmReliance(''); } }} placeholder={pick} options={opts(LLM_USE)} />
-      {llmUse && llmUse !== 'never' && <>
+      <FrequencyInput label={L('When you talk or argue with someone who disagrees with you, how often do you use an AI chatbot such as ChatGPT, Gemini or Claude (for example, to look things up, check your view, or prepare what to say)?', '의견이 다른 사람과 이야기(토론·논쟁)할 때, ChatGPT·Gemini·Claude 같은 AI 챗봇을 얼마나 자주 쓰나요? (예: 사실 확인, 내 생각 점검, 할 말 준비)')}
+        hint={L('Write roughly how many times you use it in those situations.', '그런 상황에서 쓰는 횟수를 대략 적어 주세요.')} value={llmUse} onChange={(v) => { setLlmUse(v); if (freqZero(v)) { setLlmTrust(''); setLlmReliance(''); } }} />
+      {freqDone(llmUse) && !freqZero(llmUse) && <>
         <ListQuestion label={L('In those situations, how much do you trust what the AI chatbot tells you?', '그럴 때, AI 챗봇이 알려 주는 내용을 얼마나 신뢰하나요?')} value={llmTrust} onChange={setLlmTrust} placeholder={pick} options={opts(LLM_TRUST)} />
         <ListQuestion label={L('How much do you rely on the AI chatbot when you decide what you think?', '내 생각을 정할 때 AI 챗봇에 얼마나 의존하나요?')} value={llmReliance} onChange={setLlmReliance} placeholder={pick} options={opts(LLM_RELIANCE)} />
       </>}
@@ -247,7 +278,7 @@ export function DemographicsForm({ store }: { store: Store }) {
         options={[['yes', L('Yes', '예')], ['no', L('No', '아니요')]]} />
       {native === 'no' && <ListQuestion label={L('How well can you read and write English?', '한국어로 글을 읽고 쓰는 능력은 어느 정도인가요?')} value={proficiency} onChange={setProficiency} placeholder={pick} options={opts(PROFICIENCY)} />}
       <Button disabled={!complete}
-        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiUse, debateFrequency: debateFreq, llmDiscussionUse: llmUse, ...(llmUse !== 'never' ? { llmTrust: Number(llmTrust), llmReliance: Number(llmReliance) } : {}), nativeLanguage: native as 'yes' | 'no', ...(native === 'no' ? { languageProficiency: Number(proficiency) } : {}) } satisfies Demographics)}>
+        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiUseNever: aiUse.never || Number(aiUse.times) === 0, ...(freqZero(aiUse) ? {} : { aiUseTimes: Number(aiUse.times), aiUsePer: aiUse.per as Demographics['aiUsePer'] }), aiUsePerMonth: perMonth(aiUse), debateFrequency: debateFreq, llmDiscussionNever: freqZero(llmUse), ...(freqZero(llmUse) ? {} : { llmDiscussionTimes: Number(llmUse.times), llmDiscussionPer: llmUse.per as Demographics['aiUsePer'] }), llmDiscussionPerMonth: perMonth(llmUse), ...(!freqZero(llmUse) ? { llmTrust: Number(llmTrust), llmReliance: Number(llmReliance) } : {}), nativeLanguage: native as 'yes' | 'no', ...(native === 'no' ? { languageProficiency: Number(proficiency) } : {}) } satisfies Demographics)}>
         {L('Continue', '계속')} <Icon name="arrow" />
       </Button>
     </Card>

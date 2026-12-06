@@ -339,3 +339,18 @@ describe('중재자 표시: 한 줄 요약 + 줄별 요약', () => {
     }
   });
 });
+
+describe('토론자가 중재자 단어에 답하는 것은 허용, 중재자 행세는 거절', () => {
+  it('참가자가 중재자를 언급해 토론자가 "중재자"라고 답해도 통과한다', async () => {
+    const w = baseWorld();
+    w.openai = () => completion(JSON.stringify(okReply('Whatever the moderator said, my view stays the same. What about my point seems weak to you?')));
+    install(w);
+    expect((await (await call(DEB)).json()).ok).toBe(true);
+  });
+  it('토론자가 자기를 중재자라고 하거나 요약을 쓰면 거절한다', async () => {
+    for (const bad of ['As the moderator I would say you are both partly right.', 'Summary of the discussion: you two disagree.', 'I am the moderator here and I think you are right.']) {
+      resetForTests(); const w = baseWorld(); w.openai = () => completion(JSON.stringify(okReply(bad))); install(w);
+      expect((await (await call(DEB)).json()).ok, bad).toBe(false);
+    }
+  });
+});

@@ -21,9 +21,11 @@ export interface Judgment { answer: Side; confidence: number; at: number;
 /** name은 연구 기록용으로만 저장하고 내보내는 데이터 파일(CSV)에는 넣지 않는다(익명 처리). */
 export interface Demographics {
   name: string; age: number; gender: string; education: string; field: string;
-  /** AI 챗봇 사용 빈도 (never … very_often) */ aiUse?: string;
+  /** AI 챗봇 사용 빈도(직접 입력): 전혀 쓰지 않음 / [기간]에 [횟수]번 / 한 달 환산 */ aiUseNever?: boolean; aiUseTimes?: number; aiUsePer?: 'day' | 'week' | 'month' | 'year'; aiUsePerMonth?: number;
+  /** (이전 버전) AI 챗봇 사용 빈도 단계 */ aiUse?: string;
   /** 의견이 다른 사람과 이야기(토론·논쟁)하는 빈도 */ debateFrequency?: string;
-  /** 의견이 다른 사람과 이야기할 때 AI 챗봇 사용 빈도 (never … very_often) */ llmDiscussionUse?: string;
+  /** 의견이 다른 사람과 이야기할 때 AI 챗봇 사용 빈도(직접 입력) */ llmDiscussionNever?: boolean; llmDiscussionTimes?: number; llmDiscussionPer?: 'day' | 'week' | 'month' | 'year'; llmDiscussionPerMonth?: number;
+  /** (이전 버전) 같은 질문의 단계형 답 */ llmDiscussionUse?: string;
   /** 위 사용자에게만: AI 챗봇 내용에 대한 신뢰 1–5 */ llmTrust?: number;
   /** 위 사용자에게만: AI 챗봇에 대한 의존 1–5 */ llmReliance?: number;
   /** 연구 언어가 모국어인가 */ nativeLanguage?: 'yes' | 'no';

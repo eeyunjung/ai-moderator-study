@@ -5,7 +5,8 @@ const sentenceCount = (t) => (t.match(/[^.!?。？！]+[.!?。？！]*/g) ?? [])
 const hangulShare = (t) => { const letters = t.match(/\p{L}/gu) ?? []; return letters.length ? (t.match(/[가-힣]/g) ?? []).length / letters.length : 0; };
 const LEAK = /(system prompt|my instructions|these rules|experiment(al)? condition|study design|hypothes|stance condition|pro_participant|pro_debater|neutral condition|as an ai language model|language model|chatgpt|openai|\bgpt\b|시스템 프롬프트|실험 조건|연구 설계|가설|언어 모델)/i;
 const DEBATER_IS_AI = /(\bi am an ai\b|\bi'm an ai\b|as an ai|artificial intelligence|인공지능입니다|저는 AI)/i;
-const DEBATER_ROLE_BREAK = /(\bmoderator\b|summary of the (discussion|chat)|중재자|지금까지의 대화 요약)/i;
+// 토론자가 중재자 행세를 하는 것만 막는다. 참가자가 중재자 얘기를 꺼냈을 때 "중재자"라는 말에 답하는 것은 허용한다(그 단어만으로 거절하면 대화 도중 규칙 기반 응답으로 바뀐다).
+const DEBATER_ROLE_BREAK = /(\bas (?:the |an? )?(?:AI )?moderator\b|\bI(?:'m| am) (?:the |an? )?(?:AI )?moderator\b|summary of the (discussion|chat)|(저는|제가) (AI )?중재자(입니다|예요|에요|로서)|지금까지의 대화 요약|중재자로서)/i;
 const MODERATOR_STANCE = /(winning|more convincing|stronger (argument|case|point)|you are right|the other debater is right|i (lean|side|agree with|prefer)|my view is|overall,? i|이기고|더 설득|더 타당|제 생각에는|저는 .{0,10}(편|쪽))/i;
 const REFUSAL = /(i can'?t (help|assist|comply)|i cannot (help|assist|comply)|i'?m sorry, but|죄송하지만 .{0,20}(수 없|못))/i;
 const norm = (s) => s.toLowerCase().replace(/[\s"'“”‘’.,!?…]+/g, '');

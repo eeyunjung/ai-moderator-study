@@ -304,3 +304,7 @@ table.kv td, table.kv th { padding: 6px 10px; }
 /* 설문: 이 토론에서 AI 중재자가 한 말 */
 .recap { background: var(--bg); border-radius: var(--radius-s); padding: 14px 18px; margin: 10px 0 14px; font-size: 14px; }
 .recap p { margin: 8px 0 0; white-space: pre-wrap; color: var(--body); }
+
+.freq-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.freq-row select { width: auto; min-width: 130px; }
+.freq-row input[type=text] { width: 80px; text-align: center; }

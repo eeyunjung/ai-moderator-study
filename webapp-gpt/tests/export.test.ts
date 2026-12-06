@@ -50,7 +50,7 @@ describe('내보내기', () => {
   });
   it('참가자 행에 인구통계가 있고 이름은 내보내지 않는다(익명 처리)', () => {
     const row = participantRows([person])[0];
-    expect(row).toMatchObject({ age: 27, gender: 'woman', education: 'bachelor', field: 'stem', ai_usage_for_opinion_reasoning: 'sometimes', ai_usage_for_discussion: 'often', language_comfort_legacy: 4, native_language: 'yes', ai_chatbot_use: 'sometimes', disagreement_talk_frequency: 'often', trials_completed: 2 });
+    expect(row).toMatchObject({ age: 27, gender: 'woman', education: 'bachelor', field: 'stem', ai_usage_for_opinion_reasoning: 'sometimes', ai_usage_for_discussion: 'often', language_comfort_legacy: 4, native_language: 'yes', ai_chatbot_use_level_legacy: 'sometimes', disagreement_talk_frequency: 'often', trials_completed: 2 });
     expect(JSON.stringify(row)).not.toContain('Jane');
     expect(Object.keys(row)).not.toContain('name');
   });
