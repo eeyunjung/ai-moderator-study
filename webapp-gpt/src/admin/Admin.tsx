@@ -177,7 +177,7 @@ function Dashboard() {
                 const g = progressOf(p, msgs[p.id], now);
                 return (
                   <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
-                    <td><b>{p.demographics?.name || '(이름 없음)'}</b><br /><small className="muted">{p.code} · {p.phase}</small></td>
+                    <td><b>{p.demographics?.name || '(이름 없음)'}</b>{p.source === 'local_offline' && <span className="chip src-local" title={p.sourceNote}>로컬 진행 · 규칙 AI</span>}<br /><small className="muted">{p.code} · {p.phase}</small></td>
                     <td>{g.state}<br /><small className="muted">{g.where}</small></td>
                     {[0, 1, 2].map((r) => <td key={r} className="rcell"><RoundCell t={p.trials?.[`t${r}`]} key_={key} /></td>)}
                     <td><small className="muted">대화 {msgs[p.id]?.length ?? 0}개<br />{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</small><br /><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
@@ -189,7 +189,7 @@ function Dashboard() {
           </div>
           {viewed && (
             <div className="admin-transcript">
-              <h3>{viewed.demographics?.name || '(이름 없음)'} <small className="muted">· {viewed.code}</small></h3>
+              <h3>{viewed.demographics?.name || '(이름 없음)'} <small className="muted">· {viewed.code}</small>{viewed.source === 'local_offline' && <span className="chip src-local">로컬 진행 · 규칙 AI</span>}</h3>{viewed.source === 'local_offline' && <p className="warn">{viewed.sourceNote}</p>}
               <details className="fold">
                 <summary>인구통계 정보 보기</summary>
                 {viewed.demographics ? (

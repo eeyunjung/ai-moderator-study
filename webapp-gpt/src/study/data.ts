@@ -72,6 +72,8 @@ export interface Participant {
   /** 화면별 머문 시간 기록 */
   screenLog?: Record<string, ScreenSnap>;
   dataChoice?: 'keep' | 'withdraw';
+  /** 'local_offline': 로컬(오프라인 규칙 기반 버전)에서 진행하고 GPT 어드민에 옮겨 붙인 기록. 이 버전의 AI는 GPT가 아니라 규칙 엔진이다. */ source?: 'local_offline';
+  sourceNote?: string;
   releaseId?: string; frontendBuildId?: string; environment?: string; configSnapshot?: Record<string, unknown>;
   assignmentMethod?: string; plannedClaimOrder?: string[]; plannedConditionOrder?: Condition[];
 }

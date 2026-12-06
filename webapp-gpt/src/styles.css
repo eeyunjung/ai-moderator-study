@@ -298,3 +298,5 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .mod-banner details.replay { margin-top: 8px; background: #fff; border-radius: 12px; padding: 8px 12px; color: var(--body); }
 .mod-banner details.replay summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .mod-banner details.replay p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14px; }
+
+.chip.src-local { background: #fff4d6 !important; color: #7a4b00 !important; margin-left: 8px; font-weight: 600; font-size: 11px; }

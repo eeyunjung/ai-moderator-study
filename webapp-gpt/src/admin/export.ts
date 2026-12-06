@@ -22,7 +22,7 @@ export function surveyMean(items: { id: string; reverse?: boolean }[], answers?:
 }
 
 const base = (p: Row) => ({
-  participant: p.code, phase: p.phase, language_at_start: p.lang ?? '', status: p.status, exited_early: !!p.exitedEarly, exited_at: p.exitedAt ? new Date(p.exitedAt).toISOString() : '', exit_stage: p.exitStage ? `${p.exitStage.status}/r${p.exitStage.round + 1}/${p.exitStage.step ?? ''}` : '', data_choice: p.dataChoice ?? '',
+  participant: p.code, phase: p.phase, data_source: p.source === 'local_offline' ? 'local_offline_rules_engine' : 'gpt_web', language_at_start: p.lang ?? '', status: p.status, exited_early: !!p.exitedEarly, exited_at: p.exitedAt ? new Date(p.exitedAt).toISOString() : '', exit_stage: p.exitStage ? `${p.exitStage.status}/r${p.exitStage.round + 1}/${p.exitStage.step ?? ''}` : '', data_choice: p.dataChoice ?? '',
   assignment: p.assignment ?? '', rounds: p.rounds ?? '', pre_sec: p.preSec ?? '', post_sec: p.postSec ?? '',
   protocol_version: p.protocolVersion ?? '', content_version: p.contentVersion ?? '', survey_version: p.surveyVersion ?? '',
 });
@@ -160,7 +160,7 @@ export function messageRows(ps: Row[], msgs: MsgsBy) {
   return ps.flatMap((p) => (msgs[p.id] ?? []).map((m) => {
     const t = p.trials?.[`t${m.trial}`];
     return {
-      participant: p.code, phase: p.phase, assignment: p.assignment ?? '', round: m.trial + 1, condition: t?.condition ?? '', claim_id: t?.claimId ?? '',
+      participant: p.code, phase: p.phase, data_source: p.source === 'local_offline' ? 'local_offline_rules_engine' : 'gpt_web', assignment: p.assignment ?? '', round: m.trial + 1, condition: t?.condition ?? '', claim_id: t?.claimId ?? '',
       seq: m.seq, sender: m.sender, discussion_phase: m.phase ?? '', language: m.lang ?? '', debater_act: m.act ?? '', ai_source: m.src ?? '',
       seconds_from_open: t?.discussionOpenedAt !== undefined ? +((m.clientAt - t.discussionOpenedAt) / 1000).toFixed(1) : '',
       typing_compose_s: m.typing ? +(m.typing.composeMs / 1000).toFixed(1) : '', typing_latency_s: m.typing?.latencyMs !== undefined ? +(m.typing.latencyMs / 1000).toFixed(1) : '',
