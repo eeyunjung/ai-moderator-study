@@ -22,6 +22,9 @@ export interface Demographics {
   name: string; age: number; gender: string; education: string; field: string;
   /** AI 챗봇 사용 빈도 (never … very_often) */ aiUse?: string;
   /** 의견이 다른 사람과 이야기(토론·논쟁)하는 빈도 */ debateFrequency?: string;
+  /** 의견이 다른 사람과 이야기할 때 AI 챗봇 사용 빈도 (never … very_often) */ llmDiscussionUse?: string;
+  /** 위 사용자에게만: AI 챗봇 내용에 대한 신뢰 1–5 */ llmTrust?: number;
+  /** 위 사용자에게만: AI 챗봇에 대한 의존 1–5 */ llmReliance?: number;
   /** 연구 언어가 모국어인가 */ nativeLanguage?: 'yes' | 'no';
   /** 모국어가 아닐 때만: 읽기·쓰기 능숙도 1–5 */ languageProficiency?: number;
   /** 이전 버전(구 문항) 기록 호환용 */ aiOpinionReasoning?: string; aiDiscussion?: string; languageComfort?: number;

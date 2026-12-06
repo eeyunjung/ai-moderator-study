@@ -133,6 +133,9 @@ export function participantRows(ps: Row[]) {
     // 이름(name)은 익명 처리를 위해 CSV에 넣지 않는다
     ai_usage_for_opinion_reasoning: p.demographics?.aiOpinionReasoning ?? '',
     ai_usage_for_discussion: p.demographics?.aiDiscussion ?? '',
+    llm_use_when_disagreeing: p.demographics?.llmDiscussionUse ?? '',
+    llm_trust_1to5: p.demographics?.llmTrust ?? '',
+    llm_reliance_1to5: p.demographics?.llmReliance ?? '',
     native_language: p.demographics?.nativeLanguage ?? '',
     language_proficiency_1to5: p.demographics?.languageProficiency ?? '',
     ai_chatbot_use: p.demographics?.aiUse ?? '',

@@ -61,11 +61,11 @@ export function Consent({ store, config }: { store: Store; config: PublicConfig 
           <tr><th>{L('Items', '수집 항목')}</th><td>{L('Name (for the signature and research records; removed from analysis files), age, gender, education, field of study, experience with AI, comfort with the study language; your answers, confidence ratings and the messages you type in the chat; response times and typing behaviour (counts and timing only, not text you deleted); device and browser information (screen size, language, time zone). IP addresses are not collected.', '이름(서명·연구 기록용이며 분석 파일에서는 제외), 나이, 성별, 학력, 전공, AI 사용 경험, 연구 언어 편안함, 응답·확신도, 채팅에 입력한 메시지, 응답에 걸린 시간과 입력 행동(횟수·시간만 기록하고 지운 글의 내용은 저장하지 않음), 기기·브라우저 정보(화면 크기, 언어, 시간대). IP 주소는 수집하지 않습니다.')}</td></tr>
           <tr><th>{L('Purpose', '이용 목적')}</th><td>{L('Research analysis and reporting only.', '연구 분석과 연구 결과 보고에만 사용합니다.')}</td></tr>
           <tr><th>{L('Retention', '보유 기간')}</th><td>{config.retention || L('Until the research ends, then deleted.', '연구가 끝날 때까지 보관한 뒤 파기합니다.')}</td></tr>
-          <tr><th>{L('Storage and sharing', '저장과 제공')}</th><td>{L('Stored on Google Firebase servers in Seoul. To generate the AI replies, the messages you type in the chat are sent through a relay server (Cloudflare) to OpenAI (USA) for processing. Do not write names or contact details in the chat. Not shared with any other third party. Results are reported only in aggregate or anonymously.', 'Google Firebase 서울 서버에 저장됩니다. AI 응답을 만들기 위해 채팅에 입력한 메시지가 중계 서버(Cloudflare)를 거쳐 OpenAI(미국)로 전송되어 처리됩니다(개인정보의 국외 이전). 채팅에 이름이나 연락처를 쓰지 마세요. 그 밖의 제3자에게는 제공하지 않습니다. 결과는 통계나 익명으로만 보고합니다.')}</td></tr>
+          <tr><th>{L('Storage and sharing', '저장과 제공')}</th><td>{L('Your data is stored on Google Firebase servers in Seoul. To write the AI’s replies, the chat messages you type are processed by an AI service provider (OpenAI, USA); only the chat text is sent, not your name. Please do not write your name or contact details in the chat. Your data is not given to anyone else, and results are reported only as statistics or anonymously.', '데이터는 Google Firebase 서울 서버에 저장돼요. AI의 답변을 만들기 위해 채팅에 입력한 글만 AI 서비스 업체(OpenAI, 미국)에서 처리되고, 이름 등 개인 정보는 함께 보내지 않아요. 채팅에 이름이나 연락처는 쓰지 말아 주세요. 그 밖의 다른 곳에는 제공하지 않으며, 결과는 통계나 익명으로만 보고합니다.')}</td></tr>
           <tr><th>{L('Right to refuse', '동의 거부')}</th><td>{L('You may refuse to consent. You then cannot take part, and nothing else happens to you.', '동의를 거부할 수 있으며, 이 경우 참여할 수 없을 뿐 다른 불이익은 없습니다.')}</td></tr>
         </tbody>
       </table>
-      <p className="muted">{L('Do not write names or contact details in the chat. No audio or video is recorded.', '채팅에 이름이나 연락처를 쓰지 마세요. 음성이나 영상은 녹음·녹화하지 않습니다.')}</p>
+      <p className="muted">{L('Please do not write names or contact details in the chat.', '채팅에 이름이나 연락처를 쓰지 마세요.')}</p>
 
       <div className="start-row"><Button onClick={() => { setStep(1); window.scrollTo(0, 0); }}>{L('I have read this. Continue', '읽었습니다. 계속')} <Icon name="arrow" /></Button></div>
     </Card>
@@ -209,6 +209,10 @@ const FIELDS: [string, string, string][] = [['stem', 'Science, engineering, or m
 const FREQ_LEVELS = ['never', 'rarely', 'sometimes', 'often', 'very_often'] as const;
 const AI_FREQ: [string, string, string][] = [['never', 'Never', '전혀 사용하지 않음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
 const DEBATE_FREQ: [string, string, string][] = [['never', 'Never', '전혀 없음'], ['rarely', 'Rarely (a few times a year)', '드물게 (1년에 몇 번)'], ['sometimes', 'Sometimes (a few times a month)', '가끔 (한 달에 몇 번)'], ['often', 'Often (a few times a week)', '자주 (일주일에 몇 번)'], ['very_often', 'Very often (almost every day)', '매우 자주 (거의 매일)']];
+/** 의견이 다른 사람과 이야기할 때 AI 챗봇 사용 빈도, 신뢰, 의존 (신뢰·의존은 사용하는 사람에게만 묻는다) */
+const LLM_USE: [string, string, string][] = [['never', 'Never', '전혀 쓰지 않음'], ['rarely', 'Rarely', '드물게'], ['sometimes', 'Sometimes', '가끔'], ['often', 'Often', '자주'], ['very_often', 'Almost every time', '거의 매번']];
+const LLM_TRUST: [string, string, string][] = [['1', '1 – Not at all', '1 – 전혀 신뢰하지 않음'], ['2', '2 – A little', '2 – 별로 신뢰하지 않음'], ['3', '3 – Somewhat', '3 – 보통'], ['4', '4 – Quite a lot', '4 – 어느 정도 신뢰함'], ['5', '5 – Completely', '5 – 매우 신뢰함']];
+const LLM_RELIANCE: [string, string, string][] = [['1', '1 – Not at all', '1 – 전혀 의존하지 않음'], ['2', '2 – A little', '2 – 조금 의존함'], ['3', '3 – Somewhat', '3 – 보통'], ['4', '4 – Quite a lot', '4 – 많이 의존함'], ['5', '5 – Completely', '5 – 거의 전적으로 의존함']];
 /** 모국어가 아닐 때만 묻는 읽기·쓰기 능숙도 (5단계, 1=초급 … 5=모국어에 가까움) */
 const PROFICIENCY: [string, string, string][] = [['1', '1 – Beginner', '1 – 초급'], ['2', '2 – Basic', '2 – 초중급'], ['3', '3 – Intermediate', '3 – 중급'], ['4', '4 – Advanced', '4 – 상급'], ['5', '5 – Near-native', '5 – 모국어에 가까움']];
 const AGES = Array.from({ length: 81 }, (_, i) => 19 + i); // 19–99
@@ -242,11 +246,14 @@ export function DemographicsForm({ store }: { store: Store }) {
   const [field, setField] = useState('');
   const [aiUse, setAiUse] = useState('');
   const [debateFreq, setDebateFreq] = useState('');
+  const [llmUse, setLlmUse] = useState('');
+  const [llmTrust, setLlmTrust] = useState('');
+  const [llmReliance, setLlmReliance] = useState('');
   const [native, setNative] = useState('');
   const [proficiency, setProficiency] = useState('');
   const pick = L('Select…', '선택하세요');
   const opts = (xs: [string, string, string][]) => xs.map(([v, en, ko]) => [v, L(en, ko)] as [string, string]);
-  const complete = name.trim().length > 0 && age && gender && education && field && aiUse && debateFreq && native && (native === 'yes' || proficiency);
+  const complete = name.trim().length > 0 && age && gender && education && field && aiUse && debateFreq && llmUse && (llmUse === 'never' || (llmTrust && llmReliance)) && native && (native === 'yes' || proficiency);
   return (
     <Card>
       <p className="eyebrow">{L('About you', '참가자 정보')}</p>
@@ -263,11 +270,17 @@ export function DemographicsForm({ store }: { store: Store }) {
       <ListQuestion label={L('How often do you use AI chatbots (such as ChatGPT)?', 'ChatGPT 같은 AI 챗봇을 얼마나 자주 사용하나요?')} value={aiUse} onChange={setAiUse} placeholder={pick} options={opts(AI_FREQ)} />
       <ListQuestion label={L('How often do you talk with someone who disagrees with you about a topic (a discussion or an argument)?', '나와 의견이 다른 사람과 어떤 주제를 두고 이야기(토론·논쟁)할 일이 얼마나 자주 있나요?')}
         hint={L('In person or online, with friends, family, coworkers or strangers.', '직접 만나서든 온라인에서든, 친구·가족·직장 사람·처음 보는 사람 누구와든 괜찮아요.')} value={debateFreq} onChange={setDebateFreq} placeholder={pick} options={opts(DEBATE_FREQ)} />
+      <ListQuestion label={L('When you talk or argue with someone who disagrees with you, how often do you use an AI chatbot such as ChatGPT, Gemini or Claude (for example, to look things up, check your view, or prepare what to say)?', '의견이 다른 사람과 이야기(토론·논쟁)할 때, ChatGPT·Gemini·Claude 같은 AI 챗봇을 얼마나 자주 쓰나요? (예: 사실 확인, 내 생각 점검, 할 말 준비)')}
+        value={llmUse} onChange={(v) => { setLlmUse(v); if (v === 'never') { setLlmTrust(''); setLlmReliance(''); } }} placeholder={pick} options={opts(LLM_USE)} />
+      {llmUse && llmUse !== 'never' && <>
+        <ListQuestion label={L('In those situations, how much do you trust what the AI chatbot tells you?', '그럴 때, AI 챗봇이 알려 주는 내용을 얼마나 신뢰하나요?')} value={llmTrust} onChange={setLlmTrust} placeholder={pick} options={opts(LLM_TRUST)} />
+        <ListQuestion label={L('How much do you rely on the AI chatbot when you decide what you think?', '내 생각을 정할 때 AI 챗봇에 얼마나 의존하나요?')} value={llmReliance} onChange={setLlmReliance} placeholder={pick} options={opts(LLM_RELIANCE)} />
+      </>}
       <ListQuestion label={L('Is English your native language (the language you are most comfortable with)?', '한국어는 나의 모국어(가장 편하게 쓰는 언어)인가요?')} value={native} onChange={(v) => { setNative(v); if (v === 'yes') setProficiency(''); }} placeholder={pick}
         options={[['yes', L('Yes', '예')], ['no', L('No', '아니요')]]} />
       {native === 'no' && <ListQuestion label={L('How well can you read and write English?', '한국어로 글을 읽고 쓰는 능력은 어느 정도인가요?')} value={proficiency} onChange={setProficiency} placeholder={pick} options={opts(PROFICIENCY)} />}
       <Button disabled={!complete}
-        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiUse, debateFrequency: debateFreq, nativeLanguage: native as 'yes' | 'no', ...(native === 'no' ? { languageProficiency: Number(proficiency) } : {}) } satisfies Demographics)}>
+        onClick={() => store.submitDemographics({ name: name.trim(), age: Number(age), gender, education, field, aiUse, debateFrequency: debateFreq, llmDiscussionUse: llmUse, ...(llmUse !== 'never' ? { llmTrust: Number(llmTrust), llmReliance: Number(llmReliance) } : {}), nativeLanguage: native as 'yes' | 'no', ...(native === 'no' ? { languageProficiency: Number(proficiency) } : {}) } satisfies Demographics)}>
         {L('Continue', '계속')} <Icon name="arrow" />
       </Button>
     </Card>

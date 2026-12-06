@@ -17,7 +17,7 @@ describe('인구통계 설문', () => {
   };
   it('모든 질문은 목록(드롭다운)이고, 모국어가 아닐 때만 능숙도를 묻는다', () => {
     mount();
-    expect(document.querySelectorAll('select').length).toBe(7); // 나이·성별·학력·전공·AI 사용·의견 다른 사람과의 대화·모국어
+    expect(document.querySelectorAll('select').length).toBe(8); // 나이·성별·학력·전공·AI 사용·의견 다른 사람과의 대화·토론 시 AI 사용·모국어 (신뢰·의존은 사용자에게만)
     expect(screen.queryByLabelText(/How well can you read and write/)).toBeNull();
     choose(/Is English your native language/, 'no');
     expect(screen.getByLabelText(/How well can you read and write/)).toBeTruthy();
@@ -26,8 +26,9 @@ describe('인구통계 설문', () => {
   });
   it('문항은 문구 그대로 묻는다', () => {
     mount();
-    for (const label of [/^Name \(will be anonymized\)/, /How often do you use AI chatbots/, /talk with someone who disagrees with you/, /Is English your native language/]) expect(screen.getByLabelText(label)).toBeTruthy();
+    for (const label of [/^Name \(will be anonymized\)/, /How often do you use AI chatbots/, /talk with someone who disagrees with you/, /argue with someone who disagrees with you, how often/, /Is English your native language/]) expect(screen.getByLabelText(label)).toBeTruthy();
   });
+  const llmNever = () => choose(/argue with someone who disagrees with you, how often/, 'never');
   const fillBase = () => { choose('Age', '27'); choose('Gender', 'woman'); choose('Highest education', 'bachelor'); choose('Field of study or work', 'stem'); };
   it('모든 문항에 답해야 계속할 수 있고, 답이 그대로 전달된다 (모국어)', () => {
     const submit = mount();
@@ -36,16 +37,19 @@ describe('인구통계 설문', () => {
     fillBase();
     choose(/How often do you use AI chatbots/, 'sometimes');
     choose(/talk with someone who disagrees with you/, 'often');
-    expect(button().disabled).toBe(true); // 모국어 질문이 남음
+    expect(button().disabled).toBe(true); // 아직 질문이 남음
+    choose(/argue with someone who disagrees with you, how often/, 'sometimes');
+    expect(screen.getByLabelText(/how much do you trust/)).toBeTruthy();
+    choose(/how much do you trust/, '4'); expect(button().disabled).toBe(true); choose(/much do you rely/, '2');
     choose(/Is English your native language/, 'yes');
     expect(button().disabled).toBe(false);
     fireEvent.click(button());
-    expect(submit).toHaveBeenCalledWith({ name: 'Jane Doe', age: 27, gender: 'woman', education: 'bachelor', field: 'stem', aiUse: 'sometimes', debateFrequency: 'often', nativeLanguage: 'yes' });
+    expect(submit).toHaveBeenCalledWith({ name: 'Jane Doe', age: 27, gender: 'woman', education: 'bachelor', field: 'stem', aiUse: 'sometimes', debateFrequency: 'often', llmDiscussionUse: 'sometimes', llmTrust: 4, llmReliance: 2, nativeLanguage: 'yes' });
   });
   it('모국어가 아니면 능숙도까지 답해야 계속할 수 있다', () => {
     const submit = mount();
     fireEvent.change(screen.getByLabelText(/^Name \(will be anonymized\)/), { target: { value: 'Jane' } });
-    fillBase(); choose(/How often do you use AI chatbots/, 'never'); choose(/talk with someone who disagrees with you/, 'rarely');
+    fillBase(); choose(/How often do you use AI chatbots/, 'never'); choose(/talk with someone who disagrees with you/, 'rarely'); llmNever();
     choose(/Is English your native language/, 'no');
     expect(button().disabled).toBe(true);
     choose(/How well can you read and write/, '4');
@@ -55,7 +59,7 @@ describe('인구통계 설문', () => {
   });
   it('이름이 비어 있으면 계속할 수 없다', () => {
     mount();
-    fillBase(); choose(/How often do you use AI chatbots/, 'often'); choose(/talk with someone who disagrees with you/, 'often'); choose(/Is English your native language/, 'yes');
+    fillBase(); choose(/How often do you use AI chatbots/, 'often'); choose(/talk with someone who disagrees with you/, 'often'); llmNever(); choose(/Is English your native language/, 'yes');
     expect(button().disabled).toBe(true);
   });
   it('한국어로 보면 질문과 선택지가 모두 한국어이다', () => {
