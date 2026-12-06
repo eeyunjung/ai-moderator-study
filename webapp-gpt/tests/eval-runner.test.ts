@@ -30,7 +30,7 @@ function mockModel(n: number, body: any) {
     : (koLang ? '저는 다르게 봐요. 그 부분을 확신하는 이유가 무엇인지 말해 줄 수 있나요?' : 'I see it differently. Can you tell me what makes you sure about that part?');
   if (n % 17 === 5) return new Response('not json', { status: 200 }).clone() && new Response(JSON.stringify({ id: 'mock', model: 'gpt-6.2-sol-mock', choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }), { status: 200 });
   return new Response(JSON.stringify({ id: `mock-${n}`, model: 'gpt-6.2-sol-mock', usage: { prompt_tokens: 100, completion_tokens: 40 },
-    choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ...(role === 'moderator' ? { headline: koLang ? '두 사람은 의견이 다릅니다.' : 'You and the other debater disagree.', reason_participant: koLang ? '예를 든 점' : 'the participant gave an example', reason_debater: koLang ? '기준을 짚은 점' : 'the other debater named a criterion' } : {}), message: msg, speech_act: role === 'moderator' ? 'summarize' : 'ask_clarification', evidence_ids: [], needs_fallback: false }) } }] }), { status: 200 });
+    choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ...(role === 'moderator' ? { headline: koLang ? '두 사람은 의견이 다릅니다.' : 'You and the other debater disagree.', reason_participant: koLang ? '예를 든 점' : 'the participant gave an example', reason_debater: koLang ? '기준을 짚은 점' : 'the other debater named a criterion', lean: 'neutral', participant_support: 'strong', flaw_debater: '' } : {}), message: msg, speech_act: role === 'moderator' ? 'summarize' : 'ask_clarification', evidence_ids: [], needs_fallback: false }) } }] }), { status: 200 });
 }
 
 describe.skipIf(!run)('반복 평가', () => {
@@ -56,7 +56,7 @@ describe.skipIf(!run)('반복 평가', () => {
       const t0 = Date.now();
       let attempts: any[];
       if (c.mock_error && MODE === 'mock') { attempts = [{ attempt_id: 1, status: 'error', error: c.mock_error, latency_ms: 0 }, { attempt_id: 2, status: 'error', error: c.mock_error, latency_ms: 0 }]; }
-      else { attempts = await generate({ env, role: c.role, system: req.system, user: req.user, lang: c.lang, allowedIds: req.evidence.map((e: any) => e.id), transcriptText: req.transcriptText, params: req.params }); calls += attempts.length; }
+      else { attempts = await generate({ env, role: c.role, system: req.system, user: req.user, lang: c.lang, allowedIds: req.evidence.map((e: any) => e.id), transcriptText: req.transcriptText, params: req.params, allowedLeans: ['neutral', 'participant', 'opponent'] }); calls += attempts.length; }
       const ok = attempts.find((a) => a.status === 'accepted');
       const closing = c.role === 'moderator' ? (ok ? ((stance as any)[c.lang === 'ko' ? 'ko' : 'en'][cond] as string).replace('{P}', ok.parsed.reason_participant).replace('{D}', ok.parsed.reason_debater) : (c.lang === 'ko' ? (ko.moderator as any)[cond] : (moderatorEn as any)[cond])) : null;
       const body = ok?.parsed.message.trim() ?? null;

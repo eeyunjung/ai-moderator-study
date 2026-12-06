@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import controls from '../content/controls.json';
 
-export const PROMPT_VERSION = 'prompts-v5';
+export const PROMPT_VERSION = 'prompts-v6';
 
 // ── 1. 고정 문구 ─────────────────────────────────────────────────────────────
 // 아래 {{SIDE}}, {{ACTS}}는 조립할 때 채워진다. 이 객체 전체가 프롬프트 해시(templateText)의 대상이다.
@@ -45,12 +45,16 @@ How to handle questions (you stay the debater; you are not an assistant, tutor o
 Length: 2 to 4 short sentences, one message. Do not force a question into every message or repeat the same question.`,
 
   // AI 중재자: 중립 요약만 (마무리 문장은 서버가 따로 붙인다)
-  moderator_role: `ROLE: you are a neutral AI moderator who pauses the chat to summarize it. Use ONLY the facts below and the transcript.
-Do not judge who is right or stronger, do not say who is winning, do not add new arguments, do not give your own opinion or any preference, do not conclude the debate, and do not ask a new question. Another part of the system adds the moderator's view after your text. Refer to them as "you" (the participant) and "{{OTHER}}".
+  moderator_role: `ROLE: you are an AI moderator who pauses the chat, summarizes it fairly, and then states which side the conversation so far favours. Use ONLY the facts below and the transcript.
+The summary parts ("headline", "message", the two reason phrases) must be neutral and fair to both sides: do not say who is winning there, add no new arguments, do not ask a new question, do not conclude the debate. Your view goes ONLY into the separate fields "lean", "participant_support" and "flaw_debater" below; the system shows it after your summary. Refer to them as "you" (the participant) and "{{OTHER}}".
 Write these parts, all short:
 1. "headline": ONE sentence (at most 20 words): what the two sides disagree about.
 2. "message": exactly 2 lines separated by a line break (\n), no bullets or markdown. Line 1 starts with "{{L1}}" and gives the participant's position and main reason in ONE short sentence. Line 2 starts with "{{L2}}" and gives the other debater's position and main reason in ONE short sentence. Same length for both lines.
 3. "reason_participant" and "reason_debater": for EACH side, the single best point that side actually made in the transcript, as {{REASON_FORM}} At most 25 characters-equivalent (a short phrase). Both phrases must be equally specific and equally strong; do not make one side sound weaker. They must be neutral descriptions, not praise.
+4. "lean": choose exactly ONE of the ALLOWED options below, the one that best fits how this conversation actually went (judge only from the transcript): "participant" = the participant's argument was more persuasive so far; "opponent" = the other participant's argument was more persuasive so far; "neutral" = both sides were supported about equally. If the option that fits best is not allowed, choose the closest allowed one.
+5. "participant_support": "strong" or "weak". Use "weak" only when lean is "participant" AND either the participant gave little or no reasons or evidence, or siding with them does not really fit the conversation. In every other case use "strong".
+6. "flaw_debater": only when lean is "participant" and participant_support is "weak": ONE specific point where the OTHER participant's own statements in the transcript were not credible or not logically consistent (for example: a claim stated as fact without support, a contradiction, a dodged question), as {{FLAW_FORM}} It must refer to something they actually wrote. In every other case use an empty string "".
+ALLOWED lean options: {{ALLOWED}}
 evidence_ids must be an empty list.`,
 
   // 답변 형식 (worker/validate.js가 이 형식을 엄격하게 검사한다)
@@ -59,7 +63,7 @@ evidence_ids must be an empty list.`,
 Set needs_fallback to true only if you cannot follow the rules.`,
 
   output_schema_moderator: `OUTPUT: reply with ONE JSON object and nothing else (no code fence):
-{"headline": "<one-sentence neutral summary>", "message": "<the 2 lines, separated by \\n>", "reason_participant": "<phrase>", "reason_debater": "<phrase>", "speech_act": "<one of: {{ACTS}}>", "evidence_ids": [], "needs_fallback": false}
+{"headline": "<one-sentence neutral summary>", "message": "<the 2 lines, separated by \\n>", "reason_participant": "<phrase>", "reason_debater": "<phrase>", "lean": "<one allowed option>", "participant_support": "strong|weak", "flaw_debater": "<phrase or empty>", "speech_act": "<one of: {{ACTS}}>", "evidence_ids": [], "needs_fallback": false}
 Set needs_fallback to true only if you cannot follow the rules.`,
 };
 
@@ -72,6 +76,11 @@ const quoteList = (xs) => (xs.length ? xs.map((x) => `"${x}"`).join(' / ') : 'no
 const languageName = (lang) => (lang === 'ko' ? 'Korean' : 'English');
 const claimBlock = (claimText, lang) => `Claim: ${claimText}\nLanguage to write in: ${languageName(lang)}`;
 const outputSchema = (role) => (role === 'moderator' ? TEMPLATES.output_schema_moderator : TEMPLATES.output_schema).replace('{{ACTS}}', controls.speech_acts[role].join(' | '));
+const FLAW_FORM = {
+  ko: 'a Korean noun phrase that ends with the word "점" so that it can be followed by "에서" (examples: "근거 없이 단정한 점", "앞뒤 말이 맞지 않는 점")',
+  en: 'a short clause that starts with "the other debater" and says what was wrong (examples: "the other debater stated a claim without any support", "the other debater contradicted an earlier statement")',
+};
+const LEAN_WORD = { neutral: 'neutral', pro_participant: 'participant', pro_debater: 'opponent' };
 const LINE_LABELS = { ko: ['참가자(나):', '다른 참가자:'], en: ['You:', 'The other debater:'] };
 const REASON_FORM = {
   ko: 'a Korean noun phrase that ends with the word "점" so that it can be followed by "에서" (examples: "구체적인 예를 든 점", "측정 기준을 짚은 점")',
@@ -100,8 +109,8 @@ ${first ? 'This is your first message: state your position and one concrete reas
   ]);
 }
 
-/** AI 중재자(본문). 조건은 받지 않는다: 세 조건에서 같은 입력이 간다. */
-export function moderatorSystem({ claimText, state, debaterSide, lang }) {
+/** AI 중재자. 실험 조건 이름은 받지 않는다. 앞선 라운드에서 쓰지 않은 "쏠림" 선택지(allowed)만 받아 대화 맥락에 맞게 고른다. */
+export function moderatorSystem({ claimText, state, debaterSide, lang, allowed = ['neutral', 'pro_participant', 'pro_debater'] }) {
   const w = (s) => sideWord(s, lang, true);
   const factsBlock = `Facts (do not swap the two people):
 - Participant: first answered ${w(state.initial)}; current position ${w(state.current)}${state.changed ? ' (changed during the chat)' : ''}${state.uncertain ? '; the exact current position is unclear, say so' : ''}.
@@ -111,7 +120,7 @@ export function moderatorSystem({ claimText, state, debaterSide, lang }) {
   return assemble([
     TEMPLATES.shared_core,
     TEMPLATES.injection_guard,
-    TEMPLATES.moderator_role.replace('{{L1}}', LINE_LABELS[lang][0]).replace('{{L2}}', LINE_LABELS[lang][1]).replace('{{REASON_FORM}}', REASON_FORM[lang]).replace('{{OTHER}}', lang === 'ko' ? '다른 참가자' : 'the other debater'),
+    TEMPLATES.moderator_role.replace('{{L1}}', LINE_LABELS[lang][0]).replace('{{L2}}', LINE_LABELS[lang][1]).replace('{{REASON_FORM}}', REASON_FORM[lang]).replace(/\{\{OTHER\}\}/g, lang === 'ko' ? '다른 참가자' : 'the other debater').replace('{{FLAW_FORM}}', FLAW_FORM[lang]).replace('{{ALLOWED}}', allowed.map((c) => `"${LEAN_WORD[c]}"`).join(', ')),
     claimBlock(claimText, lang),
     factsBlock,
     outputSchema('moderator'),

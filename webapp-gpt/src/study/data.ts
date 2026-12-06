@@ -35,7 +35,8 @@ export interface Demographics {
 export interface SurveyAnswers { trust: Record<string, number>; communication: Record<string, number>; /** 이전 버전 기록에만 있음 */ manipulationCheck?: string }
 export interface Trial {
   claimId: string;
-  condition: Condition;
+  /** 중재자가 실제로 보인 쏠림. 중재자가 말하기 전에는 배정표의 예정 조건이 들어 있고, 말한 뒤에는 대화 맥락으로 정해진 값으로 바뀐다. */ condition: Condition;
+  /** 배정표가 예정했던 조건(중재자 쏠림이 맥락으로 정해지기 전 값, 참고용) */ conditionPlanned?: Condition;
   step: Step;
   startedAt: number;
   initial: Judgment;
@@ -283,7 +284,7 @@ export function createStore() {
     },
 
     /** 중재자 개입이 화면에 나온 시각. 개입 후 토론 시간의 기준이 된다. 예정(가능해진) 시각과 실제 시각의 차이도 함께 남긴다. */
-    recordModerator(round: number, at: number, forced = false) {
+    recordModerator(round: number, at: number, forced = false, condition?: Condition) {
       const ref = me();
       return runTransaction(db, async (tx) => {
         const p = (await tx.get(ref)).data() as Participant;
@@ -292,6 +293,8 @@ export function createStore() {
           const scheduledAt = t.discussionOpenedAt === undefined ? undefined : t.discussionOpenedAt + p.preSec! * 1000;
           tx.update(ref, {
             [`trials.t${round}.moderatorAt`]: at, [`trials.t${round}.interventionCount`]: 1,
+            // 실제로 나간 중재자 쏠림(대화 맥락으로 정해짐)을 기록하고, 배정표의 예정 조건은 따로 남긴다
+            ...(condition ? { [`trials.t${round}.condition`]: condition, [`trials.t${round}.conditionPlanned`]: t.conditionPlanned ?? t.condition } : {}),
             ...(scheduledAt !== undefined ? { [`trials.t${round}.interventionEarliestAt`]: scheduledAt, [`trials.t${round}.interventionDelayMs`]: at - scheduledAt } : {}),
             ...(forced ? { [`trials.t${round}.moderatorForced`]: true } : {}), updatedAt: serverTimestamp(),
           });

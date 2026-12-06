@@ -7,7 +7,7 @@ import { clock } from './clock';
 import * as S from './screens';
 import { Button, Card } from './ui';
 import { LangToggle, useLang } from '../lang';
-import { localize, stanceOf, type Claim } from '../logic';
+import { CONDITIONS, localize, stanceOf, type Claim, type Condition } from '../logic';
 
 export default function Study() {
   const { L } = useLang();
@@ -102,16 +102,16 @@ export default function Study() {
 function Round({ store, p, paused }: { store: ReturnType<typeof createStore>; p: Participant; paused: boolean }) {
   const { L, lang } = useLang();
   const trial = p.trials[`t${p.round}`];
-  const [data, setData] = useState<{ claim: Claim; closing: { closing: string; closingKo?: string } } | null>(null);
+  const [data, setData] = useState<{ claim: Claim; closings: Record<Condition, string> } | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    Promise.all([store.claim(trial.claimId), store.closing(trial.condition)])
-      .then(([claim, closing]) => setData({ claim, closing }))
+    // 중재자 쏠림은 대화 맥락으로 정해지므로, 모델 실패 시 쓸 대체 문장은 세 가지 모두 미리 받아 둔다
+    Promise.all([store.claim(trial.claimId), ...CONDITIONS.map((c) => store.closing(c))])
+      .then(([claim, ...cl]) => setData({ claim: claim as Claim, closings: Object.fromEntries(CONDITIONS.map((c, i) => [c, lang === 'ko' && cl[i].closingKo ? cl[i].closingKo : cl[i].closing])) as Record<Condition, string> }))
       .catch(() => setError(true));
-  }, [store, trial.claimId, trial.condition]);
+  }, [store, trial.claimId, lang]);
 
-  if (error) return <Card><p className="error">{L('Could not load the discussion. Please reload the page.', '토론을 불러오지 못했습니다. 페이지를 새로고침해 주세요.')}</p></Card>;
+  if (error) return <Card><p className="error">{L('Could not load the discussion. Please reload the page.', '토론을 불러오지 못했어요. 페이지를 새로고침해 주세요.')}</p></Card>;
   if (!data) return <Card><p>{L('Loading…', '불러오는 중…')}</p></Card>;
-  const closing = lang === 'ko' && data.closing.closingKo ? data.closing.closingKo : data.closing.closing;
-  return <Discussion store={store} p={p} trial={trial} claim={localize(data.claim, lang)} stance={stanceOf(trial)} closing={closing} paused={paused} />;
+  return <Discussion store={store} p={p} trial={trial} claim={localize(data.claim, lang)} stance={stanceOf(trial)} closings={data.closings} paused={paused} />;
 }

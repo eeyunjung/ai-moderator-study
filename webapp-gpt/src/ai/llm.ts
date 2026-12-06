@@ -13,6 +13,7 @@ export interface Generation {
   text: string | null;
   /** 중재자는 두 말풍선으로 나누어 보인다: [요약, 입장 문장] */
   parts?: string[] | null;
+  /** 중재자: 서버가 맥락으로 고른, 실제로 나간 쏠림 */ condition?: string | null;
   act: string | null;
   genId: string | null;
   reason: string | null;
