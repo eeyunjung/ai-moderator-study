@@ -7,11 +7,12 @@
     "build": "node scripts/research/release-manifest.mjs && node scripts/ops/check-content.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "seed": "node scripts/ops/seed.mjs",
-    "deploy": "npm run build && npm run rules && npx firebase-tools deploy --only firestore:rules,hosting",
+    "deploy": "npm run build && (cd worker && npx wrangler deploy --env \"\") && npm run rules && npx firebase-tools deploy --only firestore:rules,hosting",
     "dev": "vite",
     "rules": "node scripts/ops/seed.mjs --account-only",
     "eval:mock": "node scripts/research/eval-repeat.mjs --mock --reps 1 --limit 30",
-    "manifest": "node scripts/research/release-manifest.mjs"
+    "manifest": "node scripts/research/release-manifest.mjs",
+    "deploy:approve": "node scripts/ops/go-main.mjs --yes"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
