@@ -79,6 +79,7 @@ export interface Participant {
   /** 나가기를 누른 시각과 그때의 위치 (그때까지의 기록은 보존된다) */ exitedAt?: number; exitStage?: { status: string; round: number; step: string | null };
   /** 접속 환경 (처음 접속 때 한 번) */
   device?: Record<string, unknown>;
+  /** 연구자가 보류함(쓰기 애매하거나 못 쓸 데이터). 집계·CSV에서 제외 */ held?: boolean;
   /** [파일럿 전용] 이동 메뉴로 단계를 건너뛴 기록 (본 실험에서는 없어야 함) */ pilotJumped?: boolean;
   /** 동의 기록 (버전, 항목별 동의, 서명 이름) */ consent?: { version: string; adult: boolean; read: boolean; privacy: boolean; deception: boolean; quotes: boolean; signedName: string; lang: Lang };
   /** 같은 브라우저의 반복 참여를 묶는 임의 번호와 회차 */ personKey?: string; sessionNo?: number;

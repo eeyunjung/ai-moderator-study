@@ -1,5 +1,5 @@
 {
-  "release_id": "b069a56a3931759a",
+  "release_id": "c1d3ee8d418d300b",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -113,9 +113,9 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "6c90dbf99fe7f9addc54eece9b96d7be6bd2098d321725f5acc6801e65077006",
+      "group_hash": "55b7a1aa1c10ead3de24a29a4f2e845c4042611f10b644d3cc86443fa5273e5c",
       "files": {
-        "src/admin/Admin.tsx": "346cb6cb2450fcf62be4f9159e84881bfa103424379f034b64a32dab21538174",
+        "src/admin/Admin.tsx": "3ffd758c0cdb8d304bf70f06af472a17779348558a4d7208b6bf559fad97e451",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
         "src/admin/analytics.ts": "c7cce20302db81bef304db242c1a74b107066a5a2051f097dbfdca0f089f672a",
         "src/admin/export.ts": "bc06687c6d5dacebcc756335d70e2ca2d94ab3d8ae1e8c793b009b64a00cf1ce",
@@ -134,7 +134,7 @@
         "src/study/PilotMenu.tsx": "ab3545fdd3c00943ba6cf50091efc365e098f1b3e5140fe6523b102d96a8a455",
         "src/study/Study.tsx": "774c1f2b41e94ffb7adf86f7ffef55e1a3f418cbf03a513185236512db0bdb60",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
-        "src/study/data.ts": "0add4f7dd6e489f02f99952375842a40835dcf595821a2ed59d5d21805ecf26f",
+        "src/study/data.ts": "ff6d1ac93090f3e121239920e6f975f9242584071668eb33d2a24bf35c524223",
         "src/study/screens.tsx": "f64e7a60d6253fe5acb77770bee15d8b6a871be3e36db38431f80c7f725efbc1",
         "src/study/ui.tsx": "a5bf23a39ce60164da403a894e0fc490c48e8a53e14c567e8ed838951c691730",
         "src/styles.css": "e5b950f24d9126c274610512cbd90e9fb2ad8ed527b61ef5982ee862208545f2"
@@ -153,7 +153,7 @@
       }
     }
   },
-  "commit_at_generation": "439f44e4c440fb5bc9ff76fab9c5789afb4334d0",
+  "commit_at_generation": "987604ede42dcc4f8e0ae19494071e6919f6b65c",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-07T10:37:04.546Z"
+  "generated_at": "2026-12-07T11:53:41.934Z"
 }

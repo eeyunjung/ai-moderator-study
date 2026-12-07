@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
-import { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, connect } from '../firebase';
 import { ASSIGNMENTS, toCsv, type Assignment, type DataPhase } from '../logic';
 import type { PublicConfig } from '../study/data';
@@ -95,7 +95,9 @@ function Dashboard() {
     current: (people ?? []).filter((p) => p.phase && p.protocolVersion === study.version),
     legacy: (people ?? []).filter((p) => !(p.phase && p.protocolVersion === study.version)),
   }), [people]);
-  const scoped = current.filter((p) => (filter === 'all' || p.phase === filter) && !(noJump && p.pilotJumped));
+  // 보류 데이터: 쓰기 애매하거나 못 쓸 기록. 집계·내보내기에서 빠지고, 전체 백업에는 남는다.
+  const held = current.filter((p) => p.held);
+  const scoped = current.filter((p) => !p.held && (filter === 'all' || p.phase === filter) && !(noJump && p.pilotJumped));
   // 철회한 참가자의 응답은 분석 자료에서 제외한다.
   const usable = scoped.filter((p) => p.status !== 'withdrawn');
 
@@ -125,6 +127,19 @@ function Dashboard() {
   const url = location.origin;
   const viewed = people.find((p) => p.id === viewing);
   const set = (patch: Partial<PublicConfig>) => { setSaved(''); setDraft({ ...draft, ...patch }); };
+
+  const renderRow = (p: Row, isHeld: boolean) => {
+              
+    const g = progressOf(p, msgs[p.id], now);
+    return (
+                  <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
+                    <td><b>{p.demographics?.name || '(이름 없음)'}</b>{p.source === 'local_offline' && <span className="chip src-local" title={p.sourceNote}>로컬 진행 · 규칙 AI</span>}<br /><small className="muted">{p.code} · {p.phase}</small></td>
+                    <td>{g.state}<br /><small className="muted">{g.where}</small></td>
+                    {[0, 1, 2].map((r) => <td key={r} className="rcell"><RoundCell t={p.trials?.[`t${r}`]} key_={key} /></td>)}
+                    <td><small className="muted">대화 {msgs[p.id]?.length ?? 0}개<br />{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</small><br /><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button> <button type="button" className="link" onClick={() => void updateDoc(doc(db, 'participants', p.id), { held: !isHeld })}>{isHeld ? '되돌리기' : '보류로'}</button></td>
+                  </tr>
+                );
+  };
 
   return (
     <div className="admin">
@@ -173,17 +188,7 @@ function Dashboard() {
               <tr><th>참가자</th><th>상태</th><th>1라운드</th><th>2라운드</th><th>3라운드</th><th>활동</th></tr>
             </thead>
             <tbody>
-              {scoped.map((p) => {
-                const g = progressOf(p, msgs[p.id], now);
-                return (
-                  <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
-                    <td><b>{p.demographics?.name || '(이름 없음)'}</b>{p.source === 'local_offline' && <span className="chip src-local" title={p.sourceNote}>로컬 진행 · 규칙 AI</span>}<br /><small className="muted">{p.code} · {p.phase}</small></td>
-                    <td>{g.state}<br /><small className="muted">{g.where}</small></td>
-                    {[0, 1, 2].map((r) => <td key={r} className="rcell"><RoundCell t={p.trials?.[`t${r}`]} key_={key} /></td>)}
-                    <td><small className="muted">대화 {msgs[p.id]?.length ?? 0}개<br />{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</small><br /><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button></td>
-                  </tr>
-                );
-              })}
+              {scoped.map((p) => renderRow(p, false))}
             </tbody>
           </table>
           </div>
@@ -214,6 +219,20 @@ function Dashboard() {
                 </div>
               ))}
               {viewed.comment && <p><b>자유 응답:</b> {viewed.comment}</p>}
+            </div>
+          )}
+        </Card>
+
+        <Card wide>
+          <h2>보류 데이터 <small className="muted">· {held.length}명</small></h2>
+          <p className="muted">쓰기 애매하거나 못 쓸 데이터를 모아 둡니다. 진행 현황·조건 비교·내보내기(CSV)에서 빠지고, 전체 백업(JSON)에는 남습니다. “되돌리기”로 다시 모든 데이터로 옮길 수 있습니다.</p>
+          {held.length === 0 ? <p className="muted">보류한 데이터가 없습니다.</p> : (
+            <div className="table-wrap">
+              <table className="data fixed">
+                <colgroup><col style={{ width: '13%' }} /><col style={{ width: '10%' }} /><col style={{ width: '23%' }} /><col style={{ width: '23%' }} /><col style={{ width: '23%' }} /><col style={{ width: '8%' }} /></colgroup>
+                <thead><tr><th>참가자</th><th>상태</th><th>1라운드</th><th>2라운드</th><th>3라운드</th><th>활동</th></tr></thead>
+                <tbody>{held.map((p) => renderRow(p, true))}</tbody>
+              </table>
             </div>
           )}
         </Card>
