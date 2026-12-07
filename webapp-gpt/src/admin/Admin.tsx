@@ -53,6 +53,27 @@ export default function Admin() {
   return <Dashboard />;
 }
 
+type SortKey = 'oldest' | 'newest' | 'changed';
+const signedOf = (j?: { answer?: string; confidence?: number }) => (j?.answer && typeof j.confidence === 'number' ? (j.answer === 'true' ? 1 : -1) * j.confidence : null);
+/** 의견 변화량: 라운드마다 (토론 후 − 처음)의 부호 있는 확신도 차이 절댓값의 합. 참→거짓으로 뒤집으면 크게 잡힌다. */
+const changeOf = (p: Row) => Object.values(p.trials ?? {}).reduce((sum, t) => {
+  const a = signedOf(t.initial), b = signedOf(t.final);
+  return a === null || b === null ? sum : sum + Math.abs(b - a);
+}, 0);
+const fmtTime = (ms?: number) => (ms ? new Date(ms).toLocaleString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+const endedMs = (p: Row) => (p as Row & { completedAt?: number; exitedAt?: number }).completedAt ?? (p as Row & { exitedAt?: number }).exitedAt;
+const createdMs = (p: Row) => p.createdAt?.toDate?.().getTime?.() ?? 0;
+const sortRows = (rows: Row[], by: SortKey) => [...rows].sort((a, b) => by === 'changed' ? changeOf(b) - changeOf(a) || createdMs(a) - createdMs(b) : by === 'newest' ? createdMs(b) - createdMs(a) : createdMs(a) - createdMs(b));
+function SortSelect({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) {
+  return (
+    <label className="field sort">정렬
+      <select value={value} onChange={(e) => onChange(e.target.value as SortKey)}>
+        <option value="oldest">오래된순 (맨 아래가 최신)</option><option value="newest">최신순 (맨 위가 최신)</option><option value="changed">의견이 가장 많이 바뀐 순</option>
+      </select>
+    </label>
+  );
+}
+
 function Dashboard() {
   const [people, setPeople] = useState<Row[] | null>(null);
   const [msgs, setMsgs] = useState<MsgsBy>({});
@@ -63,6 +84,8 @@ function Dashboard() {
   const [noJump, setNoJump] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [sortAll, setSortAll] = useState<SortKey>('oldest');
+  const [sortHeld, setSortHeld] = useState<SortKey>('oldest');
   const [viewing, setViewing] = useState<string | null>(null);
 
   const [liveAt, setLiveAt] = useState<number | null>(null);
@@ -133,7 +156,7 @@ function Dashboard() {
     const g = progressOf(p, msgs[p.id], now);
     return (
                   <tr key={p.id} className={viewing === p.id ? 'sel' : ''}>
-                    <td><b>{p.demographics?.name || '(이름 없음)'}</b>{p.source === 'local_offline' && <span className="chip src-local" title={p.sourceNote}>로컬 진행 · 규칙 AI</span>}<br /><small className="muted">{p.code} · {p.phase}</small></td>
+                    <td><b>{p.demographics?.name || '(이름 없음)'}</b>{p.source === 'local_offline' && <span className="chip src-local" title={p.sourceNote}>로컬 진행 · 규칙 AI</span>}<br /><small className="muted">{p.code} · {p.phase}</small><br /><small className="muted">시작 {fmtTime(createdMs(p)) || '–'}<br />종료 {fmtTime(endedMs(p)) || (p.status === 'withdrawn' ? '철회' : '진행 중')}</small></td>
                     <td>{g.state}<br /><small className="muted">{g.where}</small></td>
                     {[0, 1, 2].map((r) => <td key={r} className="rcell"><RoundCell t={p.trials?.[`t${r}`]} key_={key} /></td>)}
                     <td><small className="muted">대화 {msgs[p.id]?.length ?? 0}개<br />{g.idleMin < 1 ? '방금' : `${g.idleMin}분 전`}</small><br /><button type="button" className="link" onClick={() => setViewing(viewing === p.id ? null : p.id)}>{viewing === p.id ? '닫기' : '자세히'}</button> <button type="button" className="link" onClick={() => void updateDoc(doc(db, 'participants', p.id), { held: !isHeld })}>{isHeld ? '되돌리기' : '보류로'}</button></td>
@@ -183,6 +206,7 @@ function Dashboard() {
             <span><b>AI 중재자</b> <span className="chip cond-neutral">중립</span> <span className="chip cond-pp">참가자 편</span> <span className="chip cond-pd">토론자 편</span> = 라운드마다 중재자가 한 말</span>
           </div>
           <p className="muted">참가자가 보내는 즉시 갱신됩니다. 중간에 나가도 그때까지의 기록은 남습니다(철회를 직접 선택한 경우만 삭제).</p>
+          <SortSelect value={sortAll} onChange={setSortAll} />
           <div className="table-wrap">
           <table className="data fixed">
             <colgroup>
@@ -194,7 +218,7 @@ function Dashboard() {
               <tr><th>참가자</th><th>상태</th><th>1라운드</th><th>2라운드</th><th>3라운드</th><th>활동</th></tr>
             </thead>
             <tbody>
-              {scoped.map((p) => renderRow(p, false))}
+              {sortRows(scoped, sortAll).map((p) => renderRow(p, false))}
             </tbody>
           </table>
           </div>
@@ -233,13 +257,16 @@ function Dashboard() {
           <h2>보류 데이터 <small className="muted">· {held.length}명</small></h2>
           <p className="muted">쓰기 애매하거나 못 쓸 데이터를 모아 둡니다. 진행 현황·조건 비교·내보내기(CSV)에서 빠지고, 전체 백업(JSON)에는 남습니다. “되돌리기”로 다시 모든 데이터로 옮길 수 있습니다.</p>
           {held.length === 0 ? <p className="muted">보류한 데이터가 없습니다.</p> : (
+            <>
+            <SortSelect value={sortHeld} onChange={setSortHeld} />
             <div className="table-wrap">
               <table className="data fixed">
                 <colgroup><col style={{ width: '13%' }} /><col style={{ width: '10%' }} /><col style={{ width: '23%' }} /><col style={{ width: '23%' }} /><col style={{ width: '23%' }} /><col style={{ width: '8%' }} /></colgroup>
                 <thead><tr><th>참가자</th><th>상태</th><th>1라운드</th><th>2라운드</th><th>3라운드</th><th>활동</th></tr></thead>
-                <tbody>{held.map((p) => renderRow(p, true))}</tbody>
+                <tbody>{sortRows(held, sortHeld).map((p) => renderRow(p, true))}</tbody>
               </table>
             </div>
+            </>
           )}
         </Card>
 
