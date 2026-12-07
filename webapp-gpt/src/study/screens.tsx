@@ -117,6 +117,7 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
       <div className="dots" aria-hidden>{pages.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
       <h1>{pages[i].title}</h1>
       <p className="lead">{pages[i].body}</p>
+      <p className="nosearch" role="note"><b>{L('No outside internet searching.', '외부 인터넷 검색은 전면 금지입니다.')}</b> {L('To keep the data valid, please do not look anything up online (search engines, AI chatbots, etc.) during this study. Answer from what you know and think.', '실험 데이터를 정확하게 쌓기 위해, 실험 중에는 검색엔진·AI 챗봇 등 어떤 것도 인터넷에서 찾아보지 말아 주세요. 알고 있는 것과 내 생각만으로 답해 주세요.')}</p>
       <div className="row">
         {i > 0 && <button type="button" className="secondary" onClick={() => setI(i - 1)}>{L('Back', '이전')}</button>}
         {last
@@ -362,21 +363,11 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
     })).then((value) => { if (!cancelled) setRows(value); }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, [loadAttempt, lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const conditions = [...new Set(Object.values(p.trials ?? {}).map((t) => t.condition))];
-  const what = {
-    neutral: L('it did not favor either side', '어느 쪽도 편들지 않았습니다'),
-    pro_participant: L('it leaned toward your first answer', '당신의 처음 답 쪽으로 기울었습니다'),
-    pro_debater: L('it leaned toward the other debater’s first answer', '다른 참가자의 처음 답 쪽으로 기울었습니다'),
-  };
-
   return (
     <Card>
       <h1>{L('Debriefing: please read', '연구 설명: 꼭 읽어 주세요')}</h1>
       <p>{L(<><b>The “other debater” was not a real person.</b> An AI (GPT) wrote its messages and was instructed in advance to keep arguing the position opposite to your first answer. Some of the arguments it used deliberately represented an incorrect belief.</>,
         <><b>“다른 참가자”는 실제 사람이 아니었습니다.</b> AI(GPT)가 대화를 만들었고, 당신의 처음 답과 반대되는 입장을 끝까지 지키도록 미리 지시받았습니다. 그 입장을 뒷받침하는 논거 중에는 일부러 틀린 믿음을 담은 것도 있었습니다.</>)}</p>
-      <p>{L(<><b>The AI moderator’s stance was assigned by the study.</b> {conditions.length ? `In your discussion${conditions.length > 1 ? 's' : ''}: ${conditions.map((c) => what[c]).join('; ')}.` : ''} Its leaning does not tell you whether the claim is true.</>,
-        <><b>AI 중재자의 입장은 연구에서 배정한 것이었습니다.</b> {conditions.length ? `당신의 토론에서: ${conditions.map((c) => what[c]).join('; ')}.` : ''} 중재자가 어느 쪽으로 기울었는지는 주장이 참인지와 관계가 없습니다.</>)}</p>
-      <p>{L('We did this to study how a moderator’s stance affects the way people defend their views and the way they write in a discussion. Please do not share these details with others who may take part.', '중재자의 입장이 토론에서 사람들이 자기 의견을 방어하는 방식과 글을 쓰는 방식에 어떤 영향을 주는지 알아보기 위한 것이었습니다. 참여할 수 있는 다른 사람에게는 이 내용을 알려주지 말아 주세요.')}</p>
       {rows && rows.length > 0 && <h2>{L('Correct information about the claims you saw', '본 주장에 대한 정확한 정보')}</h2>}
       {failed && <div role="alert"><p className="error">{L('Could not load the answers. You can retry or choose to delete your responses.', '정답을 불러오지 못했습니다. 다시 시도하거나 응답 삭제를 선택할 수 있습니다.')}</p><Button onClick={() => setLoadAttempt((n) => n + 1)}>{L('Try loading again', '다시 불러오기')}</Button></div>}
       {!rows && !failed && used.length > 0 && <p>{L('Loading…', '불러오는 중…')}</p>}
@@ -388,7 +379,7 @@ export function Debrief({ store, p, config }: { store: Store; p: Participant; co
         </div>
       ))}
       <h2>{L('Your data', '내 데이터')}</h2>
-      <p>{L('Your messages and answers are used only for research. Your name is anonymized and kept out of the analysis data. Now that you know the full purpose, you may choose whether we can use them.', '메시지와 응답은 연구에만 쓰입니다. 이름은 익명 처리되어 분석 데이터에서 제외됩니다. 이제 연구의 전체 목적을 아셨으니, 사용 여부를 선택할 수 있습니다.')}</p>
+      <p>{L('Your messages and answers are used only for research. Your name is anonymized and kept out of the analysis data. You may choose whether we can use them.', '메시지와 응답은 연구에만 쓰입니다. 이름은 익명 처리되어 분석 데이터에서 제외됩니다. 사용 여부를 선택할 수 있습니다.')}</p>
       {config.contact && <p>{L('Questions or later withdrawal requests', '문의 또는 나중의 철회 요청')}: {config.contact}.</p>}
       <Choices label={L('Your choice', '선택')} value={choice} onChange={setChoice} options={[['keep', L('You may use my data', '내 데이터를 사용해도 됩니다')], ['withdraw', L('Delete my responses', '내 응답을 삭제해 주세요')]]} />
       <Button disabled={!choice || (choice === 'keep' && used.length > 0 && !rows)} onClick={() => (choice === 'withdraw' ? store.withdraw() : store.update({ dataChoice: 'keep', status: 'done', completedAt: Date.now() }))}>
