@@ -41,6 +41,12 @@ export default function Admin() {
   if (!signedIn)
     return (
       <main>
+        <div className="data-counts" role="status">
+          <span><b>{current.filter((p) => !p.held && p.status !== 'withdrawn').length}</b>사용 데이터</span>
+          <span><b>{held.length}</b>보류 데이터</span>
+          <span><b>{people.length}</b>총 데이터</span>
+          {people.length - current.filter((p) => !p.held && p.status !== 'withdrawn').length - held.length > 0 && <small className="muted">나머지 {people.length - current.filter((p) => !p.held && p.status !== 'withdrawn').length - held.length}명 = 철회 또는 이전 버전 기록</small>}
+        </div>
         <Card>
           <h1>연구자 로그인</h1>
           <label className="field">비밀번호 (ADMIN_LOGIN.txt)
