@@ -23,7 +23,7 @@ for (const d of (await getDocs(collection(db, 'participants'))).docs) {
   participants.push({ id: d.id, data, messages: await sub('messages'), llmLog: await sub('llmLog'), displayLog: await sub('displayLog') });
 }
 const out = buildExport({ participants, salt: process.env.EXPORT_SALT ?? '', signingKey: process.env.LOG_SIGNING_KEY });
-const dir = `${opt('--out', 'exports')}/${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`;
+const dir = `${opt('--out', decodeURIComponent(new URL('../../../데이터/1_전체_DB_스냅샷', import.meta.url).pathname))}/${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`;
 mkdirSync(`${dir}/restricted`, { recursive: true }); mkdirSync(`${dir}/analysis`, { recursive: true });
 const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
 for (const [k, rows] of Object.entries(out.restricted)) writeFileSync(`${dir}/restricted/${k}.jsonl`, jsonl(rows));

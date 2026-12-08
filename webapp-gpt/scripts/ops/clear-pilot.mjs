@@ -1,6 +1,6 @@
 // 파일럿(phase=pilot) 참가자 기록을 전부 백업한 뒤 DB에서 지운다. main 기록은 건드리지 않는다.
 //   node scripts/ops/clear-pilot.mjs --yes
-// 백업: exports/pilot-full-backup-<시각>.json (참가자 문서 + messages + llmLog + displayLog). 지운 뒤에는 이 파일로만 복구할 수 있다.
+// 백업: 데이터/2_자동백업_이전/pilot-full-backup-<시각>.json (참가자 문서 + messages + llmLog + displayLog). 지운 뒤에는 이 파일로만 복구할 수 있다.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
@@ -19,8 +19,8 @@ for (const p of pilots) {
   for (const s of SUBS) subs[s] = (await getDocs(collection(p.ref, s))).docs.map((d) => ({ id: d.id, ...d.data() }));
   dump.push({ id: p.id, ...p.data(), _sub: subs });
 }
-mkdirSync(new URL('../../exports/', import.meta.url), { recursive: true });
-const file = new URL(`../../exports/pilot-full-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url);
+mkdirSync(new URL('../../../데이터/2_자동백업_이전/', import.meta.url), { recursive: true });
+const file = new URL(`../../../데이터/2_자동백업_이전/pilot-full-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url);
 writeFileSync(file, JSON.stringify(dump, null, 1));
 const check = JSON.parse(readFileSync(file, 'utf8'));
 if (check.length !== pilots.length) { console.log('백업 검증 실패: 삭제하지 않습니다.'); process.exit(1); }

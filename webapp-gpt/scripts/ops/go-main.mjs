@@ -17,7 +17,7 @@ for (const p of (await getDocs(collection(db, 'participants'))).docs) {
   const msgs = (await getDocs(collection(p.ref, 'messages'))).docs.map((m) => m.data());
   dump.push({ id: p.id, ...p.data(), messages: msgs });
 }
-const f = new URL(`../../exports/pilot-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url);
+const f = new URL(`../../../데이터/2_자동백업_이전/pilot-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, import.meta.url);
 writeFileSync(f, JSON.stringify(dump, null, 1)); console.log('백업', dump.length, '명 →', f.pathname);
 // 2) 릴리스 승인 + 본 실험 허용(면제 기록 포함) + phase main
 const UNMET = ['protocolValues', 'modelVerified', 'irbApproved', 'pilotApproved', 'evidenceReviewed', 'securityTested', 'providerSettingsChecked', 'blindEvaluationDone', 'consent_fields', 'pilot_acceptance', 'live_pilot_evidence'];
