@@ -197,6 +197,7 @@ export function createStore() {
         environment: config.phase,
         configSnapshot: release,
       });
+      saved.dispatchEvent(new Event('saved')); // 실시간 연결이 막혀도 동의 후 바로 다음 화면으로 넘어가게
     },
 
     /**
@@ -285,7 +286,7 @@ export function createStore() {
         const t = p.trials[`t${round}`];
         if (p.status !== 'rounds' || p.round !== round || t?.step !== 'discuss') throw new Error('This discussion has ended.');
         if (t.discussionOpenedAt === undefined) tx.update(ref, { [`trials.t${round}.discussionOpenedAt`]: Date.now(), updatedAt: serverTimestamp() });
-      });
+      }).then((r) => { saved.dispatchEvent(new Event('saved')); return r; });
     },
 
     /** 중재자 개입이 화면에 나온 시각. 개입 후 토론 시간의 기준이 된다. 예정(가능해진) 시각과 실제 시각의 차이도 함께 남긴다. */
@@ -302,7 +303,7 @@ export function createStore() {
             ...(forced ? { [`trials.t${round}.moderatorForced`]: true } : {}), updatedAt: serverTimestamp(),
           });
         }
-      });
+      }).then((r) => { saved.dispatchEvent(new Event('saved')); return r; });
     },
 
     /**
@@ -343,7 +344,7 @@ export function createStore() {
           ...(unsentDraft.trim() ? { [`trials.t${round}.unsentDraft`]: unsentDraft.slice(0, 1500) } : {}),
           updatedAt: serverTimestamp(),
         });
-      });
+      }).then((r) => { saved.dispatchEvent(new Event('saved')); return r; });
     },
 
     /** 인구통계 설문 (시작 전 한 번) */
