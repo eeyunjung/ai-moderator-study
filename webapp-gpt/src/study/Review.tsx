@@ -42,6 +42,8 @@ export function Review({ store, p }: { store: Store; p: Participant }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [tab, setTab] = useState(0);
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [claims, setClaims] = useState<Record<string, string>>({});
   useEffect(() => { setText(''); setErr(false); }, [step?.key]);
@@ -58,6 +60,33 @@ export function Review({ store, p }: { store: Store; p: Participant }) {
   // 끝: 마지막 답까지 저장되면 다음 화면으로
   useEffect(() => { if (at === -1) void store.finishReview(); }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!step) return <Card><p>{L('Loading…', '불러오는 중…')}</p></Card>;
+
+  const ansOf = (j?: { answer?: string; confidence?: number }) => (j?.answer ? `${j.answer === 'true' ? L('True', '참') : L('False', '거짓')} ${j.confidence ?? ''}%` : '–');
+  const whoOf = { participant: L('You', '나'), debater: L('Other participant', '다른 참가자'), moderator: L('AI moderator', 'AI 중재자') };
+  // 사후 설문 전에, 세 토론의 대화를 한 번 훑어볼 수 있게 한다 (아직 아무 문항도 답하지 않았을 때만)
+  if (at === 0 && !seen) {
+    const t0 = p.trials?.[`t${tab}`];
+    return (
+      <Card wide>
+        <p className="eyebrow">{L('Look back', '대화 다시 보기')}</p>
+        <h1>{L('Here are your discussions again', '내가 나눈 토론을 다시 볼 수 있어요')}</h1>
+        <p className="lead">{L('Take a look at each discussion. Then you will answer a few questions about each one.', '토론별로 대화를 훑어보세요. 그다음 각 토론에 대해 몇 가지를 물어볼게요.')}</p>
+        <div className="row" role="tablist">
+          {Array.from({ length: rounds }, (_, r) => (
+            <button key={r} type="button" role="tab" aria-selected={tab === r} className={tab === r ? '' : 'secondary'} onClick={() => setTab(r)}>{L(`Discussion ${r + 1}`, `토론 ${r + 1}`)}</button>
+          ))}
+        </div>
+        <h2 className="claim review-claim">{claims[p.claimIds?.[tab] ?? ''] ?? ''}</h2>
+        <p className="muted">{L('First answer', '처음 답')}: <b>{ansOf(t0?.initial)}</b> → {L('After the chat', '토론 후')}: <b>{ansOf(t0?.final)}</b></p>
+        <div className="chat transcript">
+          {msgs === null ? <p>{L('Loading…', '불러오는 중…')}</p> : (msgs ?? []).filter((m) => m.trial === tab).map((m) => (
+            <div key={m.seq} className={`msg ${m.sender}`}><span className="who">{whoOf[m.sender]}</span><p>{m.text}</p></div>
+          ))}
+        </div>
+        <Button onClick={() => setSeen(true)}>{L('Start the questions', '질문 시작하기')}</Button>
+      </Card>
+    );
+  }
 
   const submit = async () => {
     setBusy(true); setErr(false);
