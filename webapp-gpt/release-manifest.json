@@ -1,5 +1,5 @@
 {
-  "release_id": "6d0e3ef886f9b186",
+  "release_id": "861fe91490cc57be",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -113,7 +113,7 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "277ef43b878bc8092c732766199edb4b1f865890e870617bd719ecccb8e6c2d7",
+      "group_hash": "5ef2bff63804d4c9fac14646da1760965a528a3edb8d67bde99fbc0c24627772",
       "files": {
         "src/admin/Admin.tsx": "a2bde246315fa2788ee2827ded55761355c282f81cce6c0973a2d15331147d6f",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
@@ -132,13 +132,13 @@
         "src/main.tsx": "0bc4d1f580d71d12f5e521f282992359066ed645551bdc47cee794a7d19a236f",
         "src/study/Discussion.tsx": "147c627715f56ccb5ecc1a5fb096754f6fa480d6421965beb82528df6f8aa3db",
         "src/study/PilotMenu.tsx": "ab3545fdd3c00943ba6cf50091efc365e098f1b3e5140fe6523b102d96a8a455",
-        "src/study/Review.tsx": "cf9b1a23a683f7224d6775c28e61914f478cea50250f0f4c89531581ce7b5382",
+        "src/study/Review.tsx": "1ebe8de7f8df3085378f4af975d5069f73557eb8e7aed3de930a84084f5d31fa",
         "src/study/Study.tsx": "63c8f8f3aba84f4c3db980254f8098476c802c52f72df83e9d9e80118b91875e",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
         "src/study/data.ts": "0862c71072280ba723b252a785bfc3c1e90a87cd55f020c4a84f66c439263fe1",
         "src/study/screens.tsx": "f64e7a60d6253fe5acb77770bee15d8b6a871be3e36db38431f80c7f725efbc1",
         "src/study/ui.tsx": "a5bf23a39ce60164da403a894e0fc490c48e8a53e14c567e8ed838951c691730",
-        "src/styles.css": "1cb581076cb011c7ee6c52bf65b1f5d290b86dd1ffe88fae8d671758c9feb25e"
+        "src/styles.css": "a6d5c5a717383e13f2dba1272bf91713a290cf8d6c3ec86f6ecf0401d6c9b51e"
       }
     },
     "rules": {
@@ -154,7 +154,7 @@
       }
     }
   },
-  "commit_at_generation": "9f013afe60a6d7b15c085cec313b8c77e67a9718",
+  "commit_at_generation": "586e7b28cddc4718cd1105b98d4bc9b59074ae2c",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-08T11:11:57.412Z"
+  "generated_at": "2026-12-08T12:43:28.734Z"
 }
