@@ -112,19 +112,21 @@ export function Instructions({ store, p, config }: { store: Store; p: Participan
   ];
   const last = i === pages.length - 1;
   return (
-    <Card>
-      <p className="eyebrow">{L('How it works', '진행 방법')} · {i + 1}/{pages.length}</p>
-      <div className="dots" aria-hidden>{pages.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
-      <h1>{pages[i].title}</h1>
-      <p className="lead">{pages[i].body}</p>
-      <p className="nosearch" role="note"><b>{L('No outside internet searching.', '외부 인터넷 검색은 전면 금지입니다.')}</b> {L('To keep the data valid, please do not look anything up online (search engines, AI chatbots, etc.) during this study. Answer from what you know and think.', '실험 데이터를 정확하게 쌓기 위해, 실험 중에는 검색엔진·AI 챗봇 등 어떤 것도 인터넷에서 찾아보지 말아 주세요. 알고 있는 것과 내 생각만으로 답해 주세요.')}</p>
-      <div className="row">
-        {i > 0 && <button type="button" className="secondary" onClick={() => setI(i - 1)}>{L('Back', '이전')}</button>}
-        {last
-          ? <Button onClick={() => store.start()}>{L('Start', '시작하기')} <Icon name="arrow" /></Button>
-          : <button type="button" onClick={() => setI(i + 1)}>{L('Next', '다음')} <Icon name="arrow" /></button>}
-      </div>
-    </Card>
+    <>
+      <p className="nosearch" role="note"><b>{L('No outside internet searching.', '외부 인터넷 검색은 전면 금지입니다.')}</b> {L('If you use an internet search, ChatGPT, Gemini or any other AI tool during the study, your data cannot be used at all. Please answer only from what you know and think.', '실험 도중 인터넷 검색이나 챗GPT, 제미나이 같은 AI를 사용하면 데이터를 아예 쓸 수 없게 됩니다. 알고 있는 것과 내 생각만으로 답해 주세요.')}</p>
+      <Card>
+        <p className="eyebrow">{L('How it works', '진행 방법')} · {i + 1}/{pages.length}</p>
+        <div className="dots" aria-hidden>{pages.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
+        <h1>{pages[i].title}</h1>
+        <p className="lead">{pages[i].body}</p>
+        <div className="row">
+          {i > 0 && <button type="button" className="secondary" onClick={() => setI(i - 1)}>{L('Back', '이전')}</button>}
+          {last
+            ? <Button onClick={() => store.start()}>{L('Start', '시작하기')} <Icon name="arrow" /></Button>
+            : <button type="button" onClick={() => setI(i + 1)}>{L('Next', '다음')} <Icon name="arrow" /></button>}
+        </div>
+      </Card>
+    </>
   );
 }
 
