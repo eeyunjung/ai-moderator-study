@@ -1,5 +1,5 @@
 {
-  "release_id": "455bdb7fc6adba90",
+  "release_id": "c3d2b5752f393304",
   "note": "release_id is derived only from file contents. generated_at, commit and dirty are informational and not part of release_id.",
   "protocol_version": "gptprotocol-v3",
   "model": {
@@ -113,7 +113,7 @@
       }
     },
     "ui_and_logic": {
-      "group_hash": "5c575bc99e447cdb6e8c6c6bf30f1b23e8f333b39044a7b8dbe55bd57474e2df",
+      "group_hash": "608cca63c9aa23aa0a64f5b05da3c48dded51ece62da8d160f5743186cc46962",
       "files": {
         "src/admin/Admin.tsx": "a2bde246315fa2788ee2827ded55761355c282f81cce6c0973a2d15331147d6f",
         "src/admin/ReadinessPanel.tsx": "a7789ab1e6287b6b9e755b6106a0b54f5dc8523ead287427a2a74f63303e4370",
@@ -136,7 +136,7 @@
         "src/study/Study.tsx": "63c8f8f3aba84f4c3db980254f8098476c802c52f72df83e9d9e80118b91875e",
         "src/study/clock.ts": "7cd1743f486181fd991b956adec11e9fbdbfa74bd9636ad495516e84bfc5dc56",
         "src/study/data.ts": "cdad84d6b6549865b69a1959a512850b0fa80f77669d69a6a51e6fe9f392543b",
-        "src/study/screens.tsx": "783df2c8f80f3dd392a4c5183d533e1b6c9b91ccda2a2f70f8c557947e2e86de",
+        "src/study/screens.tsx": "caac8d7e594c51c86f45fece4fb3b1067798152efb362dd39b9d3c6a07de046e",
         "src/study/ui.tsx": "a5bf23a39ce60164da403a894e0fc490c48e8a53e14c567e8ed838951c691730",
         "src/styles.css": "b3b01eff3acb1549a04212412dbb862b03927b79319b2a34084b076a19876f3b"
       }
@@ -154,7 +154,7 @@
       }
     }
   },
-  "commit_at_generation": "605a9ee8d2f10d3f34b7a6878e50449e5d0c2835",
+  "commit_at_generation": "058a2af7ca4c73fd2016e3f82f80b72f13c96a59",
   "working_tree_dirty": true,
-  "generated_at": "2026-12-08T15:14:43.738Z"
+  "generated_at": "2026-12-08T15:16:09.857Z"
 }
