@@ -325,3 +325,6 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .review-q { font-size: 21px; line-height: 1.5; font-weight: 600; color: var(--ink); white-space: pre-line; margin: 6px 0 14px; }
 .review-claim { font-size: 16px; margin: 8px 0 4px; }
 .review-chat.transcript.chat { max-height: 200px; border: 1px solid #e5e7eb; border-radius: 14px; padding: 10px; margin: 8px 0 14px; }
+
+.review-mod { background: #f7faf9; border: 1px solid #d5ece2; border-radius: 14px; padding: 12px 16px; margin: 0 0 12px; font-size: 15px; }
+.review-mod p { margin: 6px 0; white-space: pre-wrap; }

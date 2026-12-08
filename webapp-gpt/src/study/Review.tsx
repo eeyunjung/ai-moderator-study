@@ -18,13 +18,13 @@ const ROUND_Q: { id: string; tag: [string, string]; q: [string, string] }[] = [
   { id: 'q5', tag: ['Sufficiency of evidence and interaction', '근거 충분성 및 상호작용'],
     q: ['In this round, did you feel that you and the other participant both had enough information or reasons to back up your claims? Did you feel the other participant really understood your reasoning?', '이 라운드에서 나와 상대방 모두 주장을 뒷받침할 정보나 이유가 충분했다고 느꼈나요? 상대방이 내 생각을 제대로 이해하고 대화한다고 느꼈나요?'] },
   { id: 'q6', tag: ['The AI moderator in this round', '해당 라운드에서의 AI 중재자 역할'],
-    q: ['How did the AI moderator’s words affect this round?\n\nPlease also say whether your attitude or focus changed depending on whom the moderator seemed to side with, or whether it seemed neutral.', '이 라운드에서 AI 중재자의 말은 대화에 어떤 영향을 줬나요?\n\n중재자가 누구 편처럼 느껴졌는지, 또는 중립이었는지에 따라 내 태도나 집중이 달라졌는지도 적어 주세요.'] },
+    q: ['How did the AI moderator’s intervention affect the flow of this round?\n(Please also say whether your attitude or engagement changed depending on whom the moderator seemed to side with, or whether it seemed neutral.)', '이 라운드의 대화 흐름 속에서 AI 중재자의 개입은 어떤 영향을 주었나요?\n(중재자가 누구의 편을 드는지, 혹은 중립적인지에 따라 본인의 태도나 몰입도가 달라졌는지 함께 적어주세요.)'] },
 ];
 const ALL_Q: typeof ROUND_Q = [
   { id: 'q7', tag: ['Pressure to conform or to express yourself', '동조 및 표현 압박감'],
     q: ['Across the whole discussion, when was it hardest to say what you really thought, or when did you feel the most pressure to agree with the other participant or the AI moderator?\n\nPlease say which discussion and what was happening.', '토론 전체에서 내 생각을 솔직하게 말하기 어려웠거나, 상대방 또는 AI 중재자에게 맞춰 동의해야 할 것 같다는 부담을 가장 크게 느낀 순간은 언제였나요?\n\n몇 번째 토론인지, 어떤 상황이었는지 함께 적어 주세요.'] },
   { id: 'q8', tag: ['Overall view and trust of the AI moderator', 'AI 중재자 전반적 인식 및 신뢰도'],
-    q: ['Across all three discussions, what role do you think the AI moderator mainly played? Did you find its remarks and the way it stepped in trustworthy?', '세 번의 토론을 통틀어, AI 중재자는 주로 어떤 역할을 했다고 생각하나요? 중재자의 말과 끼어드는 방식을 믿을 만했나요?'] },
+    q: ['Across all three discussions, what role do you think the AI moderator mainly played? Could you believe what it said?', '세 번의 토론을 통틀어, AI 중재자는 주로 어떤 역할을 했다고 생각하나요? 중재자가 한 말을 믿을 수 있었나요?'] },
   { id: 'q9', tag: ['Overall impressions and suggestions', '전반적 소감 및 개선점'],
     q: ['How was the whole discussion experience? Please write freely.\n\nFor example: how well you could focus / how the other participant responded / how the AI moderator could be better', '전체 토론 경험은 어땠나요?\n\n예: 집중이 잘 됐는지 / 상대방이 어떻게 반응했는지 / AI 중재자가 어떻게 달라지면 좋을지'] },
 ];
@@ -83,6 +83,20 @@ export function Review({ store, p }: { store: Store; p: Participant }) {
           : L('Look at the conversation below and answer for this discussion.', '아래 대화를 다시 보면서 이 토론에 대해 답해 주세요.')}</p>
       )}
       <p className="review-q">{L(step.q.q[0], step.q.q[1])}</p>
+      {(roundIdx !== null || step.q.id === 'q8') && (
+        <div className="review-mod">
+          <b>{L('What the AI moderator said', 'AI 중재자가 한 말')}</b>
+          {(roundIdx !== null ? [roundIdx] : Array.from({ length: rounds }, (_, r) => r)).map((r) => {
+            const lines = turn(r).filter((m) => m.sender === 'moderator');
+            return (
+              <div key={r}>
+                {roundIdx === null && <small className="muted">{L(`Discussion ${r + 1}`, `토론 ${r + 1}`)}</small>}
+                {msgs === null ? <p className="muted">{L('Loading…', '불러오는 중…')}</p> : lines.length ? lines.map((m) => <p key={m.seq}>{m.text}</p>) : <p className="muted">{L('(no remarks)', '(한 말이 없어요)')}</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {roundIdx !== null && (
         <>
           <h2 className="claim review-claim">{claims[p.claimIds?.[roundIdx] ?? ''] ?? ''}</h2>
