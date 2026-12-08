@@ -147,6 +147,9 @@ export function participantRows(ps: Row[]) {
     slot: p.slot ?? '',
     trials_completed: Object.values(p.trials ?? {}).filter((t) => t.step === 'done').length,
     comment: p.comment ?? '',
+    // 사후 설문(대화 다시 보기): 라운드별 Q1–Q6, 전체 Q7–Q9
+    ...Object.fromEntries([0, 1, 2].flatMap((r) => [1, 2, 3, 4, 5, 6].map((q) => [`review_r${r + 1}_q${q}`, p.review?.[`t${r}_q${q}`] ?? '']))),
+    ...Object.fromEntries([7, 8, 9].map((q) => [`review_all_q${q}`, p.review?.[`all_q${q}`] ?? ''])),
     // 접속 환경 (IP 주소는 수집하지 않는다)
     device_platform: String(p.device?.platform ?? ''), device_language: String(p.device?.language ?? ''), device_timezone: String(p.device?.timezone ?? ''),
     device_screen: String(p.device?.screen ?? ''), device_viewport: String(p.device?.viewport ?? ''), device_touch: String(p.device?.touch ?? ''),

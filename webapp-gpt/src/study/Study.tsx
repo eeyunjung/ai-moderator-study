@@ -3,6 +3,7 @@ import { getDocFromServer, onSnapshot } from 'firebase/firestore';
 import { createStore, saved, type Participant, type PublicConfig } from './data';
 import { Discussion } from './Discussion';
 import { PilotMenu } from './PilotMenu';
+import { Review } from './Review';
 import { clock } from './clock';
 import * as S from './screens';
 import { Button, Card } from './ui';
@@ -71,6 +72,7 @@ export default function Study() {
       : trial.step === 'survey' || trial.step === 'public' || trial.step === 'reveal' // public·reveal은 이전 버전 기록(공개 답변 단계)이 남은 경우
         ? <S.SurveyFlow key={`s${p.round}`} store={store} round={p.round} onSubmit={(a) => store.submitSurvey(p, a)} />
         : <Round key={p.round} store={store} p={p} paused={leaving} />;
+  else if (p.status === 'review') body = <Review store={store} p={p} />;
   else if (p.status === 'comment') body = <S.Comment store={store} />;
   else if (p.status === 'debrief') body = <S.Debrief store={store} p={p} config={config} />;
   else body = <S.Done store={store} p={p} />;

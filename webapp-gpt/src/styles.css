@@ -318,3 +318,6 @@ table.kv td, table.kv th { padding: 6px 10px; }
 .data-counts small { align-self: center; }
 
 .field.sort { max-width: 320px; margin: 8px 0; }
+
+.review-chat { max-height: 320px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; padding: 12px; margin: 10px 0 16px; }
+.review-q span { display: block; margin: 4px 0 8px; font-weight: 400; }

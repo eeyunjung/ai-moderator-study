@@ -248,6 +248,16 @@ function Dashboard() {
                   </div>
                 </div>
               ))}
+              {viewed.review && (
+                <details className="fold" open>
+                  <summary>사후 설문 (대화 다시 보기)</summary>
+                  <table className="kv"><tbody>
+                    {Object.entries(viewed.review).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => (
+                      <tr key={k}><th>{k.startsWith('all_') ? `전체 ${k.slice(4).toUpperCase()}` : `${Number(k[1]) + 1}라운드 ${k.slice(3).toUpperCase()}`}</th><td>{v}</td></tr>
+                    ))}
+                  </tbody></table>
+                </details>
+              )}
               {viewed.comment && <p><b>자유 응답:</b> {viewed.comment}</p>}
             </div>
           )}

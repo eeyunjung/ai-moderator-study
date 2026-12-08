@@ -11,7 +11,7 @@ import measures from '../../content/measures.json';
 import study from '../../content/study.json';
 import release from '../release.json';
 
-export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'comment' | 'debrief' | 'done' | 'withdrawn';
+export type Status = 'demographics' | 'instructions' | 'rounds' | 'survey' | 'review' | 'comment' | 'debrief' | 'done' | 'withdrawn';
 /** 라운드 단계. 'public'·'reveal'은 공개 답변을 받던 이전 버전의 기록에만 남아 있다(새 참가자는 거치지 않는다). */
 export type Step = 'discuss' | 'final' | 'public' | 'reveal' | 'survey' | 'done';
 export interface Judgment { answer: Side; confidence: number; at: number;
@@ -75,6 +75,7 @@ export interface Participant {
   trials: Record<string, Trial>;
   demographics?: Demographics;
   comment?: string;
+  /** 사후 설문(대화 다시 보기) 답: t0_q1…t2_q6(라운드별), all_q7…all_q9(전체) */ review?: Record<string, string>;
   exitedEarly?: boolean;
   /** 나가기를 누른 시각과 그때의 위치 (그때까지의 기록은 보존된다) */ exitedAt?: number; exitStage?: { status: string; round: number; step: string | null };
   /** 접속 환경 (처음 접속 때 한 번) */
@@ -368,9 +369,13 @@ export function createStore() {
       return this.update({
         [`trials.t${round}.survey`]: answers,
         [`trials.t${round}.step`]: 'done',
-        ...(round + 1 >= p.rounds! ? { status: 'comment' } : { round: round + 1 }),
+        ...(round + 1 >= p.rounds! ? { status: 'review' } : { round: round + 1 }),
       });
     },
+
+    /** 사후 설문 한 문항 저장 (문항마다 바로 저장하므로 중간에 닫아도 답한 데까지 남는다) */
+    saveReview(key: string, text: string) { return this.update({ [`review.${key}`]: text }); },
+    finishReview() { return this.update({ status: 'comment' }); },
 
     messagesRef: () => collection(db, 'participants', uid(), 'messages'),
     /** 문서 id가 정해져 있어 같은 발화가 두 번 저장되지 않는다. */
@@ -381,7 +386,7 @@ export function createStore() {
       const msgs = await getDocs(collection(db, 'participants', uid(), 'messages'));
       await Promise.all(msgs.docs.map((d) => deleteDoc(d.ref)));
       for (const sub of ['llmLog', 'displayLog']) await Promise.all((await getDocs(collection(db, 'participants', uid(), sub))).docs.map((d) => deleteDoc(d.ref)));
-      const gone = ['trials', 'demographics', 'comment', 'conditionOrder', 'claimIds'];
+      const gone = ['trials', 'demographics', 'comment', 'review', 'conditionOrder', 'claimIds'];
       const batch = writeBatch(db);
       batch.update(me(), { ...Object.fromEntries(gone.map((k) => [k, deleteField()])), status: 'withdrawn', dataChoice: 'withdraw', updatedAt: serverTimestamp() });
       await batch.commit();
